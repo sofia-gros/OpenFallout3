@@ -408,6 +408,7 @@ impl GameSession {
             chargen_presenter: None,
             book_presenter: None,
             face_presenter: None,
+            projector_presenter: None,
             racesex_presenter: None,
             pipboy_presenter: None,
             dialog_presenter: None,

@@ -9,27 +9,37 @@
 //! その領域の内容は描画される頭部そのものである。
 //!
 //! 本モジュールはその領域へ `RenderedView` で頭部シーンを描く。
-//! 頭部は NPC 描画と同じ部品解決 (種族レコードの頭部部位リスト
-//! `fo3_engine::types::race_head_part_models` + 共用スケルトン) で
-//! 構築し、メニューの現在選択 (性別・種族) を反映する。
+//! 頭部は世界の NPC 構築と同じ経路 (`RenderScene::add_actor`)
+//! で構築し、メニューの完全な状態 (性別・種族・髪型・顔の髪・
+//! 目の色・髪色・FaceGen 作業値) を反映する。FaceGen の適用は
+//! 原典 `FUN_0066d910` と同じく、形状は EGM モーフ (作業値 =
+//! 種族基礎 + セッション差分、FUN_0058e230 の合成)、色調は
+//! EGT による頭部テクスチャ合成で効かせる。
 //!
-//! 範囲外 (シーム S-GUI-4 (d)): 髪型選択の反映と FaceGen モーフ
-//! 形状の適用。髪は種族部位リスト由来の既定部品のみで、モーフは
-//! 本メニューの状態モデル (fo3_engine::chargen_menu) に形状編集
-//! 項目自体が無いため基礎頭部を表示する。
+//! 装置提示 (Gene Projector の画面ジオメトリへメニュー
+//! テクスチャを載せ、装置シーン全体を提示する形) は
+//! `projector` サブモジュールが担う (S-GUI-4 (d) の本丸)。
+//! 残るシームは user10-16 (開閉演出値) のみ。
+
+mod head_scene;
+mod projector;
+
+pub use projector::{ProjectorPresenter, MENU_CANVAS_H, MENU_CANVAS_W};
+
+use head_scene::{build_head_scene, mesh_bounds};
 
 use std::collections::HashMap;
 use std::io::Cursor;
+use std::sync::Arc;
 
-use fo3_engine::chargen_menu::RACE_EDIDS;
+use fo3_engine::chargen_menu::race_sex_state::RaceSexState;
 use fo3_esm::EsmMasterContext;
 use fo3_nif::NifFile;
 use fo3_render::ui::font::UiTexture;
 use fo3_render::{
-    LightingUniform, OrbitCamera, RenderContext, RenderScene, RenderedView, TextBatch,
-    UiRenderer, RACESEX_FACE_VIEW_KEY,
+    GpuTexture, LightingUniform, OrbitCamera, RenderContext, RenderScene, RenderedView,
+    TextBatch, UiRenderer, RACESEX_FACE_VIEW_KEY,
 };
-use fo3_script::ScriptVm;
 use fo3_vfs::VfsManager;
 use glam::Vec3;
 
@@ -44,7 +54,8 @@ const FACE_GRAB_TILE: &str = "RSM_Face_Grab";
 pub struct FacePresenter {
     view: Option<RenderedView>,
     scene: Option<RenderScene>,
-    built_for: Option<(bool, usize)>,
+    /// 構築済みシーンに対応する (セッション, 顔リビジョン)。
+    built_revision: Option<(u64, u64)>,
     assets: Option<TileAssets>,
     load_failed: bool,
     registered: bool,
@@ -61,7 +72,7 @@ impl FacePresenter {
         Self {
             view: None,
             scene: None,
-            built_for: None,
+            built_revision: None,
             assets: None,
             load_failed: false,
             registered: false,
@@ -78,9 +89,7 @@ impl FacePresenter {
     #[allow(clippy::too_many_arguments)]
     pub fn render(
         &mut self,
-        is_female: bool,
-        race_index: usize,
-        vm: &ScriptVm,
+        state: &RaceSexState,
         master_context: &EsmMasterContext,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
@@ -92,15 +101,56 @@ impl FacePresenter {
         screen_w: f32,
         screen_h: f32,
     ) -> bool {
-        if self.load_failed {
+        let Some(rect) = self.render_face_view(
+            state,
+            master_context,
+            device,
+            queue,
+            context,
+            vfs,
+            surface_format,
+            ui_renderer,
+            screen_w,
+            screen_h,
+        ) else {
             return false;
+        };
+        let (rx, ry, rw, rh) = (rect[0], rect[1], rect[2], rect[3]);
+        batch.set_texture(UiTexture::Image(RACESEX_FACE_VIEW_KEY.to_string()));
+        batch.add_textured_rect(rx, ry, rw, rh, [0.0, 0.0, 1.0, 1.0], [1.0; 4]);
+        true
+    }
+
+    /// 頭部シーンを顔ビューへ描画し UI レンダラへ登録する。
+    /// 戻り値は XML 実測の `RSM_Face_Grab` 矩形 ([x, y, w, h])。
+    ///
+    /// バッチへの貼り付けは行わない。装置提示
+    /// (`ProjectorPresenter`) がメニューテクスチャ側へ顔を
+    /// 合成するために使う分割口で、平置き提示の `render` も
+    /// 本メソッドの上に構築する。
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_face_view(
+        &mut self,
+        state: &RaceSexState,
+        master_context: &EsmMasterContext,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        context: &RenderContext,
+        vfs: &mut VfsManager,
+        surface_format: wgpu::TextureFormat,
+        ui_renderer: &mut UiRenderer,
+        screen_w: f32,
+        screen_h: f32,
+    ) -> Option<[f32; 4]> {
+        if self.load_failed {
+            return None;
         }
         if self.assets.is_none() {
             match load_tile_assets(vfs, RACESEX_XML_PATH, HashMap::new()) {
                 Some(assets) => self.assets = Some(assets),
                 None => {
                     self.load_failed = true;
-                    return false;
+                    return None;
                 }
             }
         }
@@ -119,28 +169,20 @@ impl FacePresenter {
             assets.menu.tile_box(&env, FACE_GRAB_TILE).map(|b| b.rect)
         };
         let Some(rect) = rect else {
-            return false;
+            return None;
         };
         let (rx, ry, rw, rh) = (rect[0], rect[1], rect[2], rect[3]);
         if rw < 1.0 || rh < 1.0 {
-            return false;
+            return None;
         }
 
-        // 選択が変わったら頭部シーンを再構築する。
-        if self.built_for != Some((is_female, race_index)) {
-            self.scene = build_head_scene(
-                is_female,
-                race_index,
-                vm,
-                master_context,
-                device,
-                queue,
-                context,
-                vfs,
-            );
-            self.built_for = Some((is_female, race_index));
+        // 顔に効く状態が変わったら頭部シーンを再構築する
+        // (face_revision は顔影響のある変更でのみ増える)。
+        if self.built_revision != Some((state.session_id, state.face_revision)) {
+            self.scene = build_head_scene(state, master_context, device, queue, context, vfs);
+            self.built_revision = Some((state.session_id, state.face_revision));
             if self.scene.is_none() {
-                return false;
+                return None;
             }
         }
         let (vw, vh) = (rw as u32, rh as u32);
@@ -214,74 +256,6 @@ impl FacePresenter {
             view.register_into(device, ui_renderer);
             self.registered = true;
         }
-        batch.set_texture(UiTexture::Image(RACESEX_FACE_VIEW_KEY.to_string()));
-        batch.add_textured_rect(rx, ry, rw, rh, [0.0, 0.0, 1.0, 1.0], [1.0; 4]);
-        true
+        Some(rect)
     }
-}
-
-/// 描画済みメッシュのワールドバウンド球合算の AABB
-/// (中心と半寸法)。有効なメッシュが無い場合はシーン全体
-/// バウンドへ寄せる。
-fn mesh_bounds(scene: &RenderScene) -> (Vec3, Vec3) {
-    let mut lo = Vec3::splat(f32::MAX);
-    let mut hi = Vec3::splat(f32::MIN);
-    let mut found = false;
-    for m in &scene.meshes {
-        let b = &m.world_bound;
-        if !b.radius.is_finite() || b.radius <= 0.0 || !b.center.is_finite() {
-            continue;
-        }
-        lo = lo.min(b.center - Vec3::splat(b.radius));
-        hi = hi.max(b.center + Vec3::splat(b.radius));
-        found = true;
-    }
-    if !found {
-        let r = Vec3::splat(scene.bounds_radius);
-        return (scene.bounds_center, r);
-    }
-    ((lo + hi) * 0.5, (hi - lo) * 0.5)
-}
-
-/// 選択中の種族・性別で頭部シーンを構築する。部品解決は世界の
-/// NPC 構築と同じ経路 (種族レコードの頭部部位 + 共用スケルトン)。
-fn build_head_scene(
-    is_female: bool,
-    race_index: usize,
-    vm: &ScriptVm,
-    master_context: &EsmMasterContext,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    context: &RenderContext,
-    vfs: &mut VfsManager,
-) -> Option<RenderScene> {
-    let edid = RACE_EDIDS.get(race_index)?;
-    let race_id = vm.resolve_form_id(edid).ok()?;
-    let race = master_context.race_map.get(&race_id)?;
-    let part_models = fo3_engine::types::race_head_part_models(race, is_female);
-    // スケルトンは男女共用が原典の出荷データ: Meshes BSA の
-    // 全数一覧で characters\_male\skeleton.nif のみ存在し、
-    // _female\skeleton.nif は存在しない (実測)。世界の NPC
-    // ローダ (fo3_engine::loader::actor) も女性は男性スケルトン
-    // へフォールバックする同形。
-    let skel_path = "meshes\\characters\\_male\\skeleton.nif";
-    let load_nif = |vfs: &mut VfsManager, path: &str| -> Option<NifFile> {
-        let bytes = vfs.read(path).ok()?;
-        NifFile::read(&mut Cursor::new(&bytes[..])).ok()
-    };
-    let skeleton = load_nif(vfs, skel_path)?;
-    let mut parts: Vec<NifFile> = Vec::new();
-    for model in &part_models {
-        if let Some(nif) = load_nif(vfs, model) {
-            parts.push(nif);
-        }
-    }
-    if parts.is_empty() {
-        return None;
-    }
-    let part_refs: Vec<&NifFile> = parts.iter().collect();
-    // from_actor_parts は parts の参照を取るため、所有権を保持した
-    // ままシーン化する (parts はこの関数内で生存)。
-    let scene = RenderScene::from_actor_parts(device, queue, context, &skeleton, &part_refs, vfs);
-    Some(scene)
 }

@@ -187,6 +187,9 @@ fn dist(values: [i32; 7], selected: usize, target_total: i32) -> SpecialDistribu
     }
 }
 
+
+mod projector;
+
 /// ブック提示: 開ける / ページ送りと値変更が描画へ反映される。
 #[test]
 fn special_book_presenter_renders_and_reacts() {
@@ -283,14 +286,11 @@ fn racesex_face_presenter_renders_head() {
     let mut presenter = FacePresenter::new();
     let render = |presenter: &mut FacePresenter,
                   rig: &mut Rig,
-                  is_female: bool,
-                  race_index: usize|
+                  state: &fo3_engine::chargen_menu::race_sex_state::RaceSexState|
      -> Vec<u8> {
         let mut batch = TextBatch::default();
         let ok = presenter.render(
-            is_female,
-            race_index,
-            &vm,
+            state,
             &ctx,
             &rig.device,
             &rig.queue,
@@ -302,21 +302,55 @@ fn racesex_face_presenter_renders_head() {
             1280.0,
             720.0,
         );
-        assert!(ok, "顔提示が成功する (race_index={race_index})");
+        assert!(ok, "顔提示が成功する");
         let tex = presenter.present_texture().expect("present texture");
         readback(&rig.device, &rig.queue, tex, 680, 620)
     };
+    let begin = |is_female: bool, race: fo3_esm::FormId| {
+        let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
+        st.begin_session(&ctx, is_female, race);
+        st
+    };
 
-    let a = render(&mut presenter, &mut rig, false, 0);
+    let caucasian = fo3_esm::FormId(0x00000019);
+    let a = render(&mut presenter, &mut rig, &begin(false, caucasian));
     let fa = bright_fraction(&a);
     println!("face Caucasian bright={fa:.3}\n{}", ascii_map(&a, 680, 620));
     assert!(fa > 0.03, "頭部が描かれる (明部率 {fa:.3})");
 
-    // 性別変更で頭部が変わる (女性は頭部パーツとスケルトンが
-    // 別実測)。種族変更は基礎パーツが共有で画素差 0.000 が
-    // 実測の正解 (種族差は FaceGen モーフ側 = S-GUI-4 (b))。
-    let b = render(&mut presenter, &mut rig, true, 0);
+    // 性別変更で頭部が変わる (女性は頭部パーツが別実測)。
+    let b = render(&mut presenter, &mut rig, &begin(true, caucasian));
     let dab = diff_fraction(&a, &b);
     println!("face sex-change diff={dab:.3}");
     assert!(dab > 0.005, "性別変更で描画が変わる (差分率 {dab:.3})");
+
+    // 種族変更で頭部が変わる (種族基礎 FaceGen の合成が効く。
+    // S-GUI-4 (b) の完全状態で初めて効く経路)。
+    let african = fo3_esm::FormId(0x0000424A);
+    let c = render(&mut presenter, &mut rig, &begin(false, african));
+    let dac = diff_fraction(&a, &c);
+    println!("face race-change diff={dac:.4}");
+    assert!(dac > 0.0005, "種族変更で描画が変わる (差分率 {dac:.4})");
+
+    // 形状スライダー (FGGS 16: 目 Small/Large) を +2.0 へ
+    // 振ると頭部描画が変わる (差分書き戻しの実効確認)。
+    let mut st = begin(false, caucasian);
+    st.delta_shape[16] = 2.0;
+    st.face_revision += 1;
+    let d = render(&mut presenter, &mut rig, &st);
+    let dad = diff_fraction(&a, &d);
+    println!("face morph-change diff={dad:.4}");
+    assert!(dad > 0.0005, "形状変更で描画が変わる (差分率 {dad:.4})");
+
+    // 髪型変更でも描画が変わる (HNAM の部品差し替え)。
+    let mut st = begin(false, caucasian);
+    let choices = st.hair_style_choices();
+    if choices.len() > 1 {
+        st.hair = Some(choices[1].form_id);
+        st.face_revision += 1;
+        let e = render(&mut presenter, &mut rig, &st);
+        let dae = diff_fraction(&a, &e);
+        println!("face hair-change diff={dae:.4}");
+        assert!(dae > 0.0005, "髪型変更で描画が変わる (差分率 {dae:.4})");
+    }
 }

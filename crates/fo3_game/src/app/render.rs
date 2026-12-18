@@ -681,10 +681,14 @@ impl GameSession {
             }
         }
         // RaceSexMenu のコントロール (選択行・ボタン) は出荷
-        // XML (race_sex_menu.xml) のタイル提示を正とする。顔
-        // 領域は後段の face_presenter が同じ XML の
-        // RSM_Face_Grab へ合成する。読み込み失敗時も手描き
-        // モックへは落とさない (SPECIAL ブックと同じ扱い)。
+        // XML (race_sex_menu.xml) のタイル提示を正とする。原典
+        // 提示は Gene Projector 装置 (RaceSexInterface01.NIF)
+        // の画面へメニューテクスチャを載せる形のため、タイルは
+        // 専用バッチへ描き、装置提示器が顔合成とテクスチャ化を
+        // 行う。装置提示に失敗した場合のみ従来の平置き提示へ
+        // 戻す。読み込み失敗時も手描きモックへは落とさない
+        // (SPECIAL ブックと同じ扱い)。
+        let mut racesex_projected = false;
         if !tile_handled {
             let in_racesex = matches!(
                 self.game.chargen_menu.mode,
@@ -702,21 +706,62 @@ impl GameSession {
                         race,
                     );
                 }
-                let presenter = self
-                    .racesex_presenter
-                    .get_or_insert_with(crate::racesex_presenter::RaceSexPresenter::new);
-                tile_handled = presenter.render(
-                    &self.game.chargen_menu.racesex,
-                    &mut ui_batch,
-                    &mut self.game.vfs,
-                    screen_w,
-                    screen_h,
-                );
-                if tile_handled {
-                    // マウスクリック領域を殻のマウス経路へ供給
-                    // する (提示器が描画ごとに登録した矩形)。
-                    self.game.chargen_menu.click_zones =
-                        presenter.click_zones().to_vec();
+                let mut menu_batch = fo3_render::TextBatch::default();
+                let tiles_ok = {
+                    let presenter = self.racesex_presenter.get_or_insert_with(
+                        crate::racesex_presenter::RaceSexPresenter::new,
+                    );
+                    let ok = presenter.render(
+                        &self.game.chargen_menu.racesex,
+                        &mut menu_batch,
+                        &mut self.game.vfs,
+                        screen_w,
+                        screen_h,
+                    );
+                    if ok {
+                        // マウスクリック領域を殻のマウス経路へ
+                        // 供給する (提示器が描画ごとに登録した
+                        // 矩形。座標は原典キャンバス空間)。
+                        self.game.chargen_menu.click_zones =
+                            presenter.click_zones().to_vec();
+                    }
+                    ok
+                };
+                if tiles_ok {
+                    let projector = self.projector_presenter.get_or_insert_with(
+                        crate::face_presenter::ProjectorPresenter::new,
+                    );
+                    racesex_projected = projector.render(
+                        &self.game.chargen_menu.racesex,
+                        &self.game.master_context,
+                        &self.device,
+                        &self.queue,
+                        &self.context,
+                        &mut self.game.vfs,
+                        self.config.format,
+                        &mut self.ui_renderer,
+                        &mut menu_batch,
+                        &mut ui_batch,
+                        screen_w,
+                        screen_h,
+                    );
+                }
+                if racesex_projected {
+                    tile_handled = true;
+                } else {
+                    // 平置きフォールバック: タイルを画面バッチへ
+                    // 描き直し、顔は後段の face_presenter が合成
+                    // する。
+                    let presenter = self.racesex_presenter.get_or_insert_with(
+                        crate::racesex_presenter::RaceSexPresenter::new,
+                    );
+                    tile_handled = presenter.render(
+                        &self.game.chargen_menu.racesex,
+                        &mut ui_batch,
+                        &mut self.game.vfs,
+                        screen_w,
+                        screen_h,
+                    );
                 }
                 if !tile_handled {
                     eprintln!(
@@ -739,13 +784,17 @@ impl GameSession {
         // RaceSexMenu の顔領域 (レンダリング済みメニュー): 出荷
         // XML の RSM_Face_Grab 矩形へプレイヤー頭部のライブ描画を
         // 重ねる。矩形の内容はテクスチャ要素ではなく頭部そのもの
-        // (S-GUI-4 (d))。
+        // (S-GUI-4 (d))。装置提示が成立したフレームでは顔は
+        // メニューテクスチャ側へ合成済みのため重ねない。
         {
             let in_racesex = matches!(
                 self.game.chargen_menu.mode,
                 fo3_engine::chargen_menu::ChargenMode::RaceSex { .. }
             );
-            if in_racesex && self.game.chargen_menu.racesex.session_started {
+            if in_racesex
+                && !racesex_projected
+                && self.game.chargen_menu.racesex.session_started
+            {
                 let presenter = self
                     .face_presenter
                     .get_or_insert_with(crate::face_presenter::FacePresenter::new);

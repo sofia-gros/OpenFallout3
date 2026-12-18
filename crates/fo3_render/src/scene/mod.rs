@@ -701,6 +701,98 @@ impl RenderScene {
         count
     }
 
+    /// 名前でメッシュのディフューズを「外部テクスチャビュー」へ
+    /// 差し替える。差し替えた件数を返す。
+    ///
+    /// レンダリング済みメニュー (`FORenderedMenu`) が、モデル内の
+    /// 画面ジオメトリへ実メニューテクスチャを載せるための口。
+    /// 原典では画面ジオメトリが既定テクスチャ
+    /// (`Textures\Pipboy3000\screen.dds`) を使い、クラス側が
+    /// `SetDefaultTexture` でその実体をメニューテクスチャへ
+    /// 差し替える (逆コンパイル `FUN_0069a4b0` / `FUN_00697660`、
+    /// Pip-Boy の `pipboyscreen` と RaceSex の `Screen` が同じ
+    /// 経路)。`set_mesh_diffuse` は VFS パス由来の差し替えのみ
+    /// 対応するため、オフスクリーン描画済みテクスチャ (タイル
+    /// 描画結果) を直接割り当てる本口を別に用意する。法線 /
+    /// グローは `set_mesh_diffuse` と同じく対象ジオメトリの
+    /// プロパティから再導出する。
+    pub fn set_mesh_diffuse_external(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        context: &RenderContext,
+        nif: &NifFile,
+        vfs: &mut VfsManager,
+        name: &str,
+        diffuse_view: &wgpu::TextureView,
+        diffuse_sampler: &wgpu::Sampler,
+    ) -> usize {
+        // 対象ジオメトリの法線/グローを NIF プロパティから再導出する
+        // (set_mesh_diffuse と同じ手順)。
+        let mut normal_path = None;
+        let mut glow_path = None;
+        for block in &nif.blocks {
+            let (geom_name, props) = match block {
+                NifBlock::NiTriStrips(s) => (
+                    nif.get_string(s.geom.av.net.name_index as u32),
+                    &s.geom.av.properties,
+                ),
+                NifBlock::NiTriShape(s) => (
+                    nif.get_string(s.geom.av.net.name_index as u32),
+                    &s.geom.av.properties,
+                ),
+                _ => continue,
+            };
+            if geom_name == Some(name) {
+                let (_, n, g) = find_texture_paths(props, nif);
+                normal_path = n;
+                glow_path = g;
+                break;
+            }
+        }
+        let mut cache: HashMap<String, GpuTexture> = HashMap::new();
+        ensure_texture_cached(&normal_path, vfs, device, queue, &mut cache);
+        ensure_texture_cached(&glow_path, vfs, device, queue, &mut cache);
+        let default_normal = GpuTexture::create_default_normal(device, queue);
+        let default_glow = GpuTexture::create_default_black(device, queue);
+        let normal_tex = normal_path
+            .as_ref()
+            .and_then(|p| cache.get(p))
+            .unwrap_or(&default_normal);
+        let glow_tex = glow_path
+            .as_ref()
+            .and_then(|p| cache.get(p))
+            .unwrap_or(&default_glow);
+
+        let mut count = 0;
+        for m in self.meshes.iter_mut().filter(|m| m.name == name) {
+            m.texture_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some(&format!("Texture Bind Group (external): {}", name)),
+                layout: &context.texture_bind_group_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::TextureView(diffuse_view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::Sampler(diffuse_sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(&normal_tex.view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: wgpu::BindingResource::TextureView(&glow_tex.view),
+                    },
+                ],
+            });
+            count += 1;
+        }
+        count
+    }
+
     /// Phase 10c: 指向性光シャドウマップを描く (光源視点の深度パス)。
     /// キャスターは不透明な静的メッシュのみ。スキンメッシュ (アクター) は
     /// 頂点フォーマットが異なるため対象外 (名前付きシーム)。

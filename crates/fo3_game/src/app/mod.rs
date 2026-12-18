@@ -151,6 +151,9 @@ pub struct GameSession {
     /// RaceSexMenu の顔領域 (レンダリング済みメニュー) 提示器。
     /// 初回表示時に遅延初期化する。
     pub face_presenter: Option<crate::face_presenter::FacePresenter>,
+    /// Gene Projector 装置提示器 (RaceSexMenu の原典提示)。
+    /// 初回表示時に遅延初期化する。
+    pub projector_presenter: Option<crate::face_presenter::ProjectorPresenter>,
     /// RaceSexMenu のコントロール (選択行・ボタン) タイル提示器。
     /// 初回表示時に遅延初期化する。
     pub racesex_presenter: Option<crate::racesex_presenter::RaceSexPresenter>,
