@@ -181,10 +181,16 @@ impl RaceSexState {
                 .as_ref()
                 .and_then(|r| r.default_hair.map(|d| d[is_female as usize]))
         });
+        // プレイヤー NPC は男性テンプレートであり、その髪・目は
+        // 女性セッションの選択肢に含まれないことがある (実測:
+        // 髪 0x00014B90 flags=5)。セッションの (種族, 性別) で
+        // 再検証してから使う。
+        self.revalidate_hair();
         self.facial_hair = None;
         self.eyes = npc.and_then(|n| n.eyes).or_else(|| {
             self.eye_choices().first().map(|e| e.form_id)
         });
+        self.revalidate_eyes();
         self.head_parts = npc.map(|n| n.head_parts.clone()).unwrap_or_default();
         self.hair_length = npc.and_then(|n| n.hair_length);
         self.hair_color = npc.and_then(|n| n.hair_color).unwrap_or_else(|| {
@@ -265,6 +271,50 @@ impl RaceSexState {
                 }
             })
             .collect()
+    }
+
+    /// 現在の髪選択を (種族, 性別) の選択肢で再検証する。
+    /// 選択肢に無い髪は保持されず、種族の性別既定髪
+    /// (選択肢に無ければ先頭) へ移る。根拠: 髪の選択肢は
+    /// HAIR DATA の性別ビットで決まる (実測: 男性既定
+    /// 0x00014B90 は flags=5 = プレイ可能+女性不可で、女性の
+    /// 選択肢に含まれない) ため、原典のリスト再構築
+    /// (FUN_0066c9d0: 述語で再構築し、現選択が残らなければ
+    /// 既定へ) では男性髪のまま女性セッションは成立しない。
+    /// 種族既定は default_hair[性別] (実測 Caucasian:
+    /// 男 0x00014B90 / 女 0x0005DC6B)。
+    pub fn revalidate_hair(&mut self) {
+        let (valid, fallback) = {
+            let choices = self.hair_style_choices();
+            let valid = self
+                .hair
+                .is_some_and(|h| choices.iter().any(|c| c.form_id == h));
+            let fallback = self
+                .current_race()
+                .and_then(|r| r.default_hair.map(|d| d[self.is_female as usize]))
+                .filter(|id| choices.iter().any(|c| c.form_id == *id))
+                .or_else(|| choices.first().map(|c| c.form_id));
+            (valid, fallback)
+        };
+        if !valid {
+            self.hair = fallback;
+        }
+    }
+
+    /// 現在の目選択を (種族, 性別) の選択肢で再検証する。
+    /// EYES も HAIR と同じ性別ビットで選択肢が決まるため、
+    /// 選択肢に無ければ先頭へ移る (髪と同じ再構築規則)。
+    pub fn revalidate_eyes(&mut self) {
+        let (valid, fallback) = {
+            let choices = self.eye_choices();
+            let valid = self
+                .eyes
+                .is_some_and(|e| choices.iter().any(|c| c.form_id == e));
+            (valid, choices.first().map(|c| c.form_id))
+        };
+        if !valid {
+            self.eyes = fallback;
+        }
     }
 
     /// 顔の髪の選択肢 (大域のプレイ可能 HAIR 全件)。

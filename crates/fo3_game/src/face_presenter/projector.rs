@@ -92,6 +92,23 @@ fn glow_for_list(active: usize) -> &'static str {
     }
 }
 
+/// 原典の装置カメラとズーム値を構築する (提示とピッキングで共有)。
+/// 根拠はモジュール冒頭の実測一覧 (FUN_0069c6f0 の式)。
+/// 戻り値は (カメラ, ズーム平行移動量)。
+fn device_camera(screen_w: f32, screen_h: f32) -> (OrbitCamera, f32) {
+    let wide = screen_w * 3.0 > screen_h * 4.0;
+    let zoom = if wide { RS_MENU_ZOOM } else { RS_MENU_ZOOM * 0.75 };
+    let center = Vec3::new(RS_MENU_HPOS, zoom, RS_MENU_VPOS);
+    let f_fov = GAME_FOV_DEG.to_radians() * RENDERED_TERMINAL_FOV;
+    let mut camera = OrbitCamera::new(screen_w / screen_h);
+    camera.override_eye = Some(Vec3::ZERO);
+    camera.target = center;
+    camera.yaw = std::f32::consts::FRAC_PI_2;
+    camera.pitch = 0.0;
+    camera.fov_y = 2.0 * (0.75 * (screen_h / screen_w) * f_fov.tan()).atan();
+    (camera, zoom)
+}
+
 /// Gene Projector 装置提示器。
 pub struct ProjectorPresenter {
     face: FacePresenter,
@@ -110,6 +127,11 @@ pub struct ProjectorPresenter {
     applied_glow: Option<&'static str>,
     registered: bool,
     load_failed: bool,
+    /// `Screen:0` の三角形 (NIF ルート空間座標 + UV)。
+    /// 窓ピクセル→キャンバス座標の逆引き (ピッキング) 用。
+    screen_tris: Vec<([Vec3; 3], [[f32; 2]; 3])>,
+    /// 直近フレームで装置提示が成功したか (入力変換の適用条件)。
+    presenting: bool,
 }
 
 impl Default for ProjectorPresenter {
@@ -135,6 +157,8 @@ impl ProjectorPresenter {
             applied_glow: None,
             registered: false,
             load_failed: false,
+            screen_tris: Vec::new(),
+            presenting: false,
         }
     }
 
@@ -168,6 +192,7 @@ impl ProjectorPresenter {
         screen_w: f32,
         screen_h: f32,
     ) -> bool {
+        self.presenting = false;
         if self.load_failed || screen_w < 1.0 || screen_h < 1.0 {
             return false;
         }
@@ -236,11 +261,10 @@ impl ProjectorPresenter {
 
         // 5) 装置シーンを原典カメラで描く。ルート変換の平行移動
         // (ズーム) は画面比で変わるため、変わった時だけ再適用する。
-        let wide = screen_w * 3.0 > screen_h * 4.0;
-        let zoom = if wide { RS_MENU_ZOOM } else { RS_MENU_ZOOM * 0.75 };
+        let (camera, zoom) = device_camera(screen_w, screen_h);
+        let root = Mat4::from_translation(Vec3::new(RS_MENU_HPOS, zoom, RS_MENU_VPOS))
+            * Mat4::from_scale(Vec3::splat(RS_MENU_SCALE));
         if self.applied_zoom != Some(zoom) {
-            let root = Mat4::from_translation(Vec3::new(RS_MENU_HPOS, zoom, RS_MENU_VPOS))
-                * Mat4::from_scale(Vec3::splat(RS_MENU_SCALE));
             let scene = self.scene.as_mut().expect("scene");
             for (i, m) in scene.meshes.iter_mut().enumerate() {
                 let w = root * self.base_worlds[i];
@@ -254,17 +278,24 @@ impl ProjectorPresenter {
             self.applied_zoom = Some(zoom);
         }
         let center = Vec3::new(RS_MENU_HPOS, zoom, RS_MENU_VPOS);
-        let f_fov = GAME_FOV_DEG.to_radians() * RENDERED_TERMINAL_FOV;
-        let mut camera = OrbitCamera::new(screen_w / screen_h);
-        camera.override_eye = Some(Vec3::ZERO);
-        camera.target = center;
-        camera.yaw = std::f32::consts::FRAC_PI_2;
-        camera.pitch = 0.0;
-        camera.fov_y = 2.0 * (0.75 * (screen_h / screen_w) * f_fov.tan()).atan();
         let scene = self.scene.as_ref().expect("scene");
+        // 装置 NIF 内蔵の点光源はモデル階層の子であり、原典では
+        // ルート変換 (スケール+平行移動) を継承する。本ポートの
+        // メッシュ側は同じ変換をモデル行列へ適用済みのため、
+        // 光源位置にも同一変換を通して整合させる (従来は未変換の
+        // NIF 座標のまま渡され、装置から大きく外れた位置で
+        // 照らして陰影が平たく化けていた)。
+        let lights: Vec<fo3_render::PlacedPointLight> = scene
+            .nif_lights
+            .iter()
+            .map(|l| fo3_render::PlacedPointLight {
+                position: root.transform_point3(l.position),
+                ..*l
+            })
+            .collect();
         let lighting = LightingUniform::from_cell_lighting_with_focus(
             None,
-            &scene.nif_lights,
+            &lights,
             camera.eye_position(),
             Some(center),
         );
@@ -296,7 +327,28 @@ impl ProjectorPresenter {
         // 6) 装置ビューを画面バッチの全面へ。
         screen_batch.set_texture(UiTexture::Image(PROJECTOR_VIEW_KEY.to_string()));
         screen_batch.add_textured_rect(0.0, 0.0, screen_w, screen_h, [0.0, 0.0, 1.0, 1.0], [1.0; 4]);
+        self.presenting = true;
         true
+    }
+
+    /// 窓ピクセル座標を原典キャンバス座標へ逆変換する。
+    /// 提示が成功しているフレームでのみ有効 (それ以外は None で、
+    /// 呼び出し側は従来の座標解釈へ戻る)。変換は提示と同一の
+    /// 原典カメラ・ルート変換の逆引き (`projector_pick`)。
+    pub fn canvas_from_window(
+        &self,
+        x: f32,
+        y: f32,
+        screen_w: f32,
+        screen_h: f32,
+    ) -> Option<(f32, f32)> {
+        if !self.presenting {
+            return None;
+        }
+        let (camera, zoom) = device_camera(screen_w, screen_h);
+        let root = Mat4::from_translation(Vec3::new(RS_MENU_HPOS, zoom, RS_MENU_VPOS))
+            * Mat4::from_scale(Vec3::splat(RS_MENU_SCALE));
+        super::projector_pick::pick_canvas(&self.screen_tris, &camera, root, x, y, screen_w, screen_h)
     }
 
     /// 装置シーン・ビュー・メニューテクスチャを遅延構築する。
@@ -371,6 +423,8 @@ impl ProjectorPresenter {
             self.base_worlds = scene.meshes.iter().map(|m| m.base_world).collect();
             self.base_centers = scene.meshes.iter().map(|m| m.world_center).collect();
             self.scene = Some(scene);
+            self.screen_tris =
+                super::projector_pick::extract_geometry_tris(&nif, SCREEN_GEOMETRY);
             self.nif = Some(nif);
             self.applied_glow = None;
             self.applied_zoom = None;

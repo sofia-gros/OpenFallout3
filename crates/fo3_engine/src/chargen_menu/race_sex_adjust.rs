@@ -161,6 +161,10 @@ impl RaceSexState {
             self.active_list = list::HAIR;
             self.focus = RsmFocus::Item(0);
         }
+        // 髪・目は性別で選択肢が変わるため再検証する
+        // (race_sex_state::revalidate_hair の根拠を参照)。
+        self.revalidate_hair();
+        self.revalidate_eyes();
         self.face_revision += 1;
     }
 
@@ -170,6 +174,10 @@ impl RaceSexState {
             return;
         }
         self.race_index = index;
+        // 髪・目の選択肢は種族所属でも決まるため再検証する
+        // (性別切替と同じ再構築規則の周辺監査)。
+        self.revalidate_hair();
+        self.revalidate_eyes();
         self.face_revision += 1;
     }
 
