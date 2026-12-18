@@ -78,7 +78,13 @@ fn walk(
     let name = ev.tree.tiles[tile].name.clone();
     let bx = layout[tile].rect;
     match kind {
-        TileKind::Image => {
+        // hotrect は filename を持てばそれ自身が地を描くタイルである
+        // (出荷 race_sex_menu.xml の RSM_list_item / RSM_slider_option:
+        // filename=solid.dds + texatlas、alpha は mouseover==1 で 255。
+        // 選択行ハイライトはこの地そのもの)。filename の無い hotrect
+        // (スクロール標的・ボタン) は image_item が None を返すため
+        // 従来どおり描かれない。
+        TileKind::Image | TileKind::HotRect => {
             if let Some(item) = image_item(ev, tile, &name, bx, atlas, fade) {
                 out.push(item);
             }

@@ -307,15 +307,23 @@ impl<'a> Evaluator<'a> {
         //   コードが決めた内容量を XML 側の式がクランプする形が
         //   出荷プレハブの規約 (list_box.xml の "Set in code" 群)。
         //   copy で始まる式では種は自然に破棄される。
+        // 式が末尾の onlyif で全棄却された場合 (eval が None)、式は
+        // 「適用されなかった」ものとして種の値がそのまま残る
+        // (動的値があればそれ、無ければ 0)。トレイト既定値へ
+        // 落としてはならない: 出荷コーパスの
+        // `<alpha><copy> 255 </copy><onlyif>条件</onlyif></alpha>`
+        // (ホバー時のみ表示する慣用句。race_sex_menu.xml の
+        // RSM_list_item 等) は、棄却 = alpha 0 でなければ
+        // 全行にハイライトが出て原典と一致しない。
         let value = match (dynamic, expr) {
             (Some(d), Some(TraitExpr::Ops(ops))) => self
-                .eval_ops_seeded(tile, &ops, d)
-                .unwrap_or_else(|| self.default_value(tile, name)),
+                .eval_ops_seeded(tile, &ops, d.clone())
+                .unwrap_or(d),
             (Some(d), _) => d,
             (None, Some(TraitExpr::Const(v))) => trait_const_value(&v),
             (None, Some(TraitExpr::Ops(ops))) => self
                 .eval_ops(tile, &ops)
-                .unwrap_or_else(|| self.default_value(tile, name)),
+                .unwrap_or(Value::Num(0.0)),
             (None, None) => self.default_value(tile, name),
         };
         self.visiting.remove(&key);
