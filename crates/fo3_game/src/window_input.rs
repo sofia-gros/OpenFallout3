@@ -542,6 +542,22 @@ pub fn activate_message_button(state: &mut GameSession, idx: usize) {
 /// メニュー表示中のマウス移動 (ホバーで選択を合わせる)。
 /// 対象は会話トピック・ポーズ項目・キャラメイク行。
 /// メッセージには選択状態が無いため対象外。
+/// キャラメイクのポインタ座標をクリックゾーンの座標空間へ写す。
+/// 装置提示中はゾーンが原典キャンバス空間 (1280×1050) で登録され、
+/// 実窓ピクセルとは一致しないため、提示器の逆引き (画面ジオメトリ
+/// の UV 経由) で変換する。装置提示でない場合は従来どおり素通し。
+fn chargen_pointer_pos(state: &GameSession, x: f32, y: f32) -> (f32, f32) {
+    if let Some(presenter) = state.projector_presenter.as_ref() {
+        let size = state.window.inner_size();
+        if let Some(canvas) =
+            presenter.canvas_from_window(x, y, size.width as f32, size.height as f32)
+        {
+            return canvas;
+        }
+    }
+    (x, y)
+}
+
 pub fn handle_menu_mouse_move(state: &mut GameSession, x: f32, y: f32) {
     // 会話: トピックのホバーで選択を移す (提示器の
     // ハイライトは選択行に追随する)。
@@ -568,6 +584,7 @@ pub fn handle_menu_mouse_move(state: &mut GameSession, x: f32, y: f32) {
     // キャラメイク: 提示器が登録した領域の行へフォーカスを
     // 移す (値の増減や決定はクリックでのみ行う)。
     if state.game.chargen_menu.is_active() {
+        let (x, y) = chargen_pointer_pos(state, x, y);
         if let Some(zone) = state.game.chargen_menu.zone_at(x, y) {
             use fo3_engine::chargen_menu::ChargenClickAction;
             match zone.action {
@@ -624,6 +641,7 @@ pub fn handle_menu_mouse_click(
     // 領域が無い (提示器が未対応) 場合は消費だけする
     // (ワールドへのクリック素通りを防ぐ)。
     if state.game.chargen_menu.is_active() {
+        let (x, y) = chargen_pointer_pos(state, x, y);
         if let Some(zone) = state.game.chargen_menu.zone_at(x, y) {
             state
                 .game

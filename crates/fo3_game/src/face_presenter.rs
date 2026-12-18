@@ -23,6 +23,7 @@
 
 mod head_scene;
 mod projector;
+mod projector_pick;
 
 pub use projector::{ProjectorPresenter, MENU_CANVAS_H, MENU_CANVAS_W};
 
