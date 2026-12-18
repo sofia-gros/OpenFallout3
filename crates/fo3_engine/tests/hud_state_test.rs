@@ -99,7 +99,7 @@ fn quest_stage_change_produces_hud_notifications_in_order() {
             continue;
         }
         for stage in &q.stages {
-            if let Some(src) = &stage.script_source {
+            for src in &stage.script_sources {
                 let lower = src.to_ascii_lowercase();
                 if lower.contains("setobjectivedisplayed") && !lower.contains("showmessage") {
                     candidates.push((*fid, stage.index));

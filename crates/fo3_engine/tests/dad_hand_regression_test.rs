@@ -61,7 +61,9 @@ fn fake_refr(form_id: u32, base: FormId) -> RefrRecord {
         faction_rank: None,
         count: 1,
         script: None,
+        primitive: None,
         lod_data: None,
+        linked_ref: None,
     }
 }
 

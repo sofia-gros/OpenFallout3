@@ -1688,6 +1688,7 @@ mod tests {
                 name: "myvar".to_string(),
             }],
             ref_objects: Vec::new(),
+            ref_vars: Vec::new(),
         };
         vm.scripts.insert(script_id, scpt);
         // クエスト変数の正しい値は 0.0

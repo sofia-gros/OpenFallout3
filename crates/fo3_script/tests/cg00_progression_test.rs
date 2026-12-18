@@ -167,6 +167,7 @@ fn text_set_quest_variable_bridges_to_scda_instance() {
                 },
             ],
             ref_objects: Vec::new(),
+            ref_vars: Vec::new(),
         },
     );
 

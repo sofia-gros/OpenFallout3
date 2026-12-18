@@ -78,6 +78,7 @@ fn text_set_ref_variable_bridges_to_scda_instance() {
                 ScriptLocalVar { index: 3, var_type: 1, name: "timer".to_string() },
             ],
             ref_objects: Vec::new(),
+            ref_vars: Vec::new(),
         },
     );
     vm.attached_scripts.insert(dad_ref, dad_script);

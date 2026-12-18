@@ -448,6 +448,7 @@ End
             source_text: Some(script_text.to_string()),
             local_vars: Vec::new(),
             ref_objects: Vec::new(),
+            ref_vars: Vec::new(),
         };
 
         let blocks = record.parse_blocks();

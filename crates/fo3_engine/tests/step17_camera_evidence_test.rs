@@ -44,7 +44,7 @@ fn cg00_view_is_driven_by_general_mechanism_not_camera_scripting() {
                 let q = fo3_esm::QuestRecord::parse(record.form_id, &subs).expect("parse qust");
                 assert_eq!(q.script_form_id, Some(FormId(0x0003A17C)));
                 for st in &q.stages {
-                    stages.push((st.index, st.script_source.clone().unwrap_or_default()));
+                    stages.push((st.index, st.script_sources.join("\n")));
                 }
             }
             if record.type_id == fo3_esm::types::REC_REFR {
