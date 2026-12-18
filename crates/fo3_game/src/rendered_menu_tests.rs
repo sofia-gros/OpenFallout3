@@ -554,8 +554,9 @@ fn face_census_dump() {
 }
 
 /// プロジェクター提示の再現ダンプ: 殻と同じ呼び出し順で
-/// 720p / 1080p 両方の装置画像とメニューテクスチャを保存する
-/// (FACE-RENDER レーン)。
+/// 720p / 1080p 両方の装置画像を保存する (FACE-RENDER レーン)。
+/// 保存寸法は原典 RT 0x2F の寸法 (幅 1280 へ正規化、D4) で、
+/// 窓寸法とは限らない。
 #[test]
 fn projector_check_dump_images() {
     use crate::face_presenter::ProjectorPresenter;
@@ -608,16 +609,9 @@ fn projector_check_dump_images() {
         );
         println!("projector {w}x{h}: ok={ok}");
         if let Some(dev) = projector.present_texture() {
-            let px = readback(&rig.device, &rig.queue, dev, w, h);
-            save(&format!("proj-{w}x{h}-device"), &px, w, h);
-        }
-        if let Some(menu) = projector.menu_texture() {
-            let (cw, ch) = (
-                crate::face_presenter::MENU_CANVAS_W as u32,
-                crate::face_presenter::MENU_CANVAS_H as u32,
-            );
-            let px = readback(&rig.device, &rig.queue, menu, cw, ch);
-            save(&format!("proj-{w}x{h}-menu"), &px, cw, ch);
+            let (dw, dh) = (dev.size().width, dev.size().height);
+            let px = readback(&rig.device, &rig.queue, dev, dw, dh);
+            save(&format!("proj-{w}x{h}-device"), &px, dw, dh);
         }
     }
 }
@@ -1030,10 +1024,10 @@ fn screen_uv_scatter_dump() {
     }
 }
 
-/// キャンバス→装置の写像グリッドダンプ (FACE-RENDER 後継
+/// タイル→装置ビューの写像グリッドダンプ (FACE-RENDER 後継
 /// レーン): タイル空間に 100px 間隔の帯と Face_Grab /
-/// RSM_Background の輪郭を描いたバッチを装置へ載せ、
-/// どのタイル領域が丸窓・右画面へ落ちるかを実測する。
+/// RSM_Background の輪郭を描いたバッチを装置へ重ね、
+/// タイルがフレーム全面へ平たく落ちること (D5) を目視する。
 #[test]
 fn canvas_grid_dump() {
     use crate::face_presenter::ProjectorPresenter;
@@ -1070,9 +1064,9 @@ fn canvas_grid_dump() {
     ];
     for i in 0..13 {
         let x = i as f32 * 100.0;
-        menu_batch.add_rect(x, 0.0, 6.0, 1050.0, palette[i]);
+        menu_batch.add_rect(x, 0.0, 6.0, 960.0, palette[i]);
     }
-    for j in 0..11 {
+    for j in 0..10 {
         let y = j as f32 * 100.0;
         let v = 0.25 + 0.07 * j as f32;
         menu_batch.add_rect(0.0, y, 1280.0, 6.0, [v, v, v, 1.0]);
@@ -1108,8 +1102,9 @@ fn canvas_grid_dump() {
     );
     println!("grid projector: ok={ok}");
     if let Some(dev) = projector.present_texture() {
-        let px = readback(&rig.device, &rig.queue, dev, w, h);
-        let mut out = format!("P6\n{w} {h}\n255\n").into_bytes();
+        let (dw, dh) = (dev.size().width, dev.size().height);
+        let px = readback(&rig.device, &rig.queue, dev, dw, dh);
+        let mut out = format!("P6\n{dw} {dh}\n255\n").into_bytes();
         for p in px.chunks_exact(4) {
             out.extend_from_slice(&p[0..3]);
         }
@@ -1117,25 +1112,12 @@ fn canvas_grid_dump() {
         std::fs::write(&path, out).expect("write ppm");
         println!("saved {path}");
     }
-    if let Some(menu) = projector.menu_texture() {
-        let (cw, ch) = (
-            crate::face_presenter::MENU_CANVAS_W as u32,
-            crate::face_presenter::MENU_CANVAS_H as u32,
-        );
-        let px = readback(&rig.device, &rig.queue, menu, cw, ch);
-        let mut out = format!("P6\n{cw} {ch}\n255\n").into_bytes();
-        for p in px.chunks_exact(4) {
-            out.extend_from_slice(&p[0..3]);
-        }
-        let path = format!("{dir}/grid-menu.ppm");
-        std::fs::write(&path, out).expect("write ppm");
-        println!("saved {path}");
-    }
 }
 
 /// 装置ピッキング検証 (項目 4): 提示済み提示器へ窓ピクセルを
-/// 渡し、原典キャンバス座標へ戻ることを実測する。測定点は
-/// grid-device.png の目視位置 (丸窓中心・右画面のリスト帯)。
+/// 渡し、タイル空間座標へ戻ることを実測する。原典ではタイルが
+/// 装置ビューの全面へ平たく描かれるため、逆写像は全面の線形
+/// スケール (D5)。測定点は顔領域とパネル領域の内側。
 #[test]
 fn projector_pick_dump() {
     use crate::face_presenter::ProjectorPresenter;
@@ -1171,26 +1153,33 @@ fn projector_pick_dump() {
     println!("pick projector: ok={ok}");
     assert!(ok, "装置提示が成功する");
 
-    // 丸窓中心付近 (grid-device 目視): Face_Grab 内へ戻るはず。
-    let face = projector.canvas_from_window(575.0, 295.0, w, h);
-    println!("pick face-window (575,295) -> {face:?}");
-    let (fx, fy) = face.expect("丸窓中心は画面ジオメトリへ当たる");
+    // 顔領域の点: (490,300) -> タイル空間 (490, 400) で
+    // Face_Grab [150..830]x[50..670] の内側。
+    let face = projector.canvas_from_window(490.0, 300.0, w, h);
+    println!("pick face (490,300) -> {face:?}");
+    let (fx, fy) = face.expect("提示中は写像が返る");
     assert!(
         (150.0..830.0).contains(&fx) && (50.0..670.0).contains(&fy),
         "Face_Grab 内であること: ({fx}, {fy})"
     );
-    // 右画面のリスト帯 (grid-device 目視): パネル内へ戻るはず。
-    let list = projector.canvas_from_window(848.0, 330.0, w, h);
-    println!("pick list (848,330) -> {list:?}");
-    let (lx, ly) = list.expect("右画面は画面ジオメトリへ当たる");
+    // パネル領域の点: (1100,600) -> タイル空間 (1100, 800) で
+    // RSM_Background [930..1270]x[550..1050] の内側。
+    let list = projector.canvas_from_window(1100.0, 600.0, w, h);
+    println!("pick list (1100,600) -> {list:?}");
+    let (lx, ly) = list.expect("提示中は写像が返る");
     assert!(
         (930.0..1270.0).contains(&lx) && (550.0..1050.0).contains(&ly),
         "RSM_Background 内であること: ({lx}, {ly})"
     );
-    // 左上隅は装置前面の外: None のはず。
+    // 左上隅も全面写像でタイル空間へ落ちる (ゾーンは当たらない
+    // 座標であることだけ確認する)。
     let corner = projector.canvas_from_window(5.0, 5.0, w, h);
     println!("pick corner (5,5) -> {corner:?}");
-    assert!(corner.is_none(), "装置外は None: {corner:?}");
+    let (cx, cy) = corner.expect("提示中は写像が返る");
+    assert!(
+        (cx - 5.0).abs() < 0.01 && (cy - 5.0 * 960.0 / 720.0).abs() < 0.01,
+        "全面スケールの値であること: ({cx}, {cy})"
+    );
 
     // 項目 7 の実測: 装置 NIF 自身の点光源の有無。
     let bytes = rig
@@ -1421,6 +1410,7 @@ fn dad_world_dump() {
             faction_rank: None,
             count: 1,
             script: None,
+            primitive: None,
             lod_data: None,
             linked_ref: None,
         };
@@ -1760,4 +1750,274 @@ fn selection_reflection_dump() {
         st.adjust(1);
     }
     render(&mut presenter, &mut rig, &st, "4c-general-slider");
+}
+
+/// 顔土台センサス (FACE-FOUNDATION レーン): パーツ NIF の頂点数、
+/// EGM 頂点数、TRI コア頂点数・モーフ名、当方パーサの FaceGen
+/// 配列を実データで突き合わせる計測ダンプ。
+#[test]
+fn face_foundation_census_dump() {
+    use fo3_nif::{NifBlock, NifFile};
+    use std::io::Cursor;
+
+    let Some(mut rig) = build_rig() else { return };
+    if !Path::new(ESM_PATH).exists() {
+        return;
+    }
+    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
+
+    let dump_nif_counts = |vfs: &mut VfsManager, path: &str| {
+        let Ok(bytes) = vfs.read(path) else {
+            println!("NIF {path}: READ FAILED");
+            return;
+        };
+        let Ok(nif) = NifFile::read(&mut Cursor::new(&bytes[..])) else {
+            println!("NIF {path}: PARSE FAILED");
+            return;
+        };
+        for block in &nif.blocks {
+            let geom = match block {
+                NifBlock::NiTriShape(s) => &s.geom,
+                NifBlock::NiTriStrips(s) => &s.geom,
+                _ => continue,
+            };
+            let name = nif.get_string(geom.av.net.name_index).unwrap_or("").to_string();
+            let (nv, nt) = if geom.data >= 0 && (geom.data as usize) < nif.blocks.len() {
+                match &nif.blocks[geom.data as usize] {
+                    NifBlock::NiTriShapeData(d) => (d.common.vertices.len(), d.triangles.len()),
+                    NifBlock::NiTriStripsData(d) => (d.common.vertices.len(), 0),
+                    _ => (0, 0),
+                }
+            } else {
+                (0, 0)
+            };
+            println!("  GEOM {path} '{name}': verts={nv} tris={nt}");
+        }
+    };
+    for p in [
+        "meshes\\characters\\head\\HeadHuman.NIF",
+        "meshes\\characters\\head\\HeadFemale.NIF",
+        "meshes\\characters\\hair\\HairDefaultFacegen.NIF",
+        "meshes\\characters\\hair\\HairMessy03F.NIF",
+        "meshes\\characters\\hair\\HairWavy.NIF",
+        "meshes\\characters\\hair\\EyebrowM.NIF",
+        "meshes\\characters\\head\\EyeLeftHuman.NIF",
+    ] {
+        dump_nif_counts(&mut rig.vfs, p);
+    }
+    for p in [
+        "meshes\\characters\\head\\headhuman.egm",
+        "meshes\\characters\\head\\headfemale.egm",
+        "meshes\\characters\\hair\\hairdefaultfacegennohat.egm",
+        "meshes\\characters\\hair\\hairdefaultfacegenhat.egm",
+        "meshes\\characters\\hair\\hairmessy03fnohat.egm",
+        "meshes\\characters\\hair\\hairmessy03fhat.egm",
+        "meshes\\characters\\hair\\hairwavynohat.egm",
+    ] {
+        match rig.vfs.read(p) {
+            Ok(bytes) => match fo3_render::parse_geometry_morph(&bytes) {
+                Ok(m) => println!(
+                    "  EGM {p}: verts={} sym={} asym={}",
+                    m.vertex_count, m.symmetric_count, m.asymmetric_count
+                ),
+                Err(e) => println!("  EGM {p}: PARSE FAILED {e}"),
+            },
+            Err(_) => println!("  EGM {p}: READ FAILED"),
+        }
+    }
+    for p in [
+        "meshes\\characters\\head\\headhuman.tri",
+        "meshes\\characters\\head\\headfemale.tri",
+        "meshes\\characters\\hair\\eyebrowm.tri",
+        "meshes\\characters\\head\\eyelefthuman.tri",
+        "meshes\\characters\\head\\mouthhuman.tri",
+    ] {
+        match rig.vfs.read(p) {
+            Ok(bytes) => match fo3_render::parse_tri_model(&bytes) {
+                Ok(t) => {
+                    let names: Vec<&str> = t.morphs.iter().map(|m| m.name.as_str()).collect();
+                    println!(
+                        "  TRI {p}: core={} morphs={} modifiers={} names={names:?}",
+                        t.core_count,
+                        t.morphs.len(),
+                        t.modifiers.len()
+                    );
+                }
+                Err(e) => println!("  TRI {p}: PARSE FAILED {e}"),
+            },
+            Err(_) => println!("  TRI {p}: READ FAILED"),
+        }
+    }
+    // 当方パーサの値 (Python 生ダンプとの照合用)。
+    if let Some(npc) = ctx.npc_map.get(&fo3_esm::FormId(0x00000007)) {
+        println!(
+            "  PLAYER fggs={:?}",
+            npc.facegen_geometry_symmetric.as_ref().map(|v| &v[..8])
+        );
+        println!(
+            "  PLAYER fgga={:?}",
+            npc.facegen_geometry_asymmetric.as_ref().map(|v| &v[..8])
+        );
+        println!(
+            "  PLAYER fgts={:?}",
+            npc.facegen_texture_symmetric.as_ref().map(|v| &v[..8])
+        );
+    }
+    if let Some(race) = ctx.race_map.get(&fo3_esm::FormId(0x00000019)) {
+        println!(
+            "  CAUC-M fggs={:?}",
+            race.facegen_male.geometry_symmetric.as_ref().map(|v| &v[..8])
+        );
+        println!(
+            "  CAUC-F fggs={:?}",
+            race.facegen_female.geometry_symmetric.as_ref().map(|v| &v[..8])
+        );
+    }
+}
+
+/// 顔土台センサス描画実験: 係数 3 水準 (ゼロ / 種族基礎のみ /
+/// フル作業値) で男性顔を描き分ける。モーフ起因か土台起因かの
+/// 切り分け用。
+#[test]
+fn face_foundation_levels_dump() {
+    let Some(mut rig) = build_rig() else { return };
+    if !Path::new(ESM_PATH).exists() {
+        return;
+    }
+    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
+    let dir = "/home/hatch/workspace/openfallout3/face-check";
+
+    let render = |presenter: &mut FacePresenter,
+                  rig: &mut Rig,
+                  state: &fo3_engine::chargen_menu::race_sex_state::RaceSexState|
+     -> Vec<u8> {
+        let mut batch = TextBatch::default();
+        let ok = presenter.render(
+            state,
+            &ctx,
+            &rig.device,
+            &rig.queue,
+            &rig.context,
+            &mut rig.vfs,
+            FORMAT,
+            &mut rig.ui,
+            &mut batch,
+            1280.0,
+            720.0,
+        );
+        assert!(ok, "顔提示が成功する");
+        let tex = presenter.present_texture().expect("present texture");
+        readback(&rig.device, &rig.queue, tex, 680, 620)
+    };
+    let save = |name: &str, px: &[u8]| {
+        let mut out = format!("P6\\n680 620\\n255\\n").into_bytes();
+        for p in px.chunks_exact(4) {
+            out.extend_from_slice(&p[0..3]);
+        }
+        let path = format!("{dir}/{name}.ppm");
+        std::fs::write(&path, out).expect("write ppm");
+        println!("saved {path}");
+    };
+    let begin = || {
+        let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
+        st.begin_session(&ctx, false, fo3_esm::FormId(0x00000019));
+        st
+    };
+
+    // フル作業値 (現行)。
+    let mut presenter = FacePresenter::new();
+    let st = begin();
+    save("levels-full", &render(&mut presenter, &mut rig, &st));
+
+    // 種族基礎のみ (差分ゼロ)。
+    let mut presenter = FacePresenter::new();
+    let mut st = begin();
+    st.delta_shape.iter_mut().for_each(|v| *v = 0.0);
+    st.delta_asym.iter_mut().for_each(|v| *v = 0.0);
+    st.delta_tone.iter_mut().for_each(|v| *v = 0.0);
+    st.face_revision += 1;
+    save("levels-base", &render(&mut presenter, &mut rig, &st));
+
+    // 保存値単独 (世界経路の NPC 合成 = 記録の絶対値そのまま)。
+    // delta := stored − 男性基礎 と置くと作業値 = stored になる。
+    let npc = ctx.npc_map.get(&fo3_esm::FormId(0x00000007)).expect("npc");
+    let race0 = ctx.race_map.get(&fo3_esm::FormId(0x00000019)).expect("race");
+    let rebased = |stored: &Option<Vec<f32>>,
+                   base: &Option<Vec<f32>>,
+                   len: usize|
+     -> Vec<f32> {
+        let s = stored.clone().unwrap_or_default();
+        let b = base.clone().unwrap_or_default();
+        (0..len)
+            .map(|i| {
+                s.get(i).copied().unwrap_or(0.0) - b.get(i).copied().unwrap_or(0.0)
+            })
+            .collect()
+    };
+    let mut presenter = FacePresenter::new();
+    let mut st = begin();
+    st.delta_shape = rebased(
+        &npc.facegen_geometry_symmetric,
+        &race0.facegen_male.geometry_symmetric,
+        50,
+    );
+    st.delta_asym = rebased(
+        &npc.facegen_geometry_asymmetric,
+        &race0.facegen_male.geometry_asymmetric,
+        30,
+    );
+    st.delta_tone = rebased(
+        &npc.facegen_texture_symmetric,
+        &race0.facegen_male.texture_symmetric,
+        50,
+    );
+    st.face_revision += 1;
+    save("levels-stored", &render(&mut presenter, &mut rig, &st));
+
+    // 女性セッション: 現行シード (delta = stored、作業値 =
+    // 女性基礎 + stored) と再基礎づけ (作業値 = 女性基礎 +
+    // (stored − 男性基礎)) を描き分ける。
+    let begin_f = || {
+        let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
+        st.begin_session(&ctx, true, fo3_esm::FormId(0x00000019));
+        st
+    };
+    let mut presenter = FacePresenter::new();
+    let st = begin_f();
+    save("levels-female-current", &render(&mut presenter, &mut rig, &st));
+    let mut presenter = FacePresenter::new();
+    let mut st = begin_f();
+    st.delta_shape = rebased(
+        &npc.facegen_geometry_symmetric,
+        &race0.facegen_male.geometry_symmetric,
+        50,
+    );
+    st.delta_asym = rebased(
+        &npc.facegen_geometry_asymmetric,
+        &race0.facegen_male.geometry_asymmetric,
+        30,
+    );
+    st.delta_tone = rebased(
+        &npc.facegen_texture_symmetric,
+        &race0.facegen_male.texture_symmetric,
+        50,
+    );
+    st.face_revision += 1;
+    save("levels-female-rebased", &render(&mut presenter, &mut rig, &st));
+
+    // 係数ゼロ (モーフ無しの中立頭)。
+    let race = ctx.race_map.get(&fo3_esm::FormId(0x00000019)).expect("race");
+    let neg = |base: &Option<Vec<f32>>, len: usize| -> Vec<f32> {
+        let b = base.clone().unwrap_or_default();
+        (0..len).map(|i| -b.get(i).copied().unwrap_or(0.0)).collect()
+    };
+    let mut presenter = FacePresenter::new();
+    let mut st = begin();
+    st.delta_shape = neg(&race.facegen_male.geometry_symmetric, 50);
+    st.delta_asym = neg(&race.facegen_male.geometry_asymmetric, 30);
+    st.delta_tone = neg(&race.facegen_male.texture_symmetric, 50);
+    st.face_revision += 1;
+    save("levels-zero", &render(&mut presenter, &mut rig, &st));
 }
