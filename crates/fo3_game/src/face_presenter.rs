@@ -259,3 +259,81 @@ impl FacePresenter {
         Some(rect)
     }
 }
+
+#[cfg(test)]
+impl FacePresenter {
+    /// テスト用: 構築済み頭部シーンのメッシュ分類を返す
+    /// (名前, is_transparent, is_visible, blend_funcs)。
+    pub fn debug_mesh_flags(&self) -> Vec<(String, bool, bool, Option<(u8, u8)>)> {
+        self.scene
+            .as_ref()
+            .map(|s| {
+                s.meshes
+                    .iter()
+                    .map(|m| (m.name.clone(), m.is_transparent, m.is_visible, m.blend_funcs))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// テスト用: メッシュ名とワールド境界 (中心・半径) を返す。
+    pub fn debug_mesh_bounds(&self) -> Vec<(String, [f32; 3], f32)> {
+        self.scene
+            .as_ref()
+            .map(|s| {
+                s.meshes
+                    .iter()
+                    .map(|m| {
+                        (
+                            m.name.clone(),
+                            [m.world_bound.center.x, m.world_bound.center.y, m.world_bound.center.z],
+                            m.world_bound.radius,
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+impl FacePresenter {
+    /// テスト用: 指定名を含むメッシュだけを表示する。
+    pub fn debug_show_only(&mut self, keep: &str) {
+        if let Some(s) = self.scene.as_mut() {
+            for m in s.meshes.iter_mut() {
+                m.is_visible = m.name.contains(keep);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+impl FacePresenter {
+    /// テスト用: メッシュの base_world 平行移動と、アクターの
+    /// スキン/剛体登録 (mesh_index 列) を返す。
+    pub fn debug_base_worlds(&self) -> (Vec<(String, [f32; 3])>, Vec<usize>, Vec<usize>) {
+        let Some(s) = self.scene.as_ref() else {
+            return (Vec::new(), Vec::new(), Vec::new());
+        };
+        let worlds = s
+            .meshes
+            .iter()
+            .map(|m| {
+                let t = m.base_world.w_axis;
+                (m.name.clone(), [t.x, t.y, t.z])
+            })
+            .collect();
+        let (skins, rigids) = s
+            .actors
+            .first()
+            .map(|a| {
+                (
+                    a.anim_skin_meshes.iter().map(|r| r.mesh_index).collect(),
+                    a.anim_rigid_meshes.iter().map(|r| r.mesh_index).collect(),
+                )
+            })
+            .unwrap_or_default();
+        (worlds, skins, rigids)
+    }
+}

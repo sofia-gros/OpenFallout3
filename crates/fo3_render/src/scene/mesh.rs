@@ -203,6 +203,12 @@ pub fn create_render_mesh_with_override(
         }],
     });
 
+    if std::env::var_os("FO3_DEBUG_TEX").is_some() {
+        eprintln!(
+            "TEXRESOLVE {name}: diffuse={diffuse_path:?} normal={normal_path:?} override={}",
+            diffuse_override.is_some()
+        );
+    }
     let diffuse_tex = if let Some(over) = diffuse_override {
         over
     } else {
