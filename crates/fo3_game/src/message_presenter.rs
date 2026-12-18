@@ -147,10 +147,14 @@ impl MessagePresenter {
             return false;
         };
         let icon_present = mesg.icon.is_some();
+        // 本文は表示時に操作名トークン (&sUActn...;) を現在バインドの
+        // キー表示名へ置換する (原典の表示時置換。control_text 参照)。
+        // レイアウト実測とタイル供給の双方に置換後の本文を使う。
+        let text = crate::control_text::substitute_control_names(&mesg.text);
         // MM_MessageText の wrapwidth 式 (XML): MaxMenuWidth
         // − 2×_horbuf − (120 onlyif アイコン表示)。
         let text_wrap = max_w - 2.0 * horbuf - if icon_present { 120.0 } else { 0.0 };
-        let text_layout = font2.layout(&mesg.text, text_wrap);
+        let text_layout = font2.layout(&text, text_wrap);
         // ListItemText の wrapwidth 式 (XML): 上記 − 60。
         let button_wrap = text_wrap - 60.0;
         // ボタン実体の行間 (list_box_template.xml の _VerticalSpacing)。
@@ -191,7 +195,7 @@ impl MessagePresenter {
         menu.set_dynamic(
             "MM_MessageText",
             "string",
-            Value::Text(mesg.text.clone()),
+            Value::Text(text),
         );
         if let Some(icon) = &mesg.icon {
             menu.set_dynamic(

@@ -534,9 +534,11 @@ impl GameSession {
                 let text_lines = if mesg.text.is_empty() {
                     Vec::new()
                 } else {
+                    // 操作名トークンの表示時置換 (タイル提示側と同一規則)。
+                    let text = crate::control_text::substitute_control_names(&mesg.text);
                     self.ui_renderer
                         .font()
-                        .wrap_text_lines(&mesg.text, 1.2, box_w - 60.0)
+                        .wrap_text_lines(&text, 1.2, box_w - 60.0)
                 };
                 let text_block_h = if text_lines.is_empty() {
                     0.0

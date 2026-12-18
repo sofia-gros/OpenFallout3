@@ -291,6 +291,30 @@ pub fn build_player_actor_with_form_parts(
             let first_mesh_end = scene.meshes().len();
             first_person_mesh_indices = (first_mesh_start..first_mesh_end).collect();
             first_actor_idx = Some(arm_idx);
+
+            // 原典の一人称アタッチ規則: 一人称 Biped へパーツを
+            // 取り付ける際、名前が "UpperBody" で始まるジオメトリは
+            // 取り除かれる (逆コンパイル BipedAnim アタッチ処理
+            // FUN_00473360 が一人称時に接頭辞フィルタで弾く。
+            // 接頭辞文字列 "UpperBody" は実 exe 内の char* を
+            // 実測して照合済み: 0x00F4C388 → 0x00DBFB90)。
+            // これにより一人称では胴体が一切描かれず、袖 (Arms)、
+            // 手、Pip-Boy だけが残る。衣服 MODL のフォールバック
+            // (outfit.nif 等) でも規則は同じ。本移植では原典の
+            // 「シーンへ入れない」を、一覧から外して恒久的に
+            // 不可視とすることで等価に実現する (可視性は
+            // apply_mesh_visibility が一覧経由でのみ切り替える)。
+            {
+                let mut kept = Vec::with_capacity(first_person_mesh_indices.len());
+                for mi in first_person_mesh_indices {
+                    if scene.meshes()[mi].name.starts_with("UpperBody") {
+                        scene.meshes_mut()[mi].is_visible = false;
+                    } else {
+                        kept.push(mi);
+                    }
+                }
+                first_person_mesh_indices = kept;
+            }
         }
     }
 

@@ -20,6 +20,7 @@ mod racesex_presenter;
 mod chargen_menu;
 mod chargen_presenter;
 mod container_input;
+mod control_text;
 mod container_presenter;
 mod dialog_presenter;
 mod hud_message_state;
@@ -68,6 +69,8 @@ mod dialog_presenter_tests;
 mod terminal_lockpick_presenter_tests;
 #[cfg(test)]
 mod rendered_menu_tests;
+#[cfg(test)]
+mod cg00_fpview_probe;
 #[cfg(test)]
 mod hud_presenter_tests;
 #[cfg(test)]
