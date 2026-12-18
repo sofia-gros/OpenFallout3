@@ -843,10 +843,16 @@ impl RenderScene {
             });
             let tint_to_apply = if is_hair { hair_tint } else { None };
 
-            // 目パーツの判定: 形状名に "eye" を含むパーツ (原典の目
-            // ジオメトリ名は FaceGenEyeLeft / FaceGenEyeRight、
-            // exe 0x00559110 の目テクスチャ差し替え処理が対象とする)。
-            // 髪の判定と同じく形状名ベースで、TriShape / TriStrips 両方を見る。
+            // 目パーツの判定: 原典 TESNPC::FUN_00559110 は顔ノードの
+            // 子を完全名 "FaceGenEyeLeft" / "FaceGenEyeRight" で照合して
+            // 目テクスチャ差し替えの対象にする (decomp
+            // f3blk_00540000_o2.cpp)。出荷パーツ NIF 内の実名は
+            // "EyeLeftHuman:0" 等で、"eye" の部分文字列照合では
+            // "EyebrowM:0" (眉) まで目と誤判定し、眉に目テクスチャが
+            // 貼られる実害があった (FACE-RENDER 実測)。接頭辞 "eye"
+            // から始まり "eyebrow" / "eyelash" でない形状名と、
+            // 原典の完全名だけを目ジオメトリとする。
+            // TriShape / TriStrips 両方を見る。
             let is_eye_part = part_nif.blocks.iter().any(|b| {
                 let name = match b {
                     NifBlock::NiTriShape(s) => {
@@ -857,7 +863,12 @@ impl RenderScene {
                     }
                     _ => return false,
                 };
-                name.to_ascii_lowercase().contains("eye")
+                let lower = name.to_ascii_lowercase();
+                lower == "facegeneyeleft"
+                    || lower == "facegeneyeright"
+                    || (lower.starts_with("eye")
+                        && !lower.starts_with("eyebrow")
+                        && !lower.starts_with("eyelash"))
             });
 
             let mut collector = ActorPartAnimCollector::new(
@@ -917,6 +928,17 @@ impl RenderScene {
                         0,
                         bytemuck::cast_slice(&[current_world.to_cols_array_2d()]),
                     );
+                    // バウンドも是正後の変換で再計算する。従来は走査時
+                    // 変換のまま残り、頭部剛体パーツ (眉・髪) では
+                    // head_align 分だけ描画位置とずれた球になっていた
+                    // (実測: 眉の中心が実描画から約 (-8.4, 0, -7.1)
+                    // ずれ、顔の構図合わせとバウンド依存処理を
+                    // 誤らせた。FACE-RENDER レーン)。
+                    let m = &mut self.meshes[rigid.mesh_index];
+                    let local_bound = m.mesh.bound;
+                    m.world_bound =
+                        local_bound.transform(&NiTransform::from_mat4(current_world));
+                    m.world_center = m.world_bound.center;
                 }
             }
         }

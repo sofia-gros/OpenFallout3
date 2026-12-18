@@ -118,6 +118,15 @@ impl RaceSexPresenter {
             .clone();
         match load_tile_assets(vfs, RACESEX_XML_PATH, strings) {
             Some(mut assets) => {
+                // systemcolor パレットは正典ローダ (INI 既定値由来、
+                // 全スロット) で差し替える。共有ローダ側の既定は
+                // hudmain のみの仮値 (S-GUI-9) で、本メニューの
+                // RSM_Background が使う `&terminal;` が引けず、
+                // パネル背景と文字が白/灰に化けていた (実機所見
+                // 2026-12-18、FACE-RENDER 実測)。
+                assets.palette = fo3_engine::menu_strings::load_system_palette()
+                    .as_map()
+                    .clone();
                 // スライダー矢印のグリフ (io user1 / user2)。
                 // モジュール冒頭の注記参照。
                 assets.io.insert("user1".to_string(), Value::Text("<".to_string()));

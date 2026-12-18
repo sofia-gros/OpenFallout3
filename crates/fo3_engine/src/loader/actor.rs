@@ -66,6 +66,10 @@ pub struct CellNpcSpawn {
     pub right_hand_gear_model: Option<String>,
     pub weapon_model: Option<String>,
     pub hair_model: Option<String>,
+    /// NPC 自身の頭部パーツ (PNAM) のモデル列 (眉・髭等、HDPT 解決済み)。
+    /// 種族既定の部位一覧には含まれないため、落とすと眉・髭のない
+    /// 顔になる (顔提示器 head_scene と同じ解決を世界側にも適用)。
+    pub head_part_models: Vec<String>,
     pub hair_color: Option<[u8; 3]>,
     /// 目テクスチャの VFS パス (EYES レコード解決済み、既定は EyeDefault)
     pub eye_texture_path: String,
@@ -189,6 +193,18 @@ pub fn try_resolve_actor(
             })
     };
 
+    // NPC 自身の頭部パーツ (PNAM): 眉・髭等の HDPT モデルを解決する。
+    // 実測: CG01Dad 0x0002EA46 の PNAM = 0x0002F21F (HDPT "BeardThin",
+    // `Characters\Hair\BeardThin.NIF`)。従来は未解決で世界側の顔から
+    // 髭が欠落していた (FACE-RENDER 周辺監査で是正)。
+    let head_part_models: Vec<String> = npc
+        .head_parts
+        .iter()
+        .filter_map(|fid| master_context.head_part_map.get(fid))
+        .filter_map(|hp| hp.model.clone())
+        .filter(|m| !m.is_empty())
+        .collect();
+
     let hair_color = npc.hair_color.or(Some([65, 45, 30]));
     let name = npc.full_name.clone().unwrap_or_else(|| npc.edid.clone());
 
@@ -206,6 +222,7 @@ pub fn try_resolve_actor(
         right_hand_gear_model,
         weapon_model,
         hair_model,
+        head_part_models,
         hair_color,
         eye_texture_path: resolve_eye_texture_path(master_context, npc),
         has_hat,
@@ -282,7 +299,7 @@ pub fn build_scene_actors(
             .and_then(|race| race_head_model(race, npc.is_female))
             .unwrap_or_else(|| fallback_head_model(npc.race).to_string());
         let (egm_path, egt_path) = facegen_morph_paths(&head_model);
-        let part_paths = get_actor_part_paths(
+        let mut part_paths = get_actor_part_paths(
             npc.is_female,
             npc.race,
             head_models.as_deref(),
@@ -294,6 +311,9 @@ pub fn build_scene_actors(
             npc.hair_model.as_deref(),
             npc.hide_hair,
         );
+        // NPC 自身の頭部パーツ (眉・髭) を部位列へ追加する
+        // (顔提示器 head_scene の解決と同一。種族部位・髪の後段)。
+        part_paths.extend(npc.head_part_models.iter().cloned());
         let mut parts = Vec::new();
         // 顔モーフ用 TRI はパーツ NIF と同名 (.nif → .tri) で解決する。
         // `parts` と添字を揃えるため、NIF が読めたパーツについてのみ
