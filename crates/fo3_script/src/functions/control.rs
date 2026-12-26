@@ -7,8 +7,8 @@ use crate::vm::{ScriptError, ScriptVm};
 use fo3_esm::FormId;
 
 /// `DisablePlayerControls` / `EnablePlayerControls` の引数式を全て評価する。
-/// 省略された尾部引数の扱い (1 とみなす) は
-/// `ScriptVm::apply_player_controls` 側で行うため、ここでは渡された分だけを返す。
+/// 省略された尾部引数の既定値 (Disable: `[1,1,1,0,0,0,0]`、Enable: `[1; 7]`) は
+/// `ScriptVm::apply_player_controls` 側で原典関数別に適用するため、渡された分だけを返す。
 fn eval_control_args(vm: &mut ScriptVm, args: &[Expr]) -> Result<Vec<f32>, ScriptError> {
     args.iter().map(|a| vm.eval_ast_expr(a, None)).collect()
 }
@@ -554,8 +554,8 @@ mod tests {
         let mut vm = ScriptVm::new();
         let n = Expr::Number;
 
-        // CG00 ステージ5 Result Script の実引数 `1 1 1 1 1`:
-        // 第1〜第5カテゴリに加え、省略された第6 (Sneaking)・第7 (Menu) も無効化される。
+        // CG00 ステージ5 Result Script の実引数 `1 1 1 1 1` (FUN_00527950):
+        // 第1〜第5カテゴリが無効化され、省略された第6 (Sneaking)・第7 (Menu) は既定 0 で維持される。
         execute(
             "disableplayercontrols",
             &[n(1.0), n(1.0), n(1.0), n(1.0), n(1.0)],
@@ -568,12 +568,31 @@ mod tests {
         assert!(!vm.player_controls.fight);
         assert!(!vm.player_controls.pov);
         assert!(!vm.player_controls.looking);
-        assert!(!vm.player_controls.sneaking);
-        assert!(!vm.player_controls.menu);
+        assert!(vm.player_controls.sneaking);
+        assert!(vm.player_controls.menu);
         assert!(!vm.player_controls_enabled);
 
-        // CG01 の実引数 `EnablePlayerControls 0 0 0 0 1 ; enable looking`:
-        // 第5引数 (Looking) だけが有効化され、他は無効のまま。
+        // 引数なし DisablePlayerControls (FUN_00527950 既定 [1,1,1,0,0,0,0]):
+        // Movement/Pipboy/Fighting のみ無効化され、POV/Looking/Sneaking/Menu は有効のまま。
+        execute("enableplayercontrols", &[], None, &mut vm).unwrap();
+        execute("disableplayercontrols", &[], None, &mut vm).unwrap();
+        assert!(!vm.player_controls.movement);
+        assert!(!vm.player_controls.pipboy);
+        assert!(!vm.player_controls.fight);
+        assert!(vm.player_controls.pov);
+        assert!(vm.player_controls.looking);
+        assert!(vm.player_controls.sneaking);
+        assert!(vm.player_controls.menu);
+
+        // CG01 の実引数 `EnablePlayerControls 0 0 0 0 1 ; enable looking` (FUN_00527870):
+        // 省略された第6・第7引数は既定 1 で有効化され、第1〜第4引数は 0 のため維持。
+        execute(
+            "disableplayercontrols",
+            &[n(1.0), n(1.0), n(1.0), n(1.0), n(1.0), n(1.0), n(1.0)],
+            None,
+            &mut vm,
+        )
+        .unwrap();
         execute(
             "enableplayercontrols",
             &[n(0.0), n(0.0), n(0.0), n(0.0), n(1.0)],
@@ -582,6 +601,8 @@ mod tests {
         )
         .unwrap();
         assert!(vm.player_controls.looking);
+        assert!(vm.player_controls.sneaking);
+        assert!(vm.player_controls.menu);
         assert!(!vm.player_controls.movement);
         assert!(!vm.player_controls_enabled);
 
@@ -603,8 +624,8 @@ mod tests {
         assert!(!vm.player_controls.pov);
         assert!(!vm.player_controls.menu);
 
-        // MQ 系の実引数 `DisablePlayerControls 0 0 1` (戦闘のみを指定):
-        // 移動と Pip-Boy は維持され、戦闘と省略カテゴリが無効化される。
+        // CG03 Stage 40/50 の実引数 `DisablePlayerControls 0 0 1` (FUN_00527950):
+        // 戦闘のみが無効化され、移動・Pip-Boy・POV・Looking・Sneaking・Menu は維持される。
         execute("enableplayercontrols", &[], None, &mut vm).unwrap();
         execute(
             "disableplayercontrols",
@@ -616,6 +637,9 @@ mod tests {
         assert!(vm.player_controls.movement);
         assert!(vm.player_controls.pipboy);
         assert!(!vm.player_controls.fight);
-        assert!(!vm.player_controls.looking);
+        assert!(vm.player_controls.pov);
+        assert!(vm.player_controls.looking);
+        assert!(vm.player_controls.sneaking);
+        assert!(vm.player_controls.menu);
     }
 }

@@ -150,6 +150,13 @@ impl SoundEngine {
         }
     }
 
+    /// 指定話者が現在発話中 (字幕・音声再生中) か返す。
+    /// `.lip` が欠落している台詞や無音区間でも発話中と判定できるよう
+    /// `current_lip_frame` ではなく `active_subtitles` を参照する。
+    pub fn is_speaking(&self, speaker: FormId) -> bool {
+        self.active_subtitles.contains_key(&speaker)
+    }
+
     /// 現在発話中の話者のリップシンクフレーム (音声時刻でサンプル) を返す。
     /// 顔モーフへの適用は Phase 12 の実機照合課題 (seam)。
     pub fn current_lip_frame(&self, speaker: FormId) -> Option<LipFrame> {

@@ -193,9 +193,29 @@ pub(crate) fn load_furniture_markers(
     })
 }
 
+/// `position_ref_1` (家具マーカー種別) が「椅子・ベンチ・スツール等の着席姿勢」か判定する。
+///
+/// 実測 (`Fallout - Meshes.bsa` の `furniture\` 配下全 NIF センサス):
+/// - `1..=6`: ベッド・床就寝 (Sleep)
+/// - `11..=14`: 椅子・ベンチ (Left / Right / Back / Front)
+/// - `15`: スツール (`dinerstool01.nif`, `stool01.nif`)
+/// - `16`: Tranquility Lounger (`tlpodchair01.nif`)
+/// - `17`: 床座り (`floorsitmarker.nif`)
+/// - `18`: 拘束着席 (`restrainedsitmarker.nif`)
+/// - `19`: 壁もたれ (`wallmarker.nif`, `FULL="WallLean"`) — 着席ではない
+/// - `20`: ソファ (`subcouchdirty01.nif`)
+/// - `22`: 立ち作業 (`barkeep.nif`, `blackboardmarker.nif`, `cookingstove.nif`, `floorworkmarker.nif`)
+///
+/// `FUN_004add90` (`10..=20`) は壁もたれ `19` を含むため、椅子着席クリップ
+/// (`SitDown` / `ChairDynamicIdle` / `StandUp`) を再生してよいのは本関数が true の種別のみ。
+pub(crate) fn is_chair_sit_marker(kind: u8) -> bool {
+    matches!(kind, 11..=15 | 17 | 18 | 20)
+}
+
 /// 原典 `FUN_004add50` + `FUN_004add90` + `FUN_004ec240`:
-/// `FURN.MNAM` の有効ビットマスクで絞り込み、占有されていない着席マーカーのうち
-/// アクターに最も近いワールド座標のマーカーを返す。
+/// `FURN.MNAM` の有効ビットマスクで絞り込み、占有されていない椅子着席マーカー
+/// ([`is_chair_sit_marker`]) のうちアクターに最も近いワールド座標のマーカーを返す。
+/// `WallMarker` (`ref1=19`) や立ち作業 (`22`)・ベッド (`1..=6`) は返さない。
 pub(crate) fn select_best_marker(
     markers: &[fo3_nif::FurniturePosition],
     marker_flags: u32,
@@ -207,26 +227,21 @@ pub(crate) fn select_best_marker(
         fo3_gamebryo_core::NiTransform::from_euler_xyz(detail.position, detail.rotation, 1.0);
     let base_rot = furn_xform.rotation;
 
-    let pick = |require_sit_kind: bool| {
-        markers
-            .iter()
-            .enumerate()
-            .filter(|(i, p)| {
-                let enabled = marker_flags == 0 || (*i < 32 && (marker_flags & (1u32 << *i)) != 0);
-                let is_sit = !require_sit_kind || (10..=20).contains(&p.position_ref_1);
-                enabled && is_sit && !used_markers.contains(i)
-            })
-            .map(|(i, p)| {
-                let off = glam::Vec3::new(p.offset.x, p.offset.y, p.offset.z);
-                let world_p = detail.position + base_rot * off;
-                let dist_sq = world_p.distance_squared(actor_pos);
-                (dist_sq, i, *p)
-            })
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, i, p)| (i, p))
-    };
-
-    pick(true).or_else(|| pick(false))
+    markers
+        .iter()
+        .enumerate()
+        .filter(|(i, p)| {
+            let enabled = marker_flags == 0 || (*i < 32 && (marker_flags & (1u32 << *i)) != 0);
+            enabled && is_chair_sit_marker(p.position_ref_1) && !used_markers.contains(i)
+        })
+        .map(|(i, p)| {
+            let off = glam::Vec3::new(p.offset.x, p.offset.y, p.offset.z);
+            let world_p = detail.position + base_rot * off;
+            let dist_sq = world_p.distance_squared(actor_pos);
+            (dist_sq, i, *p)
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, i, p)| (i, p))
 }
 
 /// 椅子の heading (REFR Rot.z) に対するアクターの進入方向。

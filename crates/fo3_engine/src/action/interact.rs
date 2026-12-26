@@ -1048,7 +1048,7 @@ pub fn perform_interact_as(
             );
         }
         InteractableKind::Furniture {
-            form_id: base_form_id,
+            form_id: _base_form_id,
         } => {
             if player_id != FormId(0x0000_0014) {
                 return request;
@@ -1063,49 +1063,87 @@ pub fn perform_interact_as(
                 );
             } else {
                 let stand_pos = game.player.character_controller.feet_position();
-                let marker_off = game
-                    .master_context
-                    .model_map
-                    .get(&FormId(*base_form_id))
-                    .and_then(|info| (!info.model.is_empty()).then_some(info.model.as_str()))
-                    .and_then(|rel| {
-                        let norm = rel.replace('/', "\\");
-                        let path = if norm.to_ascii_lowercase().starts_with("meshes\\") {
-                            norm
-                        } else {
-                            format!("meshes\\{}", norm)
-                        };
-                        let bytes = game.vfs.read(&path).ok()?;
-                        let mut cursor = std::io::Cursor::new(&bytes);
-                        let nif = fo3_nif::NifFile::read(&mut cursor).ok()?;
-                        nif.blocks.iter().find_map(|b| match b {
-                            fo3_nif::NifBlock::BSFurnitureMarker(m) => {
-                                let chosen = m
-                                    .positions
-                                    .iter()
-                                    .find(|p| p.offset.x.abs() < 80.0 && p.offset.y.abs() < 80.0)
-                                    .or_else(|| m.positions.first())?;
-                                Some(glam::Vec3::new(chosen.offset.x, chosen.offset.y, 0.0))
-                            }
-                            _ => None,
-                        })
-                    });
-                let seat_pos = match (game.ai.refr_details.get(&FormId(focused.form_id)), marker_off)
-                {
-                    (Some(detail), Some(off)) => {
+                let chair_fid = FormId(focused.form_id);
+                let used_markers: std::collections::HashSet<usize> = game
+                    .ai
+                    .actors
+                    .values()
+                    .filter_map(|s| {
+                        s.furniture
+                            .as_ref()
+                            .filter(|f| f.chair == chair_fid)
+                            .map(|f| f.marker_index)
+                    })
+                    .collect();
+                let player_scale = game
+                    .player
+                    .player_actor
+                    .as_ref()
+                    .map(|a| a.scale)
+                    .unwrap_or(1.0);
+                let (seat_pos, seat_yaw_opt) = match game.ai.refr_details.get(&chair_fid).copied() {
+                    Some(detail) => {
                         let furn_xform = fo3_gamebryo_core::NiTransform::from_euler_xyz(
                             detail.position,
                             detail.rotation,
                             1.0,
                         );
-                        detail.position + furn_xform.rotation * off
+                        let base_rot = furn_xform.rotation;
+                        let marker_flags = game
+                            .master_context
+                            .furn_map
+                            .get(&detail.base_object)
+                            .map(|f| f.marker_flags)
+                            .unwrap_or(0);
+                        let selected = crate::furniture_idles::load_furniture_markers(
+                            game,
+                            detail.base_object,
+                        )
+                        .and_then(|markers| {
+                            crate::furniture_idles::select_best_marker(
+                                &markers,
+                                marker_flags,
+                                &used_markers,
+                                &detail,
+                                stand_pos,
+                            )
+                        });
+                        match selected {
+                            Some((_idx, m)) => {
+                                let off = glam::Vec3::new(m.offset.x, m.offset.y, m.offset.z);
+                                let heading = m.orientation_radians();
+                                let entry_pos = detail.position + base_rot * off;
+                                let entry_rot = base_rot * glam::Mat3::from_rotation_z(-heading);
+                                let delta = crate::furniture_idles::marker_delta(
+                                    &game.master_context,
+                                    m.position_ref_1,
+                                    player_scale,
+                                );
+                                let heading_delta = crate::furniture_idles::marker_heading_delta(
+                                    &game.master_context,
+                                    m.position_ref_1,
+                                );
+                                let sp = entry_pos + entry_rot * delta;
+                                let sr = entry_rot * glam::Mat3::from_rotation_z(-heading_delta);
+                                let fwd = sr * glam::Vec3::Y;
+                                (sp, Some(fwd.y.atan2(fwd.x)))
+                            }
+                            None => {
+                                let fwd = base_rot * glam::Vec3::Y;
+                                (detail.position, Some(fwd.y.atan2(fwd.x)))
+                            }
+                        }
                     }
-                    _ => focused.position,
+                    None => (focused.position, None),
                 };
                 let offset = game.player.character_controller.feet_offset();
                 game.player.character_controller.position =
                     seat_pos + glam::Vec3::new(0.0, 0.0, offset);
-                game.player.sitting_chair = Some((FormId(focused.form_id), stand_pos));
+                if let Some(yaw) = seat_yaw_opt {
+                    game.player.player_camera.yaw = yaw;
+                    game.player.player_camera.pitch = 0.0;
+                }
+                game.player.sitting_chair = Some((chair_fid, stand_pos));
                 println!(
                     "[Furniture] プレイヤーが家具 0x{:08X} (\"{}\") に着席しました",
                     focused.form_id, focused.name
@@ -1401,13 +1439,58 @@ fn build_dialog_choice(
     depth: usize,
     rng: &mut u64,
 ) -> Option<DialogChoice> {
-    let passing: Vec<&InfoRecord> = infos
+    // 原典 TESTopic::GetDialogResponse 準拠:
+    // 挨拶と同一規則で SayOnce / QUST.CTDA / INFO.CTDA を評価し、
+    // (実行中クエスト, QUST.priority, 条件付き) の最上位層から選択する。
+    // これにより GOODBYE (0x000000D4) 等で CG03 (priority=80, SetStage CG03 10) が
+    // DialogueGeneric の RANDOM 汎用応答に奪われる不具合を防ぐ。
+    let mut passing: Vec<&InfoRecord> = infos
         .iter()
         .filter(|info| {
+            if info.is_say_once() && vm.world_state.said_once_infos.contains(&info.form_id) {
+                return false;
+            }
+            let quest_ok = info
+                .quest_id
+                .and_then(|qid| master.quest_map.get(&qid))
+                .map(|q| q.conditions.is_empty() || evaluate_conditions(&q.conditions, cond_ctx, vm))
+                .unwrap_or(true);
+            if !quest_ok {
+                return false;
+            }
             info.conditions.is_empty() || evaluate_conditions(&info.conditions, cond_ctx, vm)
         })
         .collect();
-    let info = pick_dialogue_info(&passing, rng)?;
+    let quest_rank = |info: &InfoRecord| -> (u8, u8, u8) {
+        let Some(qid) = info.quest_id else {
+            return (0, 0, 0);
+        };
+        let prio = master
+            .quest_map
+            .get(&qid)
+            .map(|q| q.priority)
+            .unwrap_or(0);
+        let running = if vm.quest_manager.get_stage(qid) > 0
+            || master
+                .quest_map
+                .get(&qid)
+                .map(|q| (q.flags & 0x01) != 0)
+                .unwrap_or(false)
+        {
+            1u8
+        } else {
+            0u8
+        };
+        let has_specific_cond = if info.conditions.is_empty() { 0u8 } else { 1u8 };
+        (running, prio, has_specific_cond)
+    };
+    if let Some(best_rank) = passing.iter().map(|i| quest_rank(i)).max() {
+        passing.retain(|i| quest_rank(i) == best_rank);
+    }
+    let info = match passing.first() {
+        Some(&first) if (first.flags & fo3_esm::records::dial::info_flags::RANDOM) == 0 => first,
+        _ => pick_dialogue_info(&passing, rng)?,
+    };
 
     let prompt = info
         .prompt_override

@@ -100,6 +100,9 @@ pub struct ActorAiState {
     /// 現在再生中のスクリプト/SNAM アイドルの EDID (CG01 Dad しゃがみ等、
     /// KF 内部シーケンス名に `crouch` を含まない持続姿勢の保持判定に使う)。
     pub active_idle_edid: Option<String>,
+    /// `PackType::Find` 家具探索パッケージが予約した `(pack_id, chair_refr)`。
+    /// 例: `CG03AmataSitInClass` (`PTDT type=2, object_type=0x0B (Furniture)`)。
+    pub find_furniture_target: Option<(FormId, FormId)>,
 }
 
 /// 配置 (REFR) の静的詳細: 位置・回転・ベースレコード。
@@ -211,6 +214,12 @@ pub struct AiManager {
             std::sync::Arc<fo3_render::AnimationClip>,
         )>,
     >,
+    /// プレイヤーが現在着席中の家具 REFR (`GameState::update` が毎フレーム同期)。
+    /// `PackType::Find` の家具探索で NPC がプレイヤーの席を奪わないために使う。
+    pub player_sitting_chair: Option<FormId>,
+    /// 現在発話中のアクター REFR 集合 (`SoundEngine::is_speaking` と毎フレーム同期)。
+    /// 発話中の NPC が会話完了前にパッケージを切り替えて歩き去るのを防ぐ。
+    pub speaking_actors: std::collections::HashSet<FormId>,
 }
 
 /// VM の時計グローバルからスケジュール評価用の瞬間を構築する。
@@ -298,6 +307,8 @@ impl AiManager {
             blink_states: HashMap::new(),
             completed_events: Vec::new(),
             locomotion_clips: HashMap::new(),
+            player_sitting_chair: None,
+            speaking_actors: std::collections::HashSet::new(),
         }
     }
 
@@ -417,6 +428,7 @@ impl AiManager {
                 furniture: None,
                 dialogue_greeted: None,
                 active_idle_edid: None,
+                find_furniture_target: None,
             },
         );
     }
@@ -557,12 +569,29 @@ impl AiManager {
             .values()
             .map(|s| (s.base_form_id, s.form_id))
             .collect();
+        // `PackType::Find` (家具探索) 用: 占有済み・予約済み家具席数を集計。
+        let mut claimed_chairs: HashMap<FormId, usize> = HashMap::new();
+        for st in self.actors.values() {
+            if let Some(ref f) = st.furniture {
+                *claimed_chairs.entry(f.chair).or_insert(0) += 1;
+            } else if let Some((_, cid)) = st.find_furniture_target {
+                *claimed_chairs.entry(cid).or_insert(0) += 1;
+            }
+        }
+        let player_chair = self.player_sitting_chair;
+        let speaking_actors = self.speaking_actors.clone();
 
         for state in self.actors.values_mut() {
             // 死亡したアクターまたは AI 無効化アクターはパッケージ評価を行わない。
             if self.dead.contains(&state.form_id)
                 || vm.world_state.actors_ai_disabled.contains(&state.form_id)
             {
+                continue;
+            }
+            // 発話中のアクターは現在パッケージと対面状態を保持し、
+            // 台詞の途中で次のパッケージへ切り替わって歩き去るのを防ぐ。
+            if speaking_actors.contains(&state.form_id) {
+                state.current_path = None;
                 continue;
             }
             // 02節 D1 是正: プレイヤーから 4096 単位超の遠方アクターは Low Process 扱いとし
@@ -803,6 +832,11 @@ impl AiManager {
                 state.package_completed = false;
                 state.end_section_fired = false;
                 state.dialogue_greeted = None;
+                if let Some((_, old_chair)) = state.find_furniture_target.take() {
+                    if let Some(c) = claimed_chairs.get_mut(&old_chair) {
+                        *c = c.saturating_sub(1);
+                    }
+                }
                 // Dialogue 手続きが設定した視線目標は手続きと共に
                 // 終わる。スクリプト Look の目標は VM ローカルから
                 // 毎フレーム再同期されるため、ここで落としても
@@ -881,11 +915,120 @@ impl AiManager {
                                 .is_some_and(|info| &info.record_type.0 == b"FURN")
                         })
                     };
-                    let is_furn_use = pack
-                        .location
-                        .as_ref()
-                        .and_then(|l| l.form_id)
-                        .is_some_and(is_furn_target)
+                    // `PackType::Find` で家具 (PTDT target_type=2, object_type=0x0B)
+                    // を探索するパッケージは、ロケーション半径内の空き椅子/机を予約して
+                    // 経路目標および着席目標として使う (CG03 生徒 7 名の着席等)。
+                    let is_find_furn_pack = pack.pack_type == PackType::Find
+                        && pack
+                            .target
+                            .as_ref()
+                            .is_some_and(|t| t.target_type == 2 && t.object_type == 0x0B);
+                    let mut find_furn_goal: Option<FormId> = None;
+                    if is_find_furn_pack {
+                        let seat_cap = |base_id: FormId| -> usize {
+                            let flags = master
+                                .furn_map
+                                .get(&base_id)
+                                .map(|f| f.marker_flags & 0x3FFF_FFFF)
+                                .unwrap_or(0);
+                            let n = flags.count_ones() as usize;
+                            if n > 0 { n } else { 1 }
+                        };
+                        let owner_ok = |chair_id: FormId| -> bool {
+                            match self.refr_owners.get(&chair_id) {
+                                None => true,
+                                Some((owner, _)) => {
+                                    *owner == state.form_id || *owner == state.base_form_id
+                                }
+                            }
+                        };
+                        let existing_ok = state.find_furniture_target.and_then(|(p, cid)| {
+                            if p != pack_id || player_chair == Some(cid) || !owner_ok(cid) {
+                                return None;
+                            }
+                            let detail = self.refr_details.get(&cid)?;
+                            if state.furniture.as_ref().is_some_and(|f| f.chair == cid) {
+                                return Some(cid);
+                            }
+                            let occ = claimed_chairs.get(&cid).copied().unwrap_or(0);
+                            if occ <= seat_cap(detail.base_object) {
+                                Some(cid)
+                            } else {
+                                None
+                            }
+                        });
+                        if let Some(cid) = existing_ok {
+                            find_furn_goal = Some(cid);
+                        } else {
+                            if let Some((_, old_chair)) = state.find_furniture_target.take() {
+                                if let Some(c) = claimed_chairs.get_mut(&old_chair) {
+                                    *c = c.saturating_sub(1);
+                                }
+                            }
+                            let anchor = pack
+                                .location
+                                .as_ref()
+                                .and_then(|l| l.form_id)
+                                .and_then(|id| {
+                                    actor_positions
+                                        .get(&id)
+                                        .copied()
+                                        .or_else(|| self.refr_positions.get(&id).copied())
+                                })
+                                .or(actor_pos);
+                            let search_radius = pack
+                                .location
+                                .as_ref()
+                                .map(|l| l.radius)
+                                .filter(|r| *r > 0)
+                                .map(|r| r as f32)
+                                .unwrap_or(350.0);
+                            if let Some(anchor_pos) = anchor {
+                                let picked = self
+                                    .refr_details
+                                    .iter()
+                                    .filter(|(cid, detail)| {
+                                        if player_chair == Some(**cid) || !owner_ok(**cid) {
+                                            return false;
+                                        }
+                                        let is_furn = master
+                                            .model_map
+                                            .get(&detail.base_object)
+                                            .is_some_and(|info| &info.record_type.0 == b"FURN");
+                                        if !is_furn {
+                                            return false;
+                                        }
+                                        let hdist = ((detail.position.x - anchor_pos.x).powi(2)
+                                            + (detail.position.y - anchor_pos.y).powi(2))
+                                        .sqrt();
+                                        if hdist > search_radius + 64.0
+                                            || (detail.position.z - anchor_pos.z).abs() > 160.0
+                                        {
+                                            return false;
+                                        }
+                                        let occ = claimed_chairs.get(*cid).copied().unwrap_or(0);
+                                        occ < seat_cap(detail.base_object)
+                                    })
+                                    .min_by(|(aid, ad), (bid, bd)| {
+                                        let da = ad.position.distance_squared(anchor_pos);
+                                        let db = bd.position.distance_squared(anchor_pos);
+                                        da.total_cmp(&db).then_with(|| aid.0.cmp(&bid.0))
+                                    })
+                                    .map(|(cid, _)| *cid);
+                                if let Some(cid) = picked {
+                                    state.find_furniture_target = Some((pack_id, cid));
+                                    *claimed_chairs.entry(cid).or_insert(0) += 1;
+                                    find_furn_goal = Some(cid);
+                                }
+                            }
+                        }
+                    }
+                    let is_furn_use = find_furn_goal.is_some()
+                        || pack
+                            .location
+                            .as_ref()
+                            .and_then(|l| l.form_id)
+                            .is_some_and(is_furn_target)
                         || (pack.pack_type == PackType::UseItemAt
                             && pack
                                 .target
@@ -985,7 +1128,7 @@ impl AiManager {
                         state.patrol_target
                     } else {
                         state.patrol_target = None;
-                        completion_goal.or(new_goal)
+                        find_furn_goal.or(completion_goal).or(new_goal)
                     };
                     // Follow パッケージは追従対象が大きく移動したら経路を再算出する。
                     if pack.pack_type == PackType::Follow && state.current_path.is_some() {
@@ -1178,6 +1321,8 @@ impl AiManager {
                                     state.path_exhausted = false;
                                     self.look_targets.insert(state.form_id, partner);
                                     self.dialogue_events.push((state.form_id, partner));
+                                    // 会話開始直後から完了まで発話中扱いとして対面・停止を維持する。
+                                    self.speaking_actors.insert(state.form_id);
                                     println!(
                                         "[AiManager] NPC 0x{:08X} が Dialogue パッケージ 0x{:08X} で 0x{:08X} へ会話を開始",
                                         state.form_id.0, pack_id.0, partner.0

@@ -701,7 +701,10 @@ impl Default for ScriptVm {
             unlocked_objects: HashSet::new(),
             scripts: HashMap::new(),
             attached_scripts: HashMap::new(),
-            refr_base_map: HashMap::new(),
+            refr_base_map: HashMap::from([(
+                FormId(0x0000_0014),
+                FormId(0x0000_0007),
+            )]),
             pending_var_updates: Vec::new(),
             pending_events: Vec::new(),
             play_bink_queue: Vec::new(),
@@ -815,16 +818,27 @@ impl ScriptVm {
     /// (根拠は [`PlayerControlFlags`] のドキュメント参照)。
     /// 各引数は 0 でない場合にそのカテゴリを `enable` の値へ変更し、
     /// 0 の場合は現状を維持する (選択的無効化/有効化)。
-    /// 省略された引数は 1 が指定されたものとして扱う: 引数なしの
-    /// `DisablePlayerControls` が全カテゴリを無効化し、引数なしの
-    /// `EnablePlayerControls` が全カテゴリを有効化する原典挙動の再現であり、
-    /// CG02 の `EnablePlayerControls 1 1 1 1 1 ; everything available`
-    /// (第6・第7引数を省略して「全て使用可能」とする実スクリプト) とも整合する。
+    ///
+    /// 省略された引数の既定値は原典 `Fallout3.exe` に厳密準拠して非対称である:
+    /// - `DisablePlayerControls` (`enable == false`, `FUN_00527950`,
+    ///   `f3blk_00520000_o2.cpp:8719`): `[1, 1, 1, 0, 0, 0, 0]`
+    ///   (`movement=1, pipboy=1, fighting=1, pov=0, looking=0, sneaking=0, menu=0`)。
+    ///   これにより `CG03` Stage 40/50 の `DisablePlayerControls 0 0 1` は戦闘のみを
+    ///   無効化し、`POV` / `Looking` / `Sneaking` / `Menu` を維持する。
+    /// - `EnablePlayerControls` (`enable == true`, `FUN_00527870`,
+    ///   `f3blk_00520000_o2.cpp:12968`): `[1, 1, 1, 1, 1, 1, 1]`。
+    ///   これにより `CG02` Stage 44 の `EnablePlayerControls 1 1 1 1 1` が全カテゴリを
+    ///   有効化する。
     /// 適用後は全体可否 [`ScriptVm::player_controls_enabled`] を
     /// 全カテゴリの有効状態から再計算する。
     pub fn apply_player_controls(&mut self, args: &[f32], enable: bool) {
+        let defaults: [f32; 7] = if enable {
+            [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+        } else {
+            [1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0]
+        };
         for i in 0..7 {
-            let v = args.get(i).copied().unwrap_or(1.0);
+            let v = args.get(i).copied().unwrap_or(defaults[i]);
             if v == 0.0 {
                 continue;
             }

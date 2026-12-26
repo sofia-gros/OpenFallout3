@@ -57,6 +57,8 @@ pub struct PackTarget {
     pub target_type: i32,
     /// 対象 FormId (target_type が 2 の場合以外。3 の場合は常に 0 で None)
     pub form_id: Option<FormId>,
+    /// オブジェクト種別 ID (`target_type == 2` の場合のオフセット 4 の u32。例: `0x0B` = Furniture)
+    pub object_type: u32,
     /// 目標距離
     pub distance: i32,
     /// 16 バイト形式の末尾 u32 (オフセット 12)。12 バイト形式では 0
@@ -81,9 +83,11 @@ impl PackTarget {
         } else {
             None
         };
+        let object_type = if tgt_type == 2 { raw_id } else { 0 };
         Some(Self {
             target_type: tgt_type,
             form_id: fid,
+            object_type,
             distance,
             tail,
         })

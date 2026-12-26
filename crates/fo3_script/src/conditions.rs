@@ -560,16 +560,23 @@ fn resolve_subject<'a>(ctx: &'a ConditionContext, cond: &TargetCondition) -> Res
 }
 
 /// 評価対象のベース FormID を解決する
-/// (詳細状態 → 参照からの逆引き → 旧フィールドの順)。
+/// (詳細状態 → プレイヤー常駐参照 0x14→0x07 → 参照からの逆引き → 旧フィールドの順)。
 fn subject_base_id(
     ctx: &ConditionContext,
     vm: &crate::vm::ScriptVm,
     subj: &ResolvedSubject,
 ) -> Option<FormId> {
+    const PLAYER_BASE_ID: FormId = FormId(0x0000_0007);
     if let Some(b) = subj.state.base_id {
         return Some(b);
     }
+    if subj.is_player {
+        return Some(PLAYER_BASE_ID);
+    }
     if let Some(r) = subj.state.ref_id {
+        if r.0 == PLAYER_REF_ID {
+            return Some(PLAYER_BASE_ID);
+        }
         if let Some(b) = vm.refr_base_map.get(&r) {
             return Some(*b);
         }
@@ -578,9 +585,13 @@ fn subject_base_id(
     }
     match subj.run_on {
         RunOn::Subject => ctx.speaker,
-        RunOn::Target => ctx
-            .target
-            .and_then(|t| vm.refr_base_map.get(&t).copied().or(Some(t))),
+        RunOn::Target => ctx.target.and_then(|t| {
+            if t.0 == PLAYER_REF_ID {
+                Some(PLAYER_BASE_ID)
+            } else {
+                vm.refr_base_map.get(&t).copied().or(Some(t))
+            }
+        }),
         _ => None,
     }
 }
@@ -1925,5 +1936,15 @@ mod tests {
             &ctx2,
             &vm
         ));
+    }
+
+    #[test]
+    fn get_is_id_player_base_on_player_ref_target() {
+        let mut ctx = ConditionContext::default();
+        ctx.target = Some(FormId(PLAYER_REF_ID));
+        let vm = crate::vm::ScriptVm::new();
+        let mut c = cond(FN_GET_IS_ID, op(0, false), 1.0, 0x0000_0007, 0);
+        c.run_on = 1; // Target
+        assert!(evaluate_single_condition(&c, &ctx, &vm));
     }
 }

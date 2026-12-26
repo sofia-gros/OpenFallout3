@@ -347,12 +347,17 @@ pub fn traverse_block(
                 return;
             }
             // 原典 TESObjectREFR::Load3D / Gamebryo 2.6 配置仕様:
-            // 配置済み静的 NIF のルート BSFadeNode (block_index == 0) の
+            // 配置済み NIF のルート BSFadeNode (block_index == 0) の
             // ローカル変換 (3ds Max エクスポート時のプレビュー回転等) は
             // REFR の DATA 配置変換 (`parent_world`) で上書きされる。
-            // これを合成すると `VDnWallEndCorInR01.NIF` (root rot_z=π) 等が
-            // 180° 反転し背面カリングで壁が丸ごと消失する。
-            let world_transform = if block_index == 0 && anim_collector.is_none() {
+            // これを合成すると `VDnWallEndCorInR01.NIF` (root rot_z=π) や
+            // animated static の `VRmWallScreen01.NIF` (root rot_x=-π) 等が
+            // 反転し背面カリングや床下配置で消失する。
+            // アタッチ先ボーンを持つ外部パーツ (髪・目等) は対象外。
+            let is_attached_part = anim_collector
+                .as_ref()
+                .is_some_and(|c| c.attach_bone.is_some());
+            let world_transform = if block_index == 0 && !is_attached_part {
                 parent_world.clone()
             } else {
                 let local_transform = to_core_transform(&fade.node.av);
@@ -963,12 +968,19 @@ pub fn traverse_block(
                             let mesh_index = out_meshes.len() - 1;
                             if let Some(bone_name) = collector.attach_bone.or(parent_bone_name)
                             {
-                                let local_transform = compute_rigid_part_local_transform(
-                                    block_index as usize,
-                                    bone_name,
-                                    &collector.shape_transforms,
-                                    &strips.geom.av,
-                                );
+                                let local_transform = if collector.attach_bone.is_some() {
+                                    compute_rigid_part_local_transform(
+                                        block_index as usize,
+                                        bone_name,
+                                        &collector.shape_transforms,
+                                        &strips.geom.av,
+                                    )
+                                } else {
+                                    // 同一 NIF 内の親ノードへ従属する剛体形状は
+                                    // `bone_world` が既に親変換を含むためローカルのみ返す
+                                    // (`shape_transforms` はルートからの累積であり二重適用になる)。
+                                    to_core_transform(&strips.geom.av).to_mat4()
+                                };
                                 // 顔モーフ (Step 18): NiTriShape 側と同じ
                                 // 規則で剛体用バインディングを付ける。
                                 let face = collector

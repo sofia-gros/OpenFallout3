@@ -221,7 +221,13 @@ impl PlayerController {
                     .as_ref()
                     .map(|a| a.camera_height)
                     .unwrap_or(crate::camera::F_1ST_PERSON_CAMERA_HEIGHT);
-                self.player_camera.camera_height = base_h * 0.72;
+                // 着席時の視点高さ: 一人称は机面より上に収まる座位アイレベル (0.65倍)、
+                // 三人称は全身を自然なオービット距離で見渡せる通常高さを維持する。
+                self.player_camera.camera_height = match self.player_camera.mode {
+                    crate::camera::CameraViewMode::FirstPerson => base_h * 0.65,
+                    crate::camera::CameraViewMode::ThirdPerson
+                    | crate::camera::CameraViewMode::Vanity => base_h,
+                };
                 self.player_camera.update_crouch(false, dt);
                 self.player_camera.update_aim(false, dt);
                 self.player_camera.update_recoil(dt);

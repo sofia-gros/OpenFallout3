@@ -42,8 +42,16 @@ pub fn collect_bone_world_transforms(
             }
         }
         NifBlock::BSFadeNode(fade) => {
-            let local = to_core_transform(&fade.node.av);
-            let world = parent_world.compose(&local);
+            // 原典 TESObjectREFR::Load3D 準拠: 配置済み NIF のルート BSFadeNode (block 0) の
+            // ローカル変換 (3ds Max エクスポート時の回転等) は REFR 配置変換で上書きされる。
+            // これを合成すると VRmWallScreen01 (root rot_x=-PI, base rot_x=-PI, REFR rot_x=-PI)
+            // 等の animated static が 180° 反転し床下に消失する。
+            let world = if block_index == 0 {
+                parent_world.clone()
+            } else {
+                let local = to_core_transform(&fade.node.av);
+                parent_world.compose(&local)
+            };
             bone_world_map.insert(block_index, world.to_mat4());
             for &child in &fade.node.children {
                 collect_bone_world_transforms(child, &world, nif, bone_world_map);
@@ -135,7 +143,13 @@ fn recompute_fk_with_names(
             }
         }
         NifBlock::BSFadeNode(fade) => {
-            let base = to_core_transform(&fade.node.av);
+            // 原典 TESObjectREFR::Load3D 準拠: ルート BSFadeNode (block 0) の
+            // ローカル変換は REFR の配置変換で上書きされる (アニメ上書きがある場合を除く)。
+            let base = if block_index == 0 {
+                NiTransform::default()
+            } else {
+                to_core_transform(&fade.node.av)
+            };
             let local = lookup_override(base, &fade.node.av, nif, pose);
             let world = parent_world.compose(&local);
             let mat = world.to_mat4();

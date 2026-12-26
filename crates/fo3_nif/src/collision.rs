@@ -214,27 +214,110 @@ impl NifCollisionData {
     }
 }
 
+/// ルート `BSFadeNode` (block 0) のローカル変換を恒等扱い (`TESObjectREFR::Load3D` 準拠) とし、
+/// 各 `NiNode` / `BSFadeNode` の累積変換を `block_index -> NiTransform` として収集する。
+fn collect_collision_node_transforms(
+    block_idx: i32,
+    parent: &fo3_gamebryo_core::NiTransform,
+    nif: &NifFile,
+    out: &mut std::collections::HashMap<usize, fo3_gamebryo_core::NiTransform>,
+) {
+    if block_idx < 0 || block_idx as usize >= nif.blocks.len() {
+        return;
+    }
+    let idx = block_idx as usize;
+    let av_to_transform = |av: &crate::blocks::node::NiAVObject| fo3_gamebryo_core::NiTransform {
+        rotation: glam::Mat3::from_cols_array_2d(&av.rotation.m).transpose(),
+        translation: glam::Vec3::new(av.translation.x, av.translation.y, av.translation.z),
+        scale: av.scale,
+    };
+    match &nif.blocks[idx] {
+        NifBlock::BSFadeNode(fade) => {
+            let world = if idx == 0 {
+                parent.clone()
+            } else {
+                parent.compose(&av_to_transform(&fade.node.av))
+            };
+            out.insert(idx, world.clone());
+            for &child in &fade.node.children {
+                collect_collision_node_transforms(child, &world, nif, out);
+            }
+        }
+        NifBlock::NiNode(node) => {
+            let world = parent.compose(&av_to_transform(&node.av));
+            out.insert(idx, world.clone());
+            for &child in &node.children {
+                collect_collision_node_transforms(child, &world, nif, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// 親ノード変換を剛体データ (`translation` / `rotation` / `shape` スケール) へ合成する。
+fn apply_node_transform_to_body(
+    body: &mut RigidBodyData,
+    node_xform: &fo3_gamebryo_core::NiTransform,
+) {
+    let s = node_xform.scale.abs();
+    if (s - 1.0).abs() > 1e-4 {
+        body.shape = body.shape.scaled(s);
+    }
+    let local_t = glam::Vec3::from_array(body.translation) * s;
+    let world_t = node_xform.translation + node_xform.rotation * local_t;
+    body.translation = world_t.to_array();
+
+    let node_q = glam::Quat::from_mat3(&node_xform.rotation).normalize();
+    let local_q = glam::Quat::from_array(body.rotation);
+    let q = if local_q.length_squared() > 1e-6 {
+        (node_q * local_q.normalize()).normalize()
+    } else {
+        node_q
+    };
+    body.rotation = q.to_array();
+}
+
 /// NIF ファイルから物理コリジョンデータを抽出する。
+///
+/// 原典 `TESObjectREFR::Load3D` / `bhkCollisionObject::target` に準拠し、
+/// ルート `BSFadeNode` (block 0) を除いた祖先 `NiNode` 変換を各剛体へ合成する
+/// (例: `VRmWallScreen01.NIF` の `baseVRmWallScreen01` `rot_x=-PI` が欠落すると
+/// コリジョンだけが床下へ反転し壁を抜けて奈落へ落下する)。
 ///
 /// 参照元: `references/nifskope/src/gl/glnode.cpp:L742-897`
 pub fn extract_collision_data(nif: &NifFile) -> NifCollisionData {
+    let mut node_transforms = std::collections::HashMap::new();
+    if !nif.blocks.is_empty() {
+        collect_collision_node_transforms(
+            0,
+            &fo3_gamebryo_core::NiTransform::default(),
+            nif,
+            &mut node_transforms,
+        );
+    }
+
     let mut bodies = Vec::new();
+    let mut push_body = |target_idx: i32, body_idx: i32| {
+        if body_idx < 0 || (body_idx as usize) >= nif.blocks.len() {
+            return;
+        }
+        if let Some(mut body_data) = extract_rigid_body(body_idx as usize, nif) {
+            if target_idx >= 0 {
+                if let Some(xform) = node_transforms.get(&(target_idx as usize)) {
+                    apply_node_transform_to_body(&mut body_data, xform);
+                }
+            }
+            bodies.push(body_data);
+        }
+    };
 
     for block in &nif.blocks {
         match block {
             NifBlock::BhkCollisionObject(co) | NifBlock::BhkSPCollisionObject(co) => {
-                if co.body >= 0 && (co.body as usize) < nif.blocks.len() {
-                    if let Some(body_data) = extract_rigid_body(co.body as usize, nif) {
-                        bodies.push(body_data);
-                    }
-                }
+                push_body(co.target, co.body);
             }
             NifBlock::BhkBlendCollisionObject(bco) => {
-                if bco.col.body >= 0 && (bco.col.body as usize) < nif.blocks.len() {
-                    if let Some(body_data) = extract_rigid_body(bco.col.body as usize, nif) {
-                        bodies.push(body_data);
-                    }
-                }
+                push_body(bco.col.target, bco.col.body);
             }
             _ => {}
         }

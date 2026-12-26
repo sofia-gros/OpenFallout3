@@ -162,7 +162,7 @@ impl GameState {
         // 全 NPC アクターのアニメーション・ボーン姿勢・メッシュ更新と NavPath に沿った移動。
         // このループが全アクターの唯一の更新箇所である。前段で同じ actor.update を
         // 呼ぶと CPU スキニングと GPU バッファ書き込みを一フレームに二重実行する。
-        let walk_speed = 60.0; // 簡易的な歩行速度 (units/sec)
+        let walk_speed = 85.05; // WalkForward KF ルート速度実測値 (units/sec)
 
         // プレイヤー所有アクター (三人称全身・一人称腕) は、この関数の
         // 前段で PlayerActor::update が当フレーム分を更新済みである。
@@ -461,22 +461,7 @@ impl GameState {
                                 },
                             );
 
-                        if !blocked_by_door && dist > 1e-3 {
-                            let always_run = ai_state
-                                .current_package
-                                .and_then(|pid| self.master_context.pack_map.get(&pid))
-                                .is_some_and(|p| {
-                                    (p.flags & fo3_esm::records::pack::FLAG_ALWAYS_RUN) != 0
-                                });
-                            let speed = if always_run {
-                                walk_speed * 2.2
-                            } else {
-                                walk_speed
-                            };
-                            let move_dist = (speed * dt).min(dist);
-                            let move_dir = dir / dist;
-                            actor.world_transform.translation += move_dir * move_dist;
-                        }
+                        let mut yaw_diff = 0.0_f32;
                         if horiz_len > 1e-3 {
                             // Yaw (Z軸回転) を進行方向へ最短角で滑らかに補間
                             let target_yaw = move_dir_2d.y.atan2(move_dir_2d.x)
@@ -491,8 +476,37 @@ impl GameState {
                             while diff < -std::f32::consts::PI {
                                 diff += std::f32::consts::TAU;
                             }
-                            let next_yaw = cur_yaw + diff * (6.0 * dt).min(1.0);
+                            yaw_diff = diff;
+                            let turn_rate = if diff.abs() > std::f32::consts::FRAC_PI_3 {
+                                8.0
+                            } else {
+                                6.0
+                            };
+                            let next_yaw = cur_yaw + diff * (turn_rate * dt).min(1.0);
                             actor.world_transform.rotation = glam::Mat3::from_rotation_z(next_yaw);
+                        }
+                        // 進行方向と体の正面がずれている間は並進速度を減衰させ、
+                        // 逆向き・横滑りの歩行 (ムーンウォーク) を防止する。
+                        let facing_align = if yaw_diff.abs() > std::f32::consts::FRAC_PI_3 {
+                            0.0
+                        } else {
+                            yaw_diff.cos().max(0.0)
+                        };
+                        if !blocked_by_door && dist > 1e-3 && facing_align > 0.0 {
+                            let always_run = ai_state
+                                .current_package
+                                .and_then(|pid| self.master_context.pack_map.get(&pid))
+                                .is_some_and(|p| {
+                                    (p.flags & fo3_esm::records::pack::FLAG_ALWAYS_RUN) != 0
+                                });
+                            let speed = if always_run {
+                                walk_speed * 2.2
+                            } else {
+                                walk_speed
+                            };
+                            let move_dist = (speed * facing_align * dt).min(dist);
+                            let move_dir = dir / dist;
+                            actor.world_transform.translation += move_dir * move_dist;
                         }
                     } else {
                         // 経路を歩き切った。到着 (パッケージ完了) の

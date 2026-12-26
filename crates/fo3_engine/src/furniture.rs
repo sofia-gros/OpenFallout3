@@ -70,6 +70,13 @@ fn furniture_goal(game: &GameState, state: &crate::ai::ActorAiState) -> Option<(
     if pack.pack_type == PackType::Dialogue {
         return None;
     }
+    // `PackType::Find` で `AiManager` が解決・予約した空き家具を優先する
+    // (例: `CG03AmataSitInClass` 等の `PTDT type=2, object_type=0x0B (Furniture)`)。
+    if let Some((reserved_pack, chair_id)) = state.find_furniture_target {
+        if reserved_pack == pack_id && game.ai.refr_details.contains_key(&chair_id) {
+            return Some((chair_id, 72.0));
+        }
+    }
     let mut candidates: Vec<(FormId, i32)> = Vec::new();
     if let Some(loc) = &pack.location {
         if let Some(fid) = loc.form_id {
@@ -227,8 +234,10 @@ fn engage_furniture(
         fo3_gamebryo_core::NiTransform::from_euler_xyz(detail.position, detail.rotation, 1.0);
     let base_rot = furn_xform.rotation;
 
-    let selected = load_furniture_markers(game, detail.base_object)
-        .and_then(|markers| select_best_marker(&markers, marker_flags, &used_markers, &detail, actor_pos));
+    let markers_opt = load_furniture_markers(game, detail.base_object);
+    let selected = markers_opt
+        .as_deref()
+        .and_then(|markers| select_best_marker(markers, marker_flags, &used_markers, &detail, actor_pos));
 
     let (marker_index, side, entry_pos, entry_rot, seat_pos, seat_rot) = match selected {
         Some((idx, m)) => {
@@ -245,7 +254,10 @@ fn engage_furniture(
             (idx, side, entry_pos, entry_rot, seat_pos, seat_rot)
         }
         None => {
-            if !used_markers.is_empty() {
+            // NIF に BSFurnitureMarker があるのに椅子着席マーカーが見つからない場合
+            // (例: `WallMarker.NIF` ref1=19 壁もたれ、ベッド、立ち作業マーカー、全席占有) は
+            // 椅子着席クリップ (`Chair_*Enter` / `DynamicIdle_ChairSit`) を再生しない。
+            if markers_opt.as_ref().is_some_and(|m| !m.is_empty()) || !used_markers.is_empty() {
                 return;
             }
             let side = approach_side(detail.position, detail.rotation.z, actor_pos);

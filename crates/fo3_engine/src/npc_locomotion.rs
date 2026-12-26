@@ -107,8 +107,7 @@ pub fn apply_npc_locomotion(game: &mut GameState, scene: &mut dyn RendererBacken
                     !is_stand_up_clip && (has_sustained_key(&lower) || has_sustained_key(&edid_lower));
                 let speaking = game
                     .sound_engine
-                    .current_lip_frame(fo3_esm::FormId(actor.form_id))
-                    .is_some();
+                    .is_speaking(fo3_esm::FormId(actor.form_id));
                 if is_clamp && player.finished && !is_sustained_pose && !speaking {
                     finished_one_shots.insert(fo3_esm::FormId(actor.form_id));
                     // 単発アイドル完了時に一時装着した ANIO (aoPipBoy.NIF / aoCamera.NIF 等) を外す

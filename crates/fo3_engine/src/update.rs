@@ -524,6 +524,13 @@ impl GameState {
             }
         }
         self.sync_player_weapon_from_vm();
+        self.ai.player_sitting_chair = self.player.sitting_chair.map(|(cid, _)| cid);
+        self.ai.speaking_actors = self
+            .sound_engine
+            .active_subtitles
+            .keys()
+            .copied()
+            .collect();
         self.ai.update(
             &mut self.vm,
             &self.master_context,
