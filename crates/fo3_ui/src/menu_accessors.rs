@@ -380,3 +380,14 @@ mod acc5_tests {
     }
 }
 
+/// 原典 `Interface::MenuID` 定数表 (`fallout/interface/interface.cpp:53-83`)。
+pub mod menu_id {
+    pub const CONSOLE_MENU: i32 = 3;
+    pub const AUDIO_MENU: i32 = 1017;
+    pub const VIDEO_MENU: i32 = 1018;
+    pub const GAMEPLAY_MENU: i32 = 1020;
+    pub const BIRTH_SIGN_MENU: i32 = 1029;
+    pub const ITEM_MOD_MENU: i32 = 1061;
+    pub const LAST_MENU: i32 = 1084;
+}
+

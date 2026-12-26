@@ -195,6 +195,7 @@ fn make_actor(form_id: u32, skeleton: &Arc<NifFile>, part: &Arc<NifFile>) -> Ren
         blend_from: None,
         blend_total: 0.3,
         anim_pose: fo3_render::SkeletonPose::default(),
+        post_head_override: None,
         anim_skin_meshes: Vec::new(),
         anim_rigid_meshes: Vec::new(),
         face_weights: Default::default(),

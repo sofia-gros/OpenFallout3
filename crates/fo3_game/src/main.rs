@@ -68,6 +68,8 @@ mod dialog_presenter_tests;
 #[cfg(test)]
 mod terminal_lockpick_presenter_tests;
 #[cfg(test)]
+mod test_data_paths;
+#[cfg(test)]
 mod rendered_menu_tests;
 #[cfg(test)]
 mod cg00_fpview_probe;

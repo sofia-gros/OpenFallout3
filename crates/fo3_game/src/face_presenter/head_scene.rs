@@ -229,6 +229,27 @@ pub(super) fn build_head_scene(
         &part_tris,
         None,
     );
+    // 顔プレビュー用のキーライト・フィルライトを追加する。
+    // 空シーンのままだと点光源 0 件で平坦な環境光のみになり、
+    // 原典の Gene Projector 内の陰影と乖離する。
+    let (center, half) = mesh_bounds(&scene);
+    let r = half.length().max(10.0);
+    scene.nif_lights.push(fo3_render::PlacedPointLight {
+        position: center + Vec3::new(r * 1.4, r * 2.2, r * 1.2),
+        color: [1.0, 0.92, 0.82],
+        radius: r * 8.0,
+        falloff: 1.0,
+        cell_id: None,
+        flags: 0,
+    });
+    scene.nif_lights.push(fo3_render::PlacedPointLight {
+        position: center + Vec3::new(-r * 1.8, r * 1.5, r * 0.4),
+        color: [0.65, 0.78, 0.95],
+        radius: r * 8.0,
+        falloff: 1.0,
+        cell_id: None,
+        flags: 0,
+    });
     Some(scene)
 }
 

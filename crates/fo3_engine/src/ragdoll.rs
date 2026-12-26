@@ -144,6 +144,53 @@ pub fn collect_bone_layout(actor: &RenderActorInstance) -> Vec<RagdollBoneLayout
     out
 }
 
+/// スケルトン NIF 内の各ボーンに紐付く Havok コリジョン形状 (`bhkCapsuleShape` /
+/// `bhkSphereShape` / `bhkBoxShape`) から実カプセル半径 (GU) を抽出する。
+fn extract_bone_capsule_radii(nif: &NifFile) -> HashMap<String, f32> {
+    let mut map = HashMap::new();
+    for block in &nif.blocks {
+        let (name_idx, col_idx) = match block {
+            NifBlock::NiNode(node) => (node.av.net.name_index, node.av.collision_object),
+            NifBlock::BSFadeNode(fade) => {
+                (fade.node.av.net.name_index, fade.node.av.collision_object)
+            }
+            _ => continue,
+        };
+        if col_idx < 0 || col_idx as usize >= nif.blocks.len() {
+            continue;
+        }
+        let Some(bone_name) = nif.get_string(name_idx) else {
+            continue;
+        };
+        let body_idx = match &nif.blocks[col_idx as usize] {
+            NifBlock::BhkCollisionObject(c) => c.body,
+            NifBlock::BhkBlendCollisionObject(c) => c.col.body,
+            _ => continue,
+        };
+        if body_idx < 0 || body_idx as usize >= nif.blocks.len() {
+            continue;
+        }
+        let shape_idx = match &nif.blocks[body_idx as usize] {
+            NifBlock::BhkRigidBody(rb) => rb.world_obj.shape,
+            _ => continue,
+        };
+        if shape_idx < 0 || shape_idx as usize >= nif.blocks.len() {
+            continue;
+        }
+        let radius_havok = match &nif.blocks[shape_idx as usize] {
+            NifBlock::BhkCapsuleShape(cap) => Some(cap.radius),
+            NifBlock::BhkSphereShape(sph) => Some(sph.radius),
+            NifBlock::BhkBoxShape(b) => Some(b.dimensions.x.min(b.dimensions.y).min(b.dimensions.z)),
+            _ => None,
+        };
+        if let Some(r) = radius_havok {
+            let r_gu = (r * fo3_nif::HAVOK_SCALE).clamp(2.0, 24.0);
+            map.insert(bone_name.to_string(), r_gu);
+        }
+    }
+    map
+}
+
 /// 死亡アクターのラグドールを起動する。
 ///
 /// 現在の姿勢 (`actor.anim_pose`) からボーンワールド変換を求め、
@@ -172,6 +219,7 @@ pub fn activate(
 
     // ワールド変換が解決できたボーンだけを残し、親を最も近い
     // 生存祖先へ付け替える。
+    let nif_radii = extract_bone_capsule_radii(&actor.skeleton_nif);
     let mut bones: Vec<RagdollBoneLayout> = Vec::new();
     let mut defs: Vec<RagdollBoneDef> = Vec::new();
     let mut transforms: Vec<Mat4> = Vec::new();
@@ -202,7 +250,10 @@ pub fn activate(
         defs.push(RagdollBoneDef {
             name: bone.name.clone(),
             parent: new_parent,
-            radius: SEAM_RAGDOLL_CAPSULE_RADIUS,
+            radius: nif_radii
+                .get(&bone.name)
+                .copied()
+                .unwrap_or(SEAM_RAGDOLL_CAPSULE_RADIUS),
         });
         transforms.push(actor_world * *local_world);
     }

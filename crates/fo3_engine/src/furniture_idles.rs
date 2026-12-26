@@ -120,6 +120,115 @@ pub(crate) fn load_idle_clip(
     Some((Arc::new(kf), Arc::new(clip)))
 }
 
+/// `position_ref_1` (家具マーカー種別) から進入/退出クリップ方向を引く。
+///
+/// 実データ検証 (`Fallout3.esm` GMST `fFurnitureMarkerXX*` + `Chair_*Enter.kf`
+/// の `knee-pelvis` 向き照合):
+/// - 11: `HeadingDelta = -PI/2` → `Chair_LeftEnter.kf` (`SitSide::Left`)
+/// - 12: `HeadingDelta = +PI/2` → `Chair_RightEnter.kf` (`SitSide::Right`)
+/// - 13: `HeadingDelta =  0.0`  → `Chair_BackEnter.kf` (`SitSide::Back`)
+/// - 14: `HeadingDelta = +PI`   → `Chair_ForwardEnter.kf` (`SitSide::Front`)
+/// - 15 (スツール): `HeadingDelta = 0.0` → `SitSide::Back`
+pub(crate) fn side_from_marker_kind(kind: u8) -> Option<SitSide> {
+    match kind {
+        11 => Some(SitSide::Left),
+        12 => Some(SitSide::Right),
+        13 | 15 => Some(SitSide::Back),
+        14 => Some(SitSide::Front),
+        _ => None,
+    }
+}
+
+fn gmst_float(master: &EsmMasterContext, key: &str) -> f32 {
+    let upper = key.to_ascii_uppercase();
+    match master.gmst_map.get(&upper).or_else(|| master.gmst_map.get(key)) {
+        Some(fo3_esm::GmstValue::Float(v)) => *v,
+        _ => 0.0,
+    }
+}
+
+/// 原典 `FUN_004ae080` (`f3blk_004a0000_o2.cpp:11133`): 家具マーカー進入点から
+/// 着席位置へのローカル変位 `(DeltaX, DeltaY, (scale - 1.0) * DeltaZ)` を返す。
+pub(crate) fn marker_delta(master: &EsmMasterContext, kind: u8, scale: f32) -> glam::Vec3 {
+    if !(1..=0x28).contains(&kind) {
+        return glam::Vec3::ZERO;
+    }
+    let dx = gmst_float(master, &format!("fFurnitureMarker{:02}DeltaX", kind));
+    let dy = gmst_float(master, &format!("fFurnitureMarker{:02}DeltaY", kind));
+    let dz = gmst_float(master, &format!("fFurnitureMarker{:02}DeltaZ", kind));
+    glam::Vec3::new(dx, dy, (scale - 1.0) * dz)
+}
+
+/// 原典 `FUN_004ae130` (`f3blk_004a0000_o2.cpp:17103`): 家具マーカー進入向きから
+/// 着席向きへの角度差分 `HeadingDelta` (ラジアン) を返す。
+pub(crate) fn marker_heading_delta(master: &EsmMasterContext, kind: u8) -> f32 {
+    if !(1..=0x28).contains(&kind) {
+        return 0.0;
+    }
+    gmst_float(master, &format!("fFurnitureMarker{:02}HeadingDelta", kind))
+}
+
+/// 家具 REFR の NIF から `BSFurnitureMarker` の位置リストを読む。
+pub(crate) fn load_furniture_markers(
+    game: &mut GameState,
+    base_object: FormId,
+) -> Option<Vec<fo3_nif::FurniturePosition>> {
+    let rel = game
+        .master_context
+        .model_map
+        .get(&base_object)
+        .and_then(|info| (!info.model.is_empty()).then_some(info.model.clone()))?;
+    let norm = rel.replace('/', "\\");
+    let path = if norm.to_ascii_lowercase().starts_with("meshes\\") {
+        norm
+    } else {
+        format!("meshes\\{}", norm)
+    };
+    let bytes = game.vfs.read(&path).ok()?;
+    let mut cursor = std::io::Cursor::new(&bytes);
+    let nif = fo3_nif::NifFile::read(&mut cursor).ok()?;
+    nif.blocks.iter().find_map(|b| match b {
+        fo3_nif::NifBlock::BSFurnitureMarker(m) => Some(m.positions.clone()),
+        _ => None,
+    })
+}
+
+/// 原典 `FUN_004add50` + `FUN_004add90` + `FUN_004ec240`:
+/// `FURN.MNAM` の有効ビットマスクで絞り込み、占有されていない着席マーカーのうち
+/// アクターに最も近いワールド座標のマーカーを返す。
+pub(crate) fn select_best_marker(
+    markers: &[fo3_nif::FurniturePosition],
+    marker_flags: u32,
+    used_markers: &std::collections::HashSet<usize>,
+    detail: &crate::ai::RefrPlacement,
+    actor_pos: glam::Vec3,
+) -> Option<(usize, fo3_nif::FurniturePosition)> {
+    let furn_xform =
+        fo3_gamebryo_core::NiTransform::from_euler_xyz(detail.position, detail.rotation, 1.0);
+    let base_rot = furn_xform.rotation;
+
+    let pick = |require_sit_kind: bool| {
+        markers
+            .iter()
+            .enumerate()
+            .filter(|(i, p)| {
+                let enabled = marker_flags == 0 || (*i < 32 && (marker_flags & (1u32 << *i)) != 0);
+                let is_sit = !require_sit_kind || (10..=20).contains(&p.position_ref_1);
+                enabled && is_sit && !used_markers.contains(i)
+            })
+            .map(|(i, p)| {
+                let off = glam::Vec3::new(p.offset.x, p.offset.y, p.offset.z);
+                let world_p = detail.position + base_rot * off;
+                let dist_sq = world_p.distance_squared(actor_pos);
+                (dist_sq, i, *p)
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, i, p)| (i, p))
+    };
+
+    pick(true).or_else(|| pick(false))
+}
+
 /// 椅子の heading (REFR Rot.z) に対するアクターの進入方向。
 /// 椅子の正面側に立つアクターは後ろ向きに座る (Back)、背側から
 /// 来るアクターは前進して座る (Front)、横は Left / Right。

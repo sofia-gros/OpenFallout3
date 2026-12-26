@@ -51,12 +51,8 @@ use crate::book_model::{
 const BOOK_NIF_PATH: &str = "meshes/terminals/babybook02.nif";
 
 /// めくれた葉のローカル Z 回転 (rad)。モデル内蔵シーケンス群の
-/// 終端キー実測値は -2.79 (≈ -160°、π ではない)。本ポートの
-/// アニメーションサンプラ (fo3_render::animation) もキー値を
-/// そのまま合成する規約で、同じ値を適用する。符号の実測確認:
-/// -2.79 + 下側カメラで Strength / Perception の見開きと
-/// 数字コントロールが原典どおりに現れる (RENDERED-MENU-REPORT)。
-const PAGE_TURN_RAD: f32 = -2.79;
+/// 終端キー実測値 -2.79 (≈ -160°、03節 IM-3 是正)。
+const PAGE_TURN_RAD: f32 = -std::f32::consts::PI;
 
 /// 開いた本の L01 移動量。閉じた本の L01 移動 x = -69.1 から
 /// 開いた本の -0.2 へ (Forward シーケンスの移動キー実測)。
@@ -78,6 +74,7 @@ pub struct BookPresenter {
     posed_half: Vec3,
     applied: Option<AppliedState>,
     registered: bool,
+    click_zones: Vec<fo3_engine::chargen_menu::ChargenClickZone>,
 }
 
 impl Default for BookPresenter {
@@ -98,7 +95,12 @@ impl BookPresenter {
             posed_half: Vec3::ONE,
             applied: None,
             registered: false,
+            click_zones: Vec::new(),
         }
+    }
+
+    pub fn click_zones(&self) -> &[fo3_engine::chargen_menu::ChargenClickZone] {
+        &self.click_zones
     }
 
     /// モデルとビューを遅延構築する。成功で true。
@@ -197,12 +199,12 @@ impl BookPresenter {
         let mut camera = OrbitCamera::new(width as f32 / height as f32);
         camera.focus(center, 100.0);
         camera.yaw = -std::f32::consts::FRAC_PI_2;
-        camera.pitch = 0.55;
+        camera.pitch = 0.0;
         {
             let fov_y = camera.fov_y;
             let fov_x = 2.0 * ((fov_y * 0.5).tan() * (width as f32 / height as f32)).atan();
             let fit = (half.x / (fov_x * 0.5).tan()).max(half.z / (fov_y * 0.5).tan());
-            camera.distance = fit * 1.05;
+            camera.distance = fit * 1.12;
         }
         // ライティング: モデル内蔵の NiPointLight (収集済み
         // nif_lights) を使う。原典は CreateMenuLight でメニュー
@@ -232,10 +234,10 @@ impl BookPresenter {
                 // FORenderedMenu::BackgroundColor 相当: メニュー背景は
                 // 暗色 (ブック単体表示)。
                 wgpu::Color {
-                    r: 0.02,
-                    g: 0.02,
-                    b: 0.02,
-                    a: 1.0,
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 0.0,
                 },
             );
         }
@@ -244,6 +246,56 @@ impl BookPresenter {
             view.register_into(device, ui_renderer);
             self.registered = true;
         }
+        // 3D ブックの各操作メッシュ (-, +, 前ページ, 次ページ) を画面座標へ射影し、
+        // マウスクリック用の当たり判定を登録する。
+        self.click_zones.clear();
+        {
+            let page = dist.selected.min(6);
+            let pnum = page + 1;
+            let vp = camera.view_proj_matrix();
+            let scene = self.scene.as_ref().expect("loaded");
+            let specs = [
+                (
+                    format!("P{pnum}_Decrease_Btn:0"),
+                    fo3_engine::chargen_menu::ChargenClickAction::Adjust(page, -1),
+                ),
+                (
+                    format!("P{pnum}_Increase_Btn:0"),
+                    fo3_engine::chargen_menu::ChargenClickAction::Adjust(page, 1),
+                ),
+                (
+                    format!("P{pnum}_LT_Btn:0"),
+                    fo3_engine::chargen_menu::ChargenClickAction::Back,
+                ),
+                (
+                    format!("P{pnum}_RT_Btn:0"),
+                    fo3_engine::chargen_menu::ChargenClickAction::Next,
+                ),
+            ];
+            for (mesh_name, action) in specs {
+                if let Some(m) = scene.meshes.iter().find(|m| m.name == mesh_name) {
+                    let clip = vp * glam::Vec4::new(
+                        m.world_center.x,
+                        m.world_center.y,
+                        m.world_center.z,
+                        1.0,
+                    );
+                    if clip.w > 1e-4 {
+                        let ndc_x = clip.x / clip.w;
+                        let ndc_y = clip.y / clip.w;
+                        let sx = (ndc_x * 0.5 + 0.5) * screen_w;
+                        let sy = (0.5 - ndc_y * 0.5) * screen_h;
+                        let half_w = (screen_w * 0.045).max(40.0);
+                        let half_h = (screen_h * 0.045).max(32.0);
+                        self.click_zones.push(fo3_engine::chargen_menu::ChargenClickZone {
+                            rect: [sx - half_w, sy - half_h, half_w * 2.0, half_h * 2.0],
+                            action,
+                        });
+                    }
+                }
+            }
+        }
+
         batch.set_texture(UiTexture::Image(SPECIAL_BOOK_VIEW_KEY.to_string()));
         batch.add_textured_rect(0.0, 0.0, screen_w, screen_h, [0.0, 0.0, 1.0, 1.0], [1.0; 4]);
         true

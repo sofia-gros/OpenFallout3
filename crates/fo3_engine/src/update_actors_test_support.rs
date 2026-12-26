@@ -362,6 +362,7 @@ pub fn make_actor(form_id: u32, skeleton: &Arc<NifFile>) -> RenderActorInstance 
         anim_skin_meshes: Vec::new(),
         anim_rigid_meshes: Vec::new(),
         face_weights: fo3_render::FaceMorphWeights::default(),
+        post_head_override: None,
     }
 }
 

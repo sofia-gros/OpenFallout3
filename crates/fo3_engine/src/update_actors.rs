@@ -29,8 +29,9 @@ impl GameState {
         // アクター更新の前に消化する (シーム S17-3、player_age 参照)。
         self.apply_player_age_requests(seams);
 
-        // 装備状態のモデル反映 (S-MF-1)。年齢再構築で素のパーツへ
-        // 戻った場合も含め、装備モデルとの食い違いをここで直す。
+        // 装備状態のモデル反映 (S-MF-1)。スクリプト経由の所持品・装備変更を
+        // 先に同期し、年齢再構築で素のパーツへ戻った場合も含めて食い違いを直す。
+        self.sync_player_inventory_and_equipment_from_vm();
         self.refresh_player_equipment_model(seams);
 
         // 使用した ALCH 等の持続効果の時間進行 (S-MF-1)。
@@ -40,19 +41,24 @@ impl GameState {
         // 打撃の照準はプレイヤーブロックと同じカメラ継ぎ目から取る
         // ため、プレイヤーアクター更新より前に置く。
         crate::player_attack::tick_player_attack(self, seams, &input.player, dt);
+        self.step_active_projectiles(dt);
 
         // 開閉アニメーションの進行および物理剛体・GPUメッシュの追従更新
         // 参照元: Gamebryo 2.6 `bhkRigidBody` (MO_SYS_KEYFRAMED) 追従
-        for (_form_id, animator) in self.animators.iter_mut() {
+        for (form_id, animator) in self.animators.iter_mut() {
             if animator.is_animating() {
                 animator.update(dt);
+                let passable = animator.progress >= 0.25;
                 let part_transforms = animator.compute_part_transforms();
                 for (mesh_indices, rigid_bodies, world_mat, pos, rot) in part_transforms {
-                    // 1. 可動パーツの物理剛体の位置・回転を同期
+                    // 1. 可動パーツの物理剛体の位置・回転を同期し、開扉時は通過を阻害しないよう無効化
                     for rb in rigid_bodies {
                         self.player
                             .physics_mut()
                             .set_rigid_body_transform(*rb, pos, rot);
+                        self.player
+                            .physics_mut()
+                            .set_rigid_body_enabled(*rb, !passable);
                     }
                     // 2. 可動パーツの GPU 描画メッシュのワールド行列を同期
                     // (物理専用モードでは見た目を配置物自身の
@@ -67,6 +73,34 @@ impl GameState {
                                     bytemuck::cast_slice(&[model_mat]),
                                 );
                             }
+                        }
+                    }
+                }
+                // NIF 内蔵シーケンス扉等で可動剛体と別に静的コライダーが残るケースも
+                // 開扉状態では透明の壁にならないよう一括制御する (扉・作動装置・
+                // open_clip 付き隠しデスク等の通過対象のみ)。
+                if let Some(binding) = self.refr_bindings.get(form_id) {
+                    let is_passage = binding.open_clip.is_some()
+                        || self.interactables.iter().any(|o| {
+                            o.form_id == *form_id
+                                && matches!(
+                                    o.kind,
+                                    crate::interact::InteractableKind::Door { .. }
+                                        | crate::interact::InteractableKind::Activator { .. }
+                                )
+                        });
+                    if is_passage {
+                        for rb in &binding.static_rigid_bodies {
+                            self.player
+                                .physics_mut()
+                                .set_rigid_body_enabled(*rb, !passable);
+                        }
+                    }
+                    for part in &binding.moving_parts {
+                        for rb in &part.rigid_bodies {
+                            self.player
+                                .physics_mut()
+                                .set_rigid_body_enabled(*rb, !passable);
                         }
                     }
                 }
@@ -187,6 +221,139 @@ impl GameState {
             self.player.physics_mut().step(dt);
         }
 
+        // NPC 歩行中の自動開扉と閉扉ブロッカー収集 (移動ループの直前に実行)。
+        // 原典のドア開閉規則に従い、以下を満たす NPC が進行方向前方の
+        // 非テレポート扉へ接近した際に開扉を開始する:
+        //   - 実行時に未施錠 (`lock_level == 0` または `is_unlocked`)
+        //   - 施錠中でも `XOWN` が NPC 自身または所属派閥 (`XRNK` 満たす)
+        //   - 鍵 (`XLOC.key`) をベースインベントリに所持
+        //   - 実行中パッケージに `FLAG_UNLOCK_DOORS_AT_START | FLAG_UNLOCK_DOORS_AT_END`
+        // 通過方向 (`dot > 0.35`) を判定し、背後で閉めた直後の扉を再開しないようにする。
+        let npc_can_open = |actor_base_id: FormId,
+                            current_package: Option<FormId>,
+                            door_id: u32,
+                            lock: Option<fo3_esm::records::refr::LockData>|
+         -> bool {
+            npc_can_open_door(
+                &self.vm,
+                &self.ai.refr_owners,
+                &self.master_context,
+                actor_base_id,
+                current_package,
+                door_id,
+                lock,
+            )
+        };
+        struct WalkingNpc {
+            base_id: FormId,
+            current_package: Option<FormId>,
+            pos: glam::Vec3,
+            move_dir_2d: glam::Vec2,
+        }
+        let mut walking_npcs: Vec<WalkingNpc> = Vec::new();
+        for actor in seams.scene.actors().iter() {
+            if let Some(st) = self.ai.actors.get(&FormId(actor.form_id)) {
+                if let Some(path) = &st.current_path {
+                    let pos = actor.world_transform.translation;
+                    let mut idx = st.path_target_index;
+                    while idx < path.points.len() {
+                        let tp = path.points[idx];
+                        let hdist = ((tp.x - pos.x).powi(2) + (tp.y - pos.y).powi(2)).sqrt();
+                        if hdist < 16.0 && (tp.z - pos.z).abs() < 64.0 {
+                            idx += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                    if idx < path.points.len() {
+                        let tp = path.points[idx];
+                        let h = glam::Vec2::new(tp.x - pos.x, tp.y - pos.y);
+                        if h.length_squared() > 1e-3 {
+                            walking_npcs.push(WalkingNpc {
+                                base_id: FormId(actor.base_id),
+                                current_package: st.current_package,
+                                pos,
+                                move_dir_2d: h.normalize(),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        if !walking_npcs.is_empty() {
+            let mut doors_to_open: Vec<u32> = Vec::new();
+            for obj in &mut self.interactables {
+                if let crate::interact::InteractableKind::Door {
+                    ref mut is_open,
+                    lock,
+                    teleport: None,
+                    ..
+                } = obj.kind
+                {
+                    if !*is_open {
+                        let should_open = walking_npcs.iter().any(|npc| {
+                            let to_d = glam::Vec2::new(
+                                obj.position.x - npc.pos.x,
+                                obj.position.y - npc.pos.y,
+                            );
+                            let d_dist = to_d.length();
+                            let dz = (obj.position.z - npc.pos.z).abs();
+                            d_dist > 1.0
+                                && d_dist < 145.0
+                                && dz < 120.0
+                                && npc.move_dir_2d.dot(to_d / d_dist) > 0.35
+                                && npc_can_open(npc.base_id, npc.current_package, obj.form_id, lock)
+                        });
+                        if should_open {
+                            *is_open = true;
+                            doors_to_open.push(obj.form_id);
+                        }
+                    }
+                }
+            }
+            for door_id in doors_to_open {
+                self.vm.set_open_state(FormId(door_id), 1);
+                let on_actor =
+                    crate::action::play_open_close_on_actor(seams.scene, door_id, true);
+                if let Some(binding) = self.refr_bindings.get(&door_id) {
+                    let anim = self.animators.entry(door_id).or_insert_with(|| {
+                        crate::interactive_anim::InteractiveAnimator::from_binding(binding, false)
+                    });
+                    anim.physics_only = on_actor;
+                    if anim.state == crate::interactive_anim::OpenState::Closed
+                        || anim.state == crate::interactive_anim::OpenState::Closing
+                    {
+                        anim.toggle();
+                    }
+                }
+            }
+        }
+        // (door_id, position, lock, is_open, opening_incomplete)
+        let door_obstacles: Vec<(u32, glam::Vec3, Option<fo3_esm::records::refr::LockData>, bool, bool)> =
+            self.interactables
+                .iter()
+                .filter_map(|obj| match obj.kind {
+                    crate::interact::InteractableKind::Door {
+                        is_open,
+                        lock,
+                        teleport: None,
+                        ..
+                    } => {
+                        let opening_incomplete = is_open
+                            && self
+                                .animators
+                                .get(&obj.form_id)
+                                .is_some_and(|a| a.progress < 0.55);
+                        if !is_open || opening_incomplete {
+                            Some((obj.form_id, obj.position, lock, is_open, opening_incomplete))
+                        } else {
+                            None
+                        }
+                    }
+                    _ => None,
+                })
+                .collect();
+
         // 両レジストリを同時に消費するため分割借用で受け取る
         let (actors, meshes) = seams.scene.actors_and_meshes_mut();
         // 視線目標の位置解決用に、このフレームの全アクター位置を
@@ -229,29 +396,103 @@ impl GameState {
                 .get(&FormId(actor.form_id))
                 .map(|s| s.furniture.is_some())
                 .unwrap_or(false);
-            if !actor_dead && !is_player_owned {
+            if !actor_dead && !is_player_owned && !seated {
                 if let Some(ai_state) = self.ai.actors.get_mut(&FormId(actor.form_id)) {
                 if let Some(path) = &ai_state.current_path {
-                    if ai_state.path_target_index < path.points.len() {
-                        let target_pos = path.points[ai_state.path_target_index];
-                        let current_pos = actor.world_transform.translation;
-                        let dir = target_pos - current_pos;
-                        let dist = dir.length();
-
-                        if dist < 10.0 {
+                    let current_pos = actor.world_transform.translation;
+                    // 近接ウェイポイントをスキップし、微小な折り返しによるヨー振動を防ぐ
+                    while ai_state.path_target_index < path.points.len() {
+                        let tp = path.points[ai_state.path_target_index];
+                        let hdist = ((tp.x - current_pos.x).powi(2)
+                            + (tp.y - current_pos.y).powi(2))
+                        .sqrt();
+                        let reach = if ai_state.path_target_index + 1 < path.points.len() {
+                            20.0
+                        } else {
+                            4.0
+                        };
+                        if hdist < reach && (tp.z - current_pos.z).abs() < 64.0 {
                             ai_state.path_target_index += 1;
                         } else {
-                            let move_dist = (walk_speed * dt).min(dist);
+                            break;
+                        }
+                    }
+                    if ai_state.path_target_index < path.points.len() {
+                        let target_pos = path.points[ai_state.path_target_index];
+                        let dir = target_pos - current_pos;
+                        let dist = dir.length();
+                        let horiz_vec = glam::Vec2::new(dir.x, dir.y);
+                        let horiz_len = horiz_vec.length();
+                        let move_dir_2d = if horiz_len > 1e-3 {
+                            horiz_vec / horiz_len
+                        } else {
+                            glam::Vec2::ZERO
+                        };
+
+                        // 進行方向の直前に開閉途中の扉、またはこの NPC が開けられない
+                        // 施錠扉がある間のみ手前で待機する (背後や横の扉は無視)。
+                        let blocked_by_door = horiz_len > 1e-3
+                            && door_obstacles.iter().any(
+                                |&(door_id, dp, lock, is_open, opening_incomplete)| {
+                                    let to_d = glam::Vec2::new(
+                                        dp.x - current_pos.x,
+                                        dp.y - current_pos.y,
+                                    );
+                                    let d_dist = to_d.length();
+                                    let dz = (dp.z - current_pos.z).abs();
+                                    let ahead = d_dist > 1.0
+                                        && d_dist < 85.0
+                                        && dz < 120.0
+                                        && move_dir_2d.dot(to_d / d_dist) > 0.45;
+                                    if !ahead {
+                                        return false;
+                                    }
+                                    opening_incomplete
+                                        || (!is_open
+                                            && !npc_can_open_door(
+                                                &self.vm,
+                                                &self.ai.refr_owners,
+                                                &self.master_context,
+                                                FormId(actor.base_id),
+                                                ai_state.current_package,
+                                                door_id,
+                                                lock,
+                                            ))
+                                },
+                            );
+
+                        if !blocked_by_door && dist > 1e-3 {
+                            let always_run = ai_state
+                                .current_package
+                                .and_then(|pid| self.master_context.pack_map.get(&pid))
+                                .is_some_and(|p| {
+                                    (p.flags & fo3_esm::records::pack::FLAG_ALWAYS_RUN) != 0
+                                });
+                            let speed = if always_run {
+                                walk_speed * 2.2
+                            } else {
+                                walk_speed
+                            };
+                            let move_dist = (speed * dt).min(dist);
                             let move_dir = dir / dist;
                             actor.world_transform.translation += move_dir * move_dist;
-                            // Yaw (Z軸回転) を進行方向に向ける
-                            // The original heading for travel direction d is
-                            // theta = atan2(d.x, d.y), facing (sin, cos). A
-                            // +Y-forward model under rotation_z(a) faces
-                            // (-sin a, cos a), so a = atan2(d.y, d.x) - PI/2.
-                            let yaw = move_dir.y.atan2(move_dir.x)
+                        }
+                        if horiz_len > 1e-3 {
+                            // Yaw (Z軸回転) を進行方向へ最短角で滑らかに補間
+                            let target_yaw = move_dir_2d.y.atan2(move_dir_2d.x)
                                 - std::f32::consts::FRAC_PI_2;
-                            actor.world_transform.rotation = glam::Mat3::from_rotation_z(yaw);
+                            let cur_fwd = actor.world_transform.rotation * glam::Vec3::Y;
+                            let cur_yaw = cur_fwd.y.atan2(cur_fwd.x)
+                                - std::f32::consts::FRAC_PI_2;
+                            let mut diff = target_yaw - cur_yaw;
+                            while diff > std::f32::consts::PI {
+                                diff -= std::f32::consts::TAU;
+                            }
+                            while diff < -std::f32::consts::PI {
+                                diff += std::f32::consts::TAU;
+                            }
+                            let next_yaw = cur_yaw + diff * (6.0 * dt).min(1.0);
+                            actor.world_transform.rotation = glam::Mat3::from_rotation_z(next_yaw);
                         }
                     } else {
                         // 経路を歩き切った。到着 (パッケージ完了) の
@@ -265,6 +506,25 @@ impl GameState {
                     // 対象へ体を向ける。歩行中は経路追従が向きを
                     // 所有し、着席中は椅子が所有する。
                     crate::look_at::apply_body_facing(actor, lp);
+                } else if !seated && ai_state.package_completed {
+                    // Travel 完了後の向き: 目標マーカー (XMarkerHeading 等) の向きへ合わせる
+                    // (CG01DadShowBibleVerse で壁パネルではなく聖句額縁の方へ向かせる)。
+                    if let Some(pack_id) = ai_state.current_package {
+                        if let Some(pack) = self.master_context.pack_map.get(&pack_id) {
+                            if pack.pack_type == fo3_esm::records::pack::PackType::Travel {
+                                if let Some(goal) = pack.location.as_ref().and_then(|l| l.form_id) {
+                                    if let Some(detail) = self.ai.refr_details.get(&goal) {
+                                        let m_xform = fo3_gamebryo_core::NiTransform::from_euler_xyz(
+                                            detail.position,
+                                            detail.rotation,
+                                            1.0,
+                                        );
+                                        actor.world_transform.rotation = m_xform.rotation;
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 }
             }
@@ -387,15 +647,70 @@ impl GameState {
                 .as_ref()
                 .and_then(|actor| actor.posed_camera_first)
             {
+                let mut clamped = node;
+                let feet = self.player.character_controller.feet_position();
+                clamped.world_position.x = feet.x;
+                clamped.world_position.y = feet.y;
                 self.player
                     .player_camera
-                    .update_from_camera_nodes(&node, None, 0.0, false);
+                    .update_from_camera_nodes(&clamped, None, 0.0, false);
                 seams.camera.override_eye = Some(self.player.player_camera.current_eye);
                 seams.camera.yaw = self.player.player_camera.effective_yaw();
                 seams.camera.pitch = self.player.player_camera.effective_pitch();
             }
         }
     }
+}
+
+/// NPC が指定ドアを開閉可能か原典規則 (未施錠 / `XOWN`・`XRNK` 所有 / 鍵所持 /
+/// `PACK.PKDT` 解錠フラグ) で判定する。
+fn npc_can_open_door(
+    vm: &fo3_script::ScriptVm,
+    refr_owners: &std::collections::HashMap<FormId, (FormId, i32)>,
+    master_context: &fo3_esm::EsmMasterContext,
+    actor_base_id: FormId,
+    current_package: Option<FormId>,
+    door_id: u32,
+    lock: Option<fo3_esm::records::refr::LockData>,
+) -> bool {
+    let eff_level = vm
+        .lock_level_of(FormId(door_id))
+        .or_else(|| lock.map(|l| l.lock_level))
+        .unwrap_or(0);
+    if eff_level == 0 || vm.is_unlocked(FormId(door_id)) {
+        return true;
+    }
+    if let Some(&(owner_id, req_rank)) = refr_owners.get(&FormId(door_id)) {
+        if owner_id == actor_base_id {
+            return true;
+        }
+        if let Some(npc) = master_context.npc_map.get(&actor_base_id) {
+            if npc
+                .factions
+                .iter()
+                .any(|f| f.faction == owner_id && (f.rank as i32) >= req_rank)
+            {
+                return true;
+            }
+        }
+    }
+    if let Some(key_id) = lock.and_then(|l| l.key) {
+        if let Some(npc) = master_context.npc_map.get(&actor_base_id) {
+            if npc.inventory.iter().any(|it| it.item == key_id) {
+                return true;
+            }
+        }
+    }
+    if let Some(pack_id) = current_package {
+        if let Some(pack) = master_context.pack_map.get(&pack_id) {
+            let unlock_mask = fo3_esm::records::pack::FLAG_UNLOCK_DOORS_AT_START
+                | fo3_esm::records::pack::FLAG_UNLOCK_DOORS_AT_END;
+            if (pack.flags & unlock_mask) != 0 {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 #[cfg(test)]

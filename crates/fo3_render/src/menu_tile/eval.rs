@@ -449,7 +449,7 @@ impl<'a> Evaluator<'a> {
                 }
             }
             "sub" => operand.map(|o| Value::Num(a - o.as_num())),
-            "mul" => operand.map(|o| Value::Num(a * o.as_num())),
+            "mul" | "mult" => operand.map(|o| Value::Num(a * o.as_num())),
             "div" => operand.map(|o| {
                 let d = o.as_num();
                 Value::Num(if d != 0.0 { a / d } else { 0.0 })
@@ -475,9 +475,22 @@ impl<'a> Evaluator<'a> {
             // HUD のプレハブ閉包) で実測した演算子。
             "gte" => operand.map(|o| Value::Num(bool_num(a >= o.as_num()))),
             "neq" => operand.map(|o| Value::Num(bool_num(!values_equal(acc, &o)))),
-            // floor / abs は蓄積値への単項演算 (本体のリテラルはダミー)。
+            // floor / ceil / abs / round は蓄積値への単項 (round は非 0 で刻み幅) 演算。
             "floor" => Some(Value::Num(a.floor())),
+            "ceil" => Some(Value::Num(a.ceil())),
             "abs" => Some(Value::Num(a.abs())),
+            "round" => {
+                let step = operand.map(|o| o.as_num()).unwrap_or(0.0);
+                if step > 0.0 {
+                    Some(Value::Num((a / step).round() * step))
+                } else {
+                    Some(Value::Num(a.round()))
+                }
+            }
+            "mod" => operand.map(|o| {
+                let d = o.as_num();
+                Value::Num(if d != 0.0 { a % d } else { 0.0 })
+            }),
             _ => operand.or_else(|| Some(acc.clone())),
         }
     }
@@ -623,22 +636,31 @@ fn values_equal(a: &Value, b: &Value) -> bool {
     }
 }
 
-/// 文字列中の `&-sX;` 参照を解決表で置換する (未知の参照はそのまま残す)。
+/// 文字列中の `&-sX;` 参照 (および出荷 XML の `;` 欠落形 `&-sX`) を解決表で置換する。
+/// 未知の参照はそのまま残す。
 pub fn resolve_string_refs(s: &str, strings: &HashMap<String, String>) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(start) = rest.find("&-s") {
-        if let Some(end_rel) = rest[start..].find(';') {
-            let key = &rest[start + 2..start + end_rel];
-            out.push_str(&rest[..start]);
-            match strings.get(key) {
-                Some(v) => out.push_str(v),
-                None => out.push_str(&rest[start..start + end_rel + 1]),
-            }
-            rest = &rest[start + end_rel + 1..];
-        } else {
-            break;
+        let after = &rest[start + 2..];
+        let id_len = after
+            .bytes()
+            .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+            .count();
+        if id_len <= 1 {
+            out.push_str(&rest[..start + 3]);
+            rest = &rest[start + 3..];
+            continue;
         }
+        let key = &after[..id_len];
+        let has_semi = after.as_bytes().get(id_len) == Some(&b';');
+        let end = start + 2 + id_len + usize::from(has_semi);
+        out.push_str(&rest[..start]);
+        match strings.get(key) {
+            Some(v) => out.push_str(v),
+            None => out.push_str(&rest[start..end]),
+        }
+        rest = &rest[end..];
     }
     out.push_str(rest);
     out

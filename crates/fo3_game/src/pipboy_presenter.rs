@@ -72,6 +72,7 @@ use crate::tile_assets::{load_tile_assets, TileAssets};
 pub use feed::{
     build_feed, PipBoyFeed, SelectedAvFeed, SelectedItemFeed, SelectedNoteFeed,
 };
+pub use measure::PipBoyHit;
 
 /// 1 メニュー分の提示スロット (遅延読み込み + 実体キャッシュ)。
 struct MenuSlot {
@@ -160,6 +161,81 @@ impl PipBoyPresenter {
             PipPage::Data => self.render_map(state, feed, batch, vfs, screen_w, screen_h),
         }
     }
+}
+
+/// Pip-Boy 論理キャンバス寸法 (`menus/globals.xml`: `_pipboy_width` / `_pipboy_height`)。
+pub const PIPBOY_LOGICAL_W: f32 = 1024.0;
+pub const PIPBOY_LOGICAL_H: f32 = 768.0;
+
+/// 窓寸法 `(screen_w, screen_h)` に対する Pip-Boy 1024×768 キャンバスの
+/// 中央配置オフセットと等比スケール `(bx, by, scale)` を返す。
+pub fn pipboy_viewport(screen_w: f32, screen_h: f32) -> (f32, f32, f32) {
+    let scale = (screen_w / PIPBOY_LOGICAL_W)
+        .min(screen_h / PIPBOY_LOGICAL_H)
+        .max(0.25);
+    let bx = (screen_w - PIPBOY_LOGICAL_W * scale) * 0.5;
+    let by = (screen_h - PIPBOY_LOGICAL_H * scale) * 0.5;
+    (bx, by, scale)
+}
+
+/// Pip-Boy 論理空間 (1024×768) で生成された描画アイテム列を、
+/// 窓中央の等比ビューポートへ写像して `TextBatch` へ発行する。
+pub(super) fn emit_pipboy_items(
+    items: &[DrawItem],
+    batch: &mut TextBatch,
+    screen_w: f32,
+    screen_h: f32,
+) {
+    let (bx, by, scale) = pipboy_viewport(screen_w, screen_h);
+    // Pip-Boy CRT 背景パネル (3D 背景の透けによる視認性低下を防止)
+    batch.add_rect(
+        bx,
+        by,
+        PIPBOY_LOGICAL_W * scale,
+        PIPBOY_LOGICAL_H * scale,
+        [0.01, 0.05, 0.02, 0.94],
+    );
+    let transformed: Vec<DrawItem> = items
+        .iter()
+        .map(|item| match item {
+            DrawItem::Image {
+                tile,
+                rect: [rx, ry, rw, rh],
+                texture,
+                uv,
+                color,
+            } => DrawItem::Image {
+                tile: tile.clone(),
+                rect: [bx + rx * scale, by + ry * scale, rw * scale, rh * scale],
+                texture: texture.clone(),
+                uv: *uv,
+                color: *color,
+            },
+            DrawItem::Text {
+                tile,
+                texture,
+                color,
+                glyphs,
+            } => DrawItem::Text {
+                tile: tile.clone(),
+                texture: texture.clone(),
+                color: *color,
+                glyphs: glyphs
+                    .iter()
+                    .map(|g| fo3_render::menu_tile::DrawGlyph {
+                        rect: [
+                            bx + g.rect[0] * scale,
+                            by + g.rect[1] * scale,
+                            g.rect[2] * scale,
+                            g.rect[3] * scale,
+                        ],
+                        uv: g.uv,
+                    })
+                    .collect(),
+            },
+        })
+        .collect();
+    fo3_render::menu_tile::emit_batch(&transformed, batch);
 }
 
 /// 文字列テーブルの空解決表 (S-GUI-8)。未解決参照がそのまま

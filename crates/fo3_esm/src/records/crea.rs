@@ -99,12 +99,21 @@ pub struct CreatureBaseData {
     pub calc_max_level: u16,
     /// 移動速度倍率 (100 = 1.00 倍)
     pub speed_multiplier: u16,
-    /// オフセット 16 の f32 (FO3 ではレベル倍率スロット。実データでは 0.0)
+    /// オフセット +16 の f32: カルマ値 (原典 `TESActorBaseData.h:14-26`、
+    /// `actor_base_data.rs:268` の `karma` と同一スロット。互換のため
+    /// フィールド名を維持し [`Self::karma`] アクセサを提供する — 04節 B-2 是正)
     pub level_offset_f32: f32,
     /// 態度 (Disposition) の基本値
     pub disposition_base: i16,
     /// テンプレート使用フラグ (どの特性を TPLT から継承するか)
     pub template_flags: u16,
+}
+
+impl CreatureBaseData {
+    /// オフセット +16 のカルマ値 (原典 `TESActorBaseData` 準拠)。
+    pub fn karma(&self) -> f32 {
+        self.level_offset_f32
+    }
 }
 
 /// AI データ (`AIDT`, 20 バイト)。実データ実測で全バイトを確定。

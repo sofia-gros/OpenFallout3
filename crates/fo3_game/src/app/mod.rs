@@ -186,13 +186,6 @@ pub struct GameSession {
     pub pause_menu: crate::pause_menu::PauseMenuState,
     /// ポーズメニューのタイル提示器。初回表示時に遅延初期化する。
     pub pause_presenter: Option<crate::pause_presenter::PausePresenter>,
-    /// 閉じたコンテナの中身の保持 (REFR -> スタック列)。
-    /// 配置参照ごとの所持品ストアが未実装の間の継ぎ目として、
-    /// 再表示時に開いた時点の状態へ戻すために殻が保持する。
-    pub container_stash: std::collections::HashMap<
-        u32,
-        Vec<fo3_engine::ui::container::ContainerStack>,
-    >,
     /// キーバインド・入力管理マネージャー (Fallout 3 実機標準 + F1-F12 デバッグ)
     pub input_manager: crate::input::InputManager,
     /// HDR ポストチェーン (Phase 10c: IMGS/IMAD 駆動)

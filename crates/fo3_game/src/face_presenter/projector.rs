@@ -66,14 +66,44 @@ pub const MENU_CANVAS_W: f32 = 1280.0;
 /// `MENU_CANVAS_W` の高さ側 (960)。
 pub const MENU_CANVAS_H: f32 = 960.0;
 
-/// 装置シーンのクリア色 = カラーテーブル項目 #3 "Terminal"
-/// (0x21, 0xE7, 0x79) を alpha 1.0 で使う (C2 / D3:
-/// FUN_0069b430 が BackgroundColor の alpha を 1.0 に強制して
-/// SetBackgroundColor する)。
+/// `race_sex_menu.xml` が著述する右パネル (`RSM_Background`) の矩形 `[x0, y0, x1, y1]`。
+const RSM_MENU_SRC: [f32; 4] = [930.0, 550.0, 1270.0, 1050.0];
+/// `RaceSexInterface01.NIF` の `Screen:0` 右スクリーンガラス領域へ
+/// 縁まで綺麗に収まるよう広げた `1280×960` `screen_rtt` 矩形 `[x0, y0, x1, y1]`。
+const RIGHT_SCREEN_DST: [f32; 4] = [820.0, 310.0, 1190.0, 880.0];
+/// `race_sex_menu.xml` の `RSM_Face_Grab` 矩形 `[x0, y0, x1, y1]`。
+const FACE_GRAB_SRC: [f32; 4] = [150.0, 50.0, 830.0, 670.0];
+/// `Screen:0` 丸窓 UV `[0.057..0.500] × [0.057..0.500]` を中心に、金属ベゼルで綺麗に
+/// クリップされるわずかな塗り足しを持たせた `screen_rtt` 矩形 `[x0, y0, x1, y1]`。
+const ROUND_SCREEN_DST: [f32; 4] = [50.0, 38.0, 665.0, 500.0];
+
+/// `src` 矩形から `dst` 矩形へ 2D 座標を線形写像する。
+#[inline]
+fn remap_point(x: f32, y: f32, src: [f32; 4], dst: [f32; 4]) -> (f32, f32) {
+    let u = (x - src[0]) / (src[2] - src[0]);
+    let v = (y - src[1]) / (src[3] - src[1]);
+    (
+        dst[0] + u * (dst[2] - dst[0]),
+        dst[1] + v * (dst[3] - dst[1]),
+    )
+}
+
+/// `TextBatch` 内の全頂点座標を `src` 矩形から `dst` 矩形へ写像する。
+fn remap_batch(batch: &mut TextBatch, src: [f32; 4], dst: [f32; 4]) {
+    for v in &mut batch.vertices {
+        let (nx, ny) = remap_point(v.position[0], v.position[1], src, dst);
+        v.position[0] = nx;
+        v.position[1] = ny;
+    }
+}
+
+/// 装置シーンの CRT (RT 0x2F) クリア色。
+/// 顔プレビューおよび CRT メニューの背面は黒 (0, 0, 0, 1) でクリアし、
+/// 髪アルファからの緑滲みと丸窓の全面緑化を防ぐ。
 const TERMINAL_CLEAR: wgpu::Color = wgpu::Color {
-    r: 0x21 as f64 / 255.0,
-    g: 0xE7 as f64 / 255.0,
-    b: 0x79 as f64 / 255.0,
+    r: 0.0,
+    g: 0.0,
+    b: 0.0,
     a: 1.0,
 };
 
@@ -93,11 +123,11 @@ fn render_target_size(screen_w: f32, screen_h: f32) -> (u32, u32) {
 const PROJECTOR_NIF_PATH: &str = "meshes\\terminals\\racesexinterface01.nif";
 /// 装置ビューの UI テクスチャキー。
 pub const PROJECTOR_VIEW_KEY: &str = "rtt://racesex-projector";
-/// fRaceSexMenuZoom 既定値 (exe 登録データ実測)。
+/// fRaceSexMenuZoom 既定値 (原典 exe 登録値 92.0; `f3blk_00680000_o2.cpp:37124`)。
 const RS_MENU_ZOOM: f32 = 92.0;
-/// fRaceSexMenuScale 既定値 (同上)。
+/// fRaceSexMenuScale 既定値 (同上; `f3blk_00680000_o2.cpp:37098`)。
 const RS_MENU_SCALE: f32 = 0.5;
-/// fRaceSexMenuVPos 既定値 (同上)。
+/// fRaceSexMenuVPos 既定値 (同上; `f3blk_00680000_o2.cpp:37127`)。
 const RS_MENU_VPOS: f32 = 0.38;
 /// fRaceSexMenuHPos 既定値 (登録コードのリテラル 0.0)。
 const RS_MENU_HPOS: f32 = 0.0;
@@ -121,8 +151,12 @@ fn glow_for_list(active: usize) -> &'static str {
 /// 根拠はモジュール冒頭の実測一覧 (FUN_0069c6f0 の式)。
 /// 戻り値は (カメラ, ズーム平行移動量)。
 fn device_camera(screen_w: f32, screen_h: f32) -> (OrbitCamera, f32) {
+    // 原典 `f3blk_00680000_o2.cpp:37124-37126`:
+    // ワイド画面 (16:9) では `fScale *= 0.75` を適用し、垂直画角は
+    // 4:3 基準と同じ見かけサイズを保つよう 0.75 * (screen_h / screen_w) で正規化する。
+    // 非ワイド時はそのまま RS_MENU_ZOOM (92.0)。
     let wide = screen_w * 3.0 > screen_h * 4.0;
-    let zoom = if wide { RS_MENU_ZOOM } else { RS_MENU_ZOOM * 0.75 };
+    let zoom = if wide { RS_MENU_ZOOM * 0.75 } else { RS_MENU_ZOOM };
     let center = Vec3::new(RS_MENU_HPOS, zoom, RS_MENU_VPOS);
     let f_fov = GAME_FOV_DEG.to_radians() * RENDERED_TERMINAL_FOV;
     let mut camera = OrbitCamera::new(screen_w / screen_h);
@@ -130,18 +164,44 @@ fn device_camera(screen_w: f32, screen_h: f32) -> (OrbitCamera, f32) {
     camera.target = center;
     camera.yaw = std::f32::consts::FRAC_PI_2;
     camera.pitch = 0.0;
-    camera.fov_y = 2.0 * (0.75 * (screen_h / screen_w) * f_fov.tan()).atan();
+    let height_ratio = if wide {
+        (screen_h / screen_w).max(0.5625)
+    } else {
+        screen_h / screen_w
+    };
+    camera.fov_y = 2.0 * (0.75 * height_ratio * f_fov.tan()).atan();
     (camera, zoom)
 }
 
 /// Gene Projector 装置提示器。
+///
+/// 原典 `FORenderedMenuRaceSex` (`f3blk_00680000_o2.cpp`:
+/// `FUN_0069c6f0` / `FUN_0069b430` / `FUN_0069a8a0`):
+/// 1. `screen_rtt` (RT 0x2F 相当, 1280×960) へ顔ビューと `race_sex_menu.xml`
+///    タイルを描画する。
+/// 2. `RaceSexInterface01.NIF` 内の `"Screen"` ジオメトリ (`m_spGeometry` =
+///    `Screen:0`) のテクスチャバインドへ `screen_rtt` を直接割り当てる。
+/// 3. `RaceSexInterface01.NIF` を `view` (背景透過 `a=0.0`) へ描画することで、
+///    3D 端末の金属ベゼルが物理的に最前面から CRT 画面と丸窓をクリッピングする。
 pub struct ProjectorPresenter {
     face: FacePresenter,
     view: Option<RenderedView>,
+    /// RT 0x2F 相当: `Screen:0` へ貼る 1280×960 メニュー＋顔テクスチャ。
+    screen_rtt_tex: Option<wgpu::Texture>,
+    screen_rtt_view: Option<wgpu::TextureView>,
+    screen_rtt_sampler: Option<wgpu::Sampler>,
+    screen_bound: bool,
     scene: Option<RenderScene>,
     /// 構築時のメッシュ変換と中心 (原典ルート変換の適用基準)。
     base_worlds: Vec<Mat4>,
     base_centers: Vec<Vec3>,
+    /// `Screen:0` の UV 逆投影用三角形キャッシュ。
+    screen_tris: Vec<super::projector_pick::ScreenTri>,
+    /// 直近フレームの装置ルート変換とカメラ射影行列 (`pick_screen_uv` 用)。
+    last_root: Mat4,
+    last_view_proj: Mat4,
+    /// `Screen:0` が 1280×960 キャンバス上に占める射影矩形 `[cx0, cy0, cx1, cy1]`。
+    last_screen_rect: [f32; 4],
     /// 適用済みのズーム値 (画面比で変わるためフレーム側で追随)。
     applied_zoom: Option<f32>,
     applied_glow: Option<&'static str>,
@@ -162,9 +222,17 @@ impl ProjectorPresenter {
         Self {
             face: FacePresenter::new(),
             view: None,
+            screen_rtt_tex: None,
+            screen_rtt_view: None,
+            screen_rtt_sampler: None,
+            screen_bound: false,
             scene: None,
             base_worlds: Vec::new(),
             base_centers: Vec::new(),
+            screen_tris: Vec::new(),
+            last_root: Mat4::IDENTITY,
+            last_view_proj: Mat4::IDENTITY,
+            last_screen_rect: [0.0, 0.0, MENU_CANVAS_W, MENU_CANVAS_H],
             applied_zoom: None,
             applied_glow: None,
             registered: false,
@@ -203,8 +271,9 @@ impl ProjectorPresenter {
         if self.load_failed || screen_w < 1.0 || screen_h < 1.0 {
             return false;
         }
-        // 1) 顔ビューを描き、メニューバッチの Face_Grab へ合成。
-        let Some(rect) = self.face.render_face_view(
+        // 1) 顔ビューを描き、メニュータイルを `Screen:0` 右スクリーン UV へ、
+        //    顔クワッドを丸窓 UV へ写像して `screen_rtt` (1280×960) へ合成する。
+        let Some(_rect) = self.face.render_face_view(
             state,
             master_context,
             device,
@@ -213,15 +282,23 @@ impl ProjectorPresenter {
             vfs,
             surface_format,
             ui_renderer,
-            screen_w,
-            screen_h,
+            MENU_CANVAS_W,
+            MENU_CANVAS_H,
         ) else {
             return false;
         };
+        remap_batch(menu_batch, RSM_MENU_SRC, RIGHT_SCREEN_DST);
         menu_batch.set_texture(UiTexture::Image(RACESEX_FACE_VIEW_KEY.to_string()));
-        menu_batch.add_textured_rect(rect[0], rect[1], rect[2], rect[3], [0.0, 0.0, 1.0, 1.0], [1.0; 4]);
+        menu_batch.add_textured_rect(
+            ROUND_SCREEN_DST[0],
+            ROUND_SCREEN_DST[1],
+            ROUND_SCREEN_DST[2] - ROUND_SCREEN_DST[0],
+            ROUND_SCREEN_DST[3] - ROUND_SCREEN_DST[1],
+            [0.0, 0.0, 1.0, 1.0],
+            [1.0; 4],
+        );
 
-        // 2) 装置シーンとビューの用意。
+        // 2) 装置シーン・ビュー (RT 0x2F) の用意。
         if !self.ensure_loaded(device, queue, context, vfs, surface_format, screen_w, screen_h) {
             self.load_failed = true;
             return false;
@@ -256,13 +333,114 @@ impl ProjectorPresenter {
             self.applied_zoom = Some(zoom);
         }
         let center = Vec3::new(RS_MENU_HPOS, zoom, RS_MENU_VPOS);
+        let view_proj = camera.view_proj_matrix();
+        // `Screen:0` の 3D 三角形群を原典 4:3 (1280×960, zoom=92.0) 基準カメラで射影し、
+        // race_sex_menu.xml が著述した 1280×960 空間上で `Screen:0` UV (0..1, 0..1) が
+        // 対応する矩形 [cx0, cy0, cx1, cy1] を求める。
+        let screen_rect = {
+            let (cam43, zoom43) = device_camera(MENU_CANVAS_W, MENU_CANVAS_H);
+            let root43 = Mat4::from_translation(Vec3::new(RS_MENU_HPOS, zoom43, RS_MENU_VPOS))
+                * Mat4::from_scale(Vec3::splat(RS_MENU_SCALE));
+            let mvp = cam43.view_proj_matrix() * root43;
+            let mut min_x = f32::INFINITY;
+            let mut min_y = f32::INFINITY;
+            let mut max_x = f32::NEG_INFINITY;
+            let mut max_y = f32::NEG_INFINITY;
+            for tri in &self.screen_tris {
+                for v in &tri.v {
+                    let c = mvp * glam::Vec4::new(v.x, v.y, v.z, 1.0);
+                    if c.w > 1e-4 {
+                        let cx = ((c.x / c.w) * 0.5 + 0.5) * MENU_CANVAS_W;
+                        let cy = (0.5 - (c.y / c.w) * 0.5) * MENU_CANVAS_H;
+                        min_x = min_x.min(cx);
+                        min_y = min_y.min(cy);
+                        max_x = max_x.max(cx);
+                        max_y = max_y.max(cy);
+                    }
+                }
+            }
+            if min_x.is_finite() && max_x > min_x + 16.0 && max_y > min_y + 16.0 {
+                [min_x, min_y, max_x, max_y]
+            } else {
+                [0.0, 0.0, MENU_CANVAS_W, MENU_CANVAS_H]
+            }
+        };
+        self.last_screen_rect = screen_rect;
+
+        // 4a) 原典 FUN_0069a8a0 (`f3blk_00680000_o2.cpp:1310-1314`) 準拠:
+        //     直交フラスタム [0..1280, 0..960] で menu_batch を RT 0x2F (`screen_rtt_view`) へ
+        //     1:1 描画する。`RaceSexInterface01.NIF` の `Screen:0` UV は [0.005, 0.996] であり、
+        //     追加のスケーリング再マップを行うと顔とメニューが拡大して画面外へ押し出される。
+        if let Some(rtt_view) = self.screen_rtt_view.as_ref() {
+            ui_renderer.update_resolution(queue, MENU_CANVAS_W, MENU_CANVAS_H);
+            ui_renderer.upload_batch(device, queue, menu_batch, vfs);
+            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("Projector Screen:0 RTT Encoder"),
+            });
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("Projector Screen:0 RTT Pass"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: rtt_view,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(TERMINAL_CLEAR),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+                ui_renderer.render(&mut pass);
+            }
+            queue.submit(std::iter::once(encoder.finish()));
+        }
+
+        // 4b) `Screen:0` メッシュのディフューズへ RT 0x2F (`screen_rtt_view`) をバインドする (B7/MO-1)。
+        if !self.screen_bound {
+            if let (Some(scene_mut), Some(rtt_view), Some(rtt_sampler)) = (
+                self.scene.as_mut(),
+                self.screen_rtt_view.as_ref(),
+                self.screen_rtt_sampler.as_ref(),
+            ) {
+                let default_normal = fo3_render::GpuTexture::create_default_normal(device, queue);
+                let default_black = fo3_render::GpuTexture::create_default_black(device, queue);
+                let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("GeneProjector Screen:0 RTT BindGroup"),
+                    layout: &context.texture_bind_group_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: wgpu::BindingResource::TextureView(rtt_view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::Sampler(rtt_sampler),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 2,
+                            resource: wgpu::BindingResource::TextureView(&default_normal.view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: wgpu::BindingResource::TextureView(&default_black.view),
+                        },
+                    ],
+                });
+                let mut bound_any = false;
+                for m in &mut scene_mut.meshes {
+                    if m.name.to_ascii_lowercase().contains("screen") {
+                        m.texture_bind_group = bg;
+                        bound_any = true;
+                        break;
+                    }
+                }
+                self.screen_bound = bound_any;
+            }
+        }
+
         let scene = self.scene.as_ref().expect("scene");
-        // 装置 NIF 内蔵の点光源はモデル階層の子であり、原典では
-        // ルート変換 (スケール+平行移動) を継承する。本ポートの
-        // メッシュ側は同じ変換をモデル行列へ適用済みのため、
-        // 光源位置にも同一変換を通して整合させる (従来は未変換の
-        // NIF 座標のまま渡され、装置から大きく外れた位置で
-        // 照らして陰影が平たく化けていた)。
         let lights: Vec<fo3_render::PlacedPointLight> = scene
             .nif_lights
             .iter()
@@ -278,10 +456,11 @@ impl ProjectorPresenter {
             Some(center),
         );
         let post_params = fo3_render::ImageSpaceState::new().evaluate();
+        self.last_root = root;
+        self.last_view_proj = camera.view_proj_matrix();
         {
             let view = self.view.as_mut().expect("view");
-            // クリア色は原典どおり Terminal 緑 (D3: FUN_0069b430
-            // が BackgroundColor の alpha を 1.0 にして設定)。
+            // 3D 端末シーン自体は背景透過 (a=0.0) で描画し、背後の Vault 101 を透過表示する。
             view.render(
                 device,
                 queue,
@@ -290,48 +469,19 @@ impl ProjectorPresenter {
                 &camera,
                 &lighting,
                 &post_params,
-                TERMINAL_CLEAR,
+                wgpu::Color::TRANSPARENT,
             );
         }
 
-        // 5) メニュータイルを装置ビューの上へ重ね描きする
-        // (D5: 基底 FUN_0069a8a0 がタイルを同じ RT 0x2F へ
-        // 直交フラスタム (0, 1280, 960, 0)・ポート全面で描く)。
-        // バッチ座標はタイル空間の値なので、UI 解決度も
-        // タイル空間寸法で与える (窓寸法ではない)。
-        {
-            ui_renderer.update_resolution(queue, MENU_CANVAS_W, MENU_CANVAS_H);
-            ui_renderer.upload_batch(device, queue, menu_batch, vfs);
-            let view = self.view.as_ref().expect("view");
-            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("Projector Tile Overlay Encoder"),
-            });
-            {
-                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("Projector Tile Overlay Pass"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &view.present_view,
-                        resolve_target: None,
-                        ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Load,
-                            store: wgpu::StoreOp::Store,
-                        },
-                    })],
-                    depth_stencil_attachment: None,
-                    timestamp_writes: None,
-                    occlusion_query_set: None,
-                });
-                ui_renderer.render(&mut pass);
-            }
-            queue.submit(std::iter::once(encoder.finish()));
-        }
+        // 5) 装置ビューを UI レンダラへ登録。
         if !self.registered {
             let view = self.view.as_ref().expect("view");
             view.register_into(device, ui_renderer);
             self.registered = true;
         }
 
-        // 6) 装置ビューを画面バッチの全面へ。
+        // 6) 装置ビューを画面バッチの全面へ（背景は透過 a=0.0 なので
+        //    背後の Vault 101 3D シーンがそのまま透けて見える）。
         screen_batch.set_texture(UiTexture::Image(PROJECTOR_VIEW_KEY.to_string()));
         screen_batch.add_textured_rect(0.0, 0.0, screen_w, screen_h, [0.0, 0.0, 1.0, 1.0], [1.0; 4]);
         self.presenting = true;
@@ -352,6 +502,29 @@ impl ProjectorPresenter {
     ) -> Option<(f32, f32)> {
         if !self.presenting {
             return None;
+        }
+        // Screen:0 へ RT 0x2F がバインド済みなら UV 逆投影後に各画面の写像を戻す。
+        if self.screen_bound && !self.screen_tris.is_empty() {
+            let (ux, uy) = super::projector_pick::pick_screen_uv(
+                &self.screen_tris,
+                self.last_root,
+                self.last_view_proj,
+                x,
+                y,
+                screen_w,
+                screen_h,
+            )?;
+            if ux >= 800.0 && uy >= 290.0 && uy <= 900.0 {
+                return Some(remap_point(ux, uy, RIGHT_SCREEN_DST, RSM_MENU_SRC));
+            }
+            if ux >= ROUND_SCREEN_DST[0] - 20.0
+                && ux <= ROUND_SCREEN_DST[2] + 20.0
+                && uy >= ROUND_SCREEN_DST[1] - 20.0
+                && uy <= ROUND_SCREEN_DST[3] + 20.0
+            {
+                return Some(remap_point(ux, uy, ROUND_SCREEN_DST, FACE_GRAB_SRC));
+            }
+            return Some((ux, uy));
         }
         Some(super::projector_pick::pick_canvas(x, y, screen_w, screen_h))
     }
@@ -388,6 +561,36 @@ impl ProjectorPresenter {
                 PROJECTOR_VIEW_KEY,
             ));
         }
+        if self.screen_rtt_tex.is_none() {
+            let tex = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("GeneProjector Screen:0 RTT (RT 0x2F)"),
+                size: wgpu::Extent3d {
+                    width: MENU_CANVAS_W as u32,
+                    height: MENU_CANVAS_H as u32,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: surface_format,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            });
+            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
+            let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+                label: Some("GeneProjector Screen:0 Sampler"),
+                address_mode_u: wgpu::AddressMode::ClampToEdge,
+                address_mode_v: wgpu::AddressMode::ClampToEdge,
+                mag_filter: wgpu::FilterMode::Linear,
+                min_filter: wgpu::FilterMode::Linear,
+                ..Default::default()
+            });
+            self.screen_rtt_tex = Some(tex);
+            self.screen_rtt_view = Some(view);
+            self.screen_rtt_sampler = Some(sampler);
+            self.screen_bound = false;
+        }
         if self.scene.is_none() {
             let Ok(bytes) = vfs.read(PROJECTOR_NIF_PATH) else {
                 return false;
@@ -401,6 +604,14 @@ impl ProjectorPresenter {
             // 画面比に応じて適用するため、構築時の変換を保持する。
             self.base_worlds = scene.meshes.iter().map(|m| m.base_world).collect();
             self.base_centers = scene.meshes.iter().map(|m| m.world_center).collect();
+            let screen_world = scene
+                .meshes
+                .iter()
+                .find(|m| m.name.to_ascii_lowercase().contains("screen"))
+                .map(|m| m.base_world)
+                .unwrap_or(Mat4::IDENTITY);
+            self.screen_tris =
+                super::projector_pick::extract_screen_triangles(&nif, screen_world);
             self.scene = Some(scene);
             self.applied_glow = None;
             self.applied_zoom = None;

@@ -17,11 +17,10 @@ use fo3_vfs::VfsManager;
 
 use crate::hud_presenter::{HudFrame, HudPresenter};
 
-const DATA_DIR: &str = "/home/hatch/workspace/openfallout3/game-data";
-
 fn load_vfs() -> Option<VfsManager> {
-    let misc = format!("{DATA_DIR}/Fallout - Misc.bsa");
-    let textures = format!("{DATA_DIR}/Fallout - Textures.bsa");
+    let data_dir = crate::test_data_paths::data_dir();
+    let misc = format!("{data_dir}/Fallout - Misc.bsa");
+    let textures = format!("{data_dir}/Fallout - Textures.bsa");
     if !std::path::Path::new(&misc).exists() || !std::path::Path::new(&textures).exists() {
         eprintln!("skip: game-data BSA not present");
         return None;
@@ -87,6 +86,7 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
         sneak: &sneak,
         branches_visible: true,
         activate_key_label: "E",
+        weapon: None,
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     let texts: Vec<&str> = presenter
@@ -120,6 +120,7 @@ fn presenter_ingests_notifications_and_switches_reticle_variant() {
         sneak: &sneak,
         branches_visible: true,
         activate_key_label: "E",
+        weapon: None,
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     assert!(
@@ -171,6 +172,7 @@ fn presenter_gates_meters_notifications_and_subtitles() {
         sneak: &sneak,
         branches_visible: true,
         activate_key_label: "E",
+        weapon: None,
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     let tiles = presenter.last_draw_tiles();
@@ -212,6 +214,7 @@ fn presenter_gates_meters_notifications_and_subtitles() {
         sneak: &sneak,
         branches_visible: false,
         activate_key_label: "E",
+        weapon: None,
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     assert!(
@@ -256,6 +259,7 @@ fn presenter_gates_meters_notifications_and_subtitles() {
         sneak: &sneak,
         branches_visible: false,
         activate_key_label: "E",
+        weapon: None,
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     let tiles = presenter.last_draw_tiles();
@@ -301,6 +305,7 @@ fn branches_render_from_shipped_templates() {
     };
     let info = HudInfoPrompt {
         label: "Open Test Door".to_string(),
+        is_locked: false,
     };
     let enemy = HudEnemyHealth {
         name: "Radroach".to_string(),
@@ -325,6 +330,7 @@ fn branches_render_from_shipped_templates() {
         sneak: &sneak,
         branches_visible: true,
         activate_key_label: "E",
+        weapon: None,
     };
     assert!(presenter.render(&frame, &mut batch, &mut vfs, 1280.0, 720.0));
     let tiles = presenter.last_draw_tiles();

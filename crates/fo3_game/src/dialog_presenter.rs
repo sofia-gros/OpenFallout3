@@ -321,23 +321,26 @@ impl DialogPresenter {
             }
         }
 
-        // マウス当たり判定: 表示窓内の各行の画面矩形を、描画と
-        // 同じ累積レイアウト (リスト原点 + prefix の窓相対) で
-        // 保持する。セリフ表示中は行が無いため空にする。
+        // マウス当たり判定: 各トピック実体の評価済み TileBox を正とし、
+        // 取得できない場合のみリスト原点 + prefix の窓相対へフォールバックする。
         self.topic_boxes.clear();
         if matches!(state.phase, DialogPhase::ShowingTopics) && count > 0 {
-            if let Some(list_box) = menu.tile_box(&env, TOPIC_LIST) {
-                let [lx, ly, _, _] = list_box.rect;
-                for i in first_visible..window_end {
-                    self.topic_boxes.push((
-                        i,
-                        [
-                            lx,
-                            ly + (prefix[i] - prefix[first_visible]),
-                            list_w,
-                            heights[i],
-                        ],
-                    ));
+            let list_rect = menu.tile_box(&env, TOPIC_LIST).map(|b| b.rect);
+            for (slot, i) in (first_visible..window_end).enumerate() {
+                let rect = self
+                    .topic_instances
+                    .get(slot)
+                    .and_then(|&root| menu.tile_box_at(&env, root))
+                    .map(|b| b.rect)
+                    .filter(|r| r[2] > 1.0 && r[3] > 1.0)
+                    .or_else(|| {
+                        list_rect.map(|[lx, ly, lw, _]| {
+                            let w = if lw > 1.0 { lw } else { list_w };
+                            [lx, ly + (prefix[i] - prefix[first_visible]), w, heights[i]]
+                        })
+                    });
+                if let Some(r) = rect {
+                    self.topic_boxes.push((i, r));
                 }
             }
         }

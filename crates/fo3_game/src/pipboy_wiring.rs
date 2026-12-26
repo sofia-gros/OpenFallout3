@@ -279,6 +279,7 @@ pub fn toggle_pipboy(state: &mut PipBoyState, game: &mut GameState) -> bool {
     state.toggle();
     game.vm.pipboy_open = state.open;
     if state.open {
+        game.sync_player_inventory_and_equipment_from_vm();
         refresh_pipboy(state, game);
         println!("[Pip-Boy] 開きました (page={:?})", state.page);
     } else {
@@ -320,6 +321,70 @@ pub fn activate_selection(state: &mut PipBoyState, game: &mut GameState) {
             }
         }
         _ => {}
+    }
+}
+
+/// 選択中アイテムを修理する (PC `R` キー: `menus/main/inventory_menu.xml:30`)。
+pub fn repair_selection(state: &mut PipBoyState, game: &mut GameState) {
+    if state.page != PipPage::Items {
+        return;
+    }
+    let Some(form_id) = equip::selected_item_form_id(state) else {
+        return;
+    };
+    let name = equip::item_display_name(game, form_id);
+    match game.repair_inventory_item(form_id) {
+        fo3_engine::item_ops::ItemRepairOutcome::Repaired {
+            old_condition,
+            new_condition,
+            ..
+        } => {
+            println!(
+                "[Pip-Boy] 修理完了: {} ({:.0}% -> {:.0}%)",
+                name,
+                old_condition * 100.0,
+                new_condition * 100.0
+            );
+            refresh_pipboy(state, game);
+        }
+        fo3_engine::item_ops::ItemRepairOutcome::NoDonor => {
+            println!("[Pip-Boy] 修理用の同種素材がありません: {}", name);
+        }
+        fo3_engine::item_ops::ItemRepairOutcome::SkillCapOrFull => {
+            println!("[Pip-Boy] Repair スキル上限または最大耐久度です: {}", name);
+        }
+        _ => {
+            println!("[Pip-Boy] 修理できないアイテムです: {}", name);
+        }
+    }
+}
+
+/// 選択中アイテムを足元前方へドロップする (`X` キー: `IM_DropButton` id 7)。
+pub fn drop_selection(state: &mut PipBoyState, game: &mut GameState) {
+    if state.page != PipPage::Items {
+        return;
+    }
+    let Some(form_id) = equip::selected_item_form_id(state) else {
+        return;
+    };
+    let name = equip::item_display_name(game, form_id);
+    match game.drop_inventory_item(form_id, 1) {
+        fo3_engine::item_ops::ItemDropOutcome::Dropped {
+            dropped_count,
+            spawned_ref_id,
+        } => {
+            println!(
+                "[Pip-Boy] ドロップ: {} x{} (ref 0x{:08X})",
+                name, dropped_count, spawned_ref_id
+            );
+            refresh_pipboy(state, game);
+        }
+        fo3_engine::item_ops::ItemDropOutcome::QuestItemBlocked => {
+            println!("[Pip-Boy] クエストアイテムはドロップできません: {}", name);
+        }
+        fo3_engine::item_ops::ItemDropOutcome::NotOwned => {
+            println!("[Pip-Boy] 所持していないアイテムです: {}", name);
+        }
     }
 }
 
@@ -371,13 +436,56 @@ fn cycle_tab(state: &mut PipBoyState, forward: bool) {
 }
 
 /// メインページを 1 つ進める/戻す (Stats → Items → Data の循環)。
-fn cycle_page(state: &mut PipBoyState, forward: bool) {
+pub fn cycle_page(state: &mut PipBoyState, forward: bool) {
     state.page = match (state.page, forward) {
         (PipPage::Stats, true) | (PipPage::Data, false) => PipPage::Items,
         (PipPage::Items, true) | (PipPage::Stats, false) => PipPage::Data,
         (PipPage::Data, true) | (PipPage::Items, false) => PipPage::Stats,
         (page, _) => page,
     };
+    state.selection = 0;
+}
+
+/// 現在ページのサブタブをインデックス指定 (0..5) で直接切り替える (マウスクリック用)。
+pub fn select_tab(state: &mut PipBoyState, idx: usize) {
+    match state.page {
+        PipPage::Stats => {
+            const TABS: [StatsTab; 5] = [
+                StatsTab::Status,
+                StatsTab::Special,
+                StatsTab::Skills,
+                StatsTab::Perks,
+                StatsTab::General,
+            ];
+            if let Some(&t) = TABS.get(idx) {
+                state.stats_tab = t;
+            }
+        }
+        PipPage::Items => {
+            const TABS: [ItemCategory; 5] = [
+                ItemCategory::Weapons,
+                ItemCategory::Apparel,
+                ItemCategory::Aid,
+                ItemCategory::Misc,
+                ItemCategory::Ammo,
+            ];
+            if let Some(&t) = TABS.get(idx) {
+                state.items_tab = t;
+            }
+        }
+        PipPage::Data => {
+            const TABS: [DataTab; 5] = [
+                DataTab::LocalMap,
+                DataTab::WorldMap,
+                DataTab::Quests,
+                DataTab::Notes,
+                DataTab::Radio,
+            ];
+            if let Some(&t) = TABS.get(idx) {
+                state.data_tab = t;
+            }
+        }
+    }
     state.selection = 0;
 }
 
@@ -706,8 +814,20 @@ pub fn handle_pipboy_key(state: &mut PipBoyState, game: &mut GameState, key: Key
         return;
     }
     match key {
-        KeyCode::Tab => {
+        KeyCode::Tab | KeyCode::Escape => {
             toggle_pipboy(state, game);
+        }
+        KeyCode::F1 => {
+            state.page = PipPage::Stats;
+            state.selection = 0;
+        }
+        KeyCode::F2 => {
+            state.page = PipPage::Items;
+            state.selection = 0;
+        }
+        KeyCode::F3 => {
+            state.page = PipPage::Data;
+            state.selection = 0;
         }
         KeyCode::KeyW | KeyCode::ArrowUp => state.select_prev(),
         KeyCode::KeyS | KeyCode::ArrowDown => state.select_next(),
@@ -715,7 +835,11 @@ pub fn handle_pipboy_key(state: &mut PipBoyState, game: &mut GameState, key: Key
         KeyCode::KeyD | KeyCode::ArrowRight => cycle_tab(state, true),
         KeyCode::KeyQ => cycle_page(state, false),
         KeyCode::KeyE => cycle_page(state, true),
-        KeyCode::Enter | KeyCode::NumpadEnter => activate_selection(state, game),
+        KeyCode::KeyR => repair_selection(state, game),
+        KeyCode::KeyX => drop_selection(state, game),
+        KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => {
+            activate_selection(state, game);
+        }
         _ => {}
     }
 }

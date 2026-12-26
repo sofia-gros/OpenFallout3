@@ -307,7 +307,11 @@ pub fn build_player_actor_with_form_parts(
             {
                 let mut kept = Vec::with_capacity(first_person_mesh_indices.len());
                 for mi in first_person_mesh_indices {
-                    if scene.meshes()[mi].name.starts_with("UpperBody") {
+                    if scene.meshes()[mi]
+                        .name
+                        .to_ascii_lowercase()
+                        .contains("upperbody")
+                    {
                         scene.meshes_mut()[mi].is_visible = false;
                     } else {
                         kept.push(mi);

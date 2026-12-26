@@ -72,6 +72,21 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                 state.window.request_redraw();
                 return;
             }
+            // Pip-Boy 表示中はホイールでリスト選択を上下する。
+            if state.pipboy.open {
+                if zoom_amount > 0.0 {
+                    state.pipboy.select_prev();
+                } else if zoom_amount < 0.0 {
+                    state.pipboy.select_next();
+                }
+                state.window.request_redraw();
+                return;
+            }
+            // コンテナメニュー表示中はホイールでリスト選択／個数を上下する。
+            if crate::container_input::handle_container_wheel(state, zoom_amount) {
+                state.window.request_redraw();
+                return;
+            }
             if state.camera_mode == CameraMode::Standard {
                 if state.game.vm.player_controls.pov {
                     state.game.player.player_camera.zoom(zoom_amount);
@@ -92,6 +107,13 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
             if let PhysicalKey::Code(key) = event.physical_key {
                 if pressed {
                     println!("[INPUT:KEY] {:?}", key);
+                    // 診断ダンプはモーダル UI (会話・メッセージ・Pip-Boy・ポーズ等) の
+                    // 早期 return より前で捕捉し、どの状態でも必ずログ出力する。
+                    if key == KeyCode::Insert {
+                        dump_actor_diag(state);
+                        state.window.request_redraw();
+                        return;
+                    }
                 }
                 // キャラクター作成メニュー (RaceSexMenu / NameMenu) のキー・テキスト入力
                 // 表示中は全ての押下キーをメニュー側で消費する (原典の
@@ -416,6 +438,12 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                 if state.mode.is_ui_active() {
                                     state.set_play_mode(PlayMode::Exploring, None);
                                 } else {
+                                    // Pip-Boy を開いた時点で、ボタン無しの Pip-Boy チュートリアルメッセージ
+                                    // (CGTutorialPipboy = 0x0009871A 等) を即時消去する。
+                                    state.game.vm.show_messages.retain(|id| {
+                                        !id.eq_ignore_ascii_case("CGTutorialPipboy")
+                                            && !id.eq_ignore_ascii_case("0009871A")
+                                    });
                                     crate::pipboy_wiring::toggle_pipboy(
                                         &mut state.pipboy,
                                         &mut state.game,
@@ -484,6 +512,11 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
                                     }
                                 };
                             }
+                            crate::input::InputCommand::Debug(
+                                crate::input::DebugAction::DumpActorDiag,
+                            ) => {
+                                dump_actor_diag(state);
+                            }
                             _ => {}
                         }
                     } else if key == KeyCode::Escape {
@@ -503,6 +536,97 @@ pub fn handle_input_event(state: &mut GameSession, event: WindowEvent, platform:
         }
         _ => {}
     }
+}
+
+/// Insert キーで実行中シーンのアクター・監督官メッシュ・トリガー距離をダンプする。
+fn dump_actor_diag(state: &mut GameSession) {
+    let cc = &state.game.player.character_controller;
+    let feet = cc.feet_position();
+    let height = 2.0 * cc.feet_offset();
+    let radius = cc.radius;
+    let yaw = state.game.player.player_camera.yaw;
+    let cg02 = state.game.vm.quest_manager.get_stage(fo3_esm::FormId(0x00014E84));
+    let mode_name = match &state.mode {
+        PlayMode::Exploring => "Exploring",
+        PlayMode::Dialog(_) => "Dialog",
+        PlayMode::Terminal(_) => "Terminal",
+        PlayMode::Lockpick(_) => "Lockpick",
+        PlayMode::Hacking(_) => "Hacking",
+        PlayMode::Container(_) => "Container",
+    };
+    let can_move = state.game.vm.player_controls.movement;
+    let cell = state
+        .game
+        .current_cell
+        .as_ref()
+        .map(|c| format!("{} (0x{:08X})", c.edid, c.form_id.0))
+        .unwrap_or_else(|| "None".to_string());
+    println!(
+        "\n[DiagDump] cell={cell} mode={mode_name} move={can_move} player_feet=({:.1}, {:.1}, {:.1}) h={height:.1} r={radius:.1} yaw={yaw:.3} ({:.1} deg) CG02={cg02}",
+        feet.x, feet.y, feet.z, yaw.to_degrees()
+    );
+    for tv in &state.game.ai.trigger_volumes {
+        let d = tv.center.distance(feet);
+        if d <= 400.0 {
+            let inside = tv.intersects(feet, height, radius);
+            println!(
+                "  [TV] 0x{:08X} center=({:.1},{:.1},{:.1}) dist={d:.1} inside={inside} shape={:?} stay={} enter={} leave={}",
+                tv.refr.0, tv.center.x, tv.center.y, tv.center.z, tv.shape, tv.has_stay, tv.has_enter, tv.has_leave
+            );
+        }
+    }
+    for a in &state.scene.actors {
+        let lower = a.name.to_ascii_lowercase();
+        let d = a.world_transform.translation.distance(feet);
+        let interesting = d <= 600.0
+            || lower.contains("overseer")
+            || lower.contains("dad")
+            || lower.contains("butch")
+            || lower.contains("jonas")
+            || lower.contains("andy");
+        if !interesting {
+            continue;
+        }
+        let ai_st = state.game.ai.actors.get(&fo3_esm::FormId(a.form_id));
+        let pack = ai_st.and_then(|s| s.current_package).map(|f| format!("0x{:08X}", f.0));
+        let furn = ai_st.and_then(|s| s.furniture.as_ref()).map(|f| {
+            format!("{:?}@0x{:08X}:m{}", f.phase, f.chair.0, f.marker_index)
+        });
+        let clip = a
+            .anim_player
+            .as_ref()
+            .map(|p| format!("{} ({:.2}/{:.2}s cyc={})", p.clip.name, p.current_time, p.clip.duration, p.clip.cycle_type))
+            .unwrap_or_else(|| "None".to_string());
+        let p = a.world_transform.translation;
+        println!(
+            "  [ACT] 0x{:08X} {:?} pos=({:.1},{:.1},{:.1}) d={d:.1} s={:.2} pack={pack:?} furn={furn:?} clip={clip}",
+            a.form_id, a.name, p.x, p.y, p.z, a.world_transform.scale
+        );
+        if lower.contains("overseer") {
+            for sm in &a.anim_skin_meshes {
+                let m = &state.scene.meshes[sm.mesh_index];
+                println!(
+                    "    [SKIN] [{}] {:?} vis={} trans={} ds={} blend={:?} c=({:.1},{:.1},{:.1})",
+                    sm.mesh_index, m.name, m.is_visible, m.is_transparent, m.double_sided, m.blend_funcs,
+                    m.world_center.x, m.world_center.y, m.world_center.z
+                );
+            }
+            for rm in &a.anim_rigid_meshes {
+                let m = &state.scene.meshes[rm.mesh_index];
+                println!(
+                    "    [RIGID] [{}] {:?} bone={:?} vis={} trans={} ds={} blend={:?} c=({:.1},{:.1},{:.1})",
+                    rm.mesh_index, m.name, rm.bone_name, m.is_visible, m.is_transparent, m.double_sided, m.blend_funcs,
+                    m.world_center.x, m.world_center.y, m.world_center.z
+                );
+            }
+        }
+    }
+    let _ = std::io::Write::flush(&mut std::io::stdout());
+    state.hud_notifications.enqueue(
+        "[DiagDump] 診断ログを出力しました".to_string(),
+        None,
+        state.game.frame_count,
+    );
 }
 
 /// ポーズ項目の実行結果をセッション操作へ結ぶ (キー経路と
@@ -559,6 +683,23 @@ fn chargen_pointer_pos(state: &GameSession, x: f32, y: f32) -> (f32, f32) {
 }
 
 pub fn handle_menu_mouse_move(state: &mut GameSession, x: f32, y: f32) {
+    // Pip-Boy: ホバーしたリスト行へ選択を合わせる。
+    if state.pipboy.open {
+        let size = state.window.inner_size();
+        if let Some(presenter) = state.pipboy_presenter.as_mut() {
+            if let Some(crate::pipboy_presenter::PipBoyHit::Row(idx)) =
+                presenter.hit_test(&state.pipboy, x, y, size.width as f32, size.height as f32)
+            {
+                state.pipboy.selection = idx;
+            }
+        }
+        return;
+    }
+    // コンテナ: ホバーしたペイン・行へ選択を合わせる。
+    if matches!(state.mode, PlayMode::Container(_)) {
+        crate::container_input::handle_container_mouse_move(state, x, y);
+        return;
+    }
     // 会話: トピックのホバーで選択を移す (提示器の
     // ハイライトは選択行に追随する)。
     if matches!(state.mode, PlayMode::Dialog(_)) {
@@ -648,6 +789,39 @@ pub fn handle_menu_mouse_click(
                 .chargen_menu
                 .apply_click(zone, &mut state.game.vm);
         }
+        return true;
+    }
+
+    // Pip-Boy: 行クリックで選択＋装備/使用/選局、タブクリックでタブ切替、
+    // 見出しクリックでページ循環。Pip-Boy 表示中はワールドへクリックを漏らさない。
+    if state.pipboy.open {
+        let size = state.window.inner_size();
+        let hit = state
+            .pipboy_presenter
+            .as_mut()
+            .and_then(|p| p.hit_test(&state.pipboy, x, y, size.width as f32, size.height as f32));
+        if let Some(hit) = hit {
+            use crate::pipboy_presenter::PipBoyHit;
+            match hit {
+                PipBoyHit::Row(idx) => {
+                    state.pipboy.selection = idx;
+                    crate::pipboy_wiring::activate_selection(&mut state.pipboy, &mut state.game);
+                }
+                PipBoyHit::Tab(tab_idx) => {
+                    crate::pipboy_wiring::select_tab(&mut state.pipboy, tab_idx);
+                }
+                PipBoyHit::PageCycle => {
+                    crate::pipboy_wiring::cycle_page(&mut state.pipboy, true);
+                }
+            }
+        }
+        return true;
+    }
+
+    // コンテナ: 行クリックで受け渡し、全取り/終了/個数指定ボタンをクリック実行。
+    if matches!(state.mode, PlayMode::Container(_)) {
+        crate::container_input::handle_container_mouse_click(state, x, y);
+        crate::container_input::settle_container_close(state);
         return true;
     }
 

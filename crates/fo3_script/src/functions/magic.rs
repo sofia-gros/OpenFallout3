@@ -37,62 +37,64 @@ pub fn execute(
         "hasperk" => {
             if !args.is_empty() {
                 let perk_id = get_form_id(&args[0])?;
-                let key = format!("{:08X}.perk.{:08X}", target.0, perk_id.0);
-                let has = vm.locals.get(&key).copied().unwrap_or(0.0) != 0.0;
-                return Ok(Some(if has { 1.0 } else { 0.0 }));
+                let rank = vm
+                    .world_state
+                    .actor_perks
+                    .get(&target)
+                    .and_then(|m| m.get(&perk_id))
+                    .copied()
+                    .unwrap_or(0);
+                return Ok(Some(rank as f32));
             }
             Ok(Some(0.0))
         }
-        // AddPerk [PerkFormID]
-        // 範囲外・要別レーン: 正典はアクターへ実 Perk を追加する。現在は vm.locals への仮保存のみ (vm.rs に Perk リスト無し)。
         "addperk" => {
             if !args.is_empty() {
                 let perk_id = get_form_id(&args[0])?;
-                let key = format!("{:08X}.perk.{:08X}", target.0, perk_id.0);
-                vm.locals.insert(key, 1.0);
-                println!("[Script] AddPerk: Target {:?}, Perk {:?}", target, perk_id);
+                let entry = vm
+                    .world_state
+                    .actor_perks
+                    .entry(target)
+                    .or_default()
+                    .entry(perk_id)
+                    .or_insert(0);
+                *entry = entry.saturating_add(1);
             }
             Ok(Some(0.0))
         }
-        // RemovePerk [PerkFormID]
-        // 範囲外・要別レーン: 同上 (実 Perk 除去はアクター状態が必要)。
         "removeperk" => {
             if !args.is_empty() {
                 let perk_id = get_form_id(&args[0])?;
-                let key = format!("{:08X}.perk.{:08X}", target.0, perk_id.0);
-                vm.locals.remove(&key);
-                println!(
-                    "[Script] RemovePerk: Target {:?}, Perk {:?}",
-                    target, perk_id
-                );
+                if let Some(m) = vm.world_state.actor_perks.get_mut(&target) {
+                    m.remove(&perk_id);
+                }
             }
             Ok(Some(0.0))
         }
-        // AddSpell [SpellFormID]
-        // 相違・範囲外: 正典 FUN_0053bcb0 はアクターへの実追加で成功時 result=1.0 とプレイヤー通知を行う。現在は vm.locals 仮保存で戻り値も常に 0.0。実スペルリストは vm.rs/エンジン側。
+        // AddSpell (原典 FUN_0053bcb0): 新規追加成功時に 1.0 を返す。
         "addspell" => {
             if !args.is_empty() {
                 let spell_id = get_form_id(&args[0])?;
-                let key = format!("{:08X}.spell.{:08X}", target.0, spell_id.0);
-                vm.locals.insert(key, 1.0);
-                println!(
-                    "[Script] AddSpell: Target {:?}, Spell {:?}",
-                    target, spell_id
-                );
+                let added = vm
+                    .world_state
+                    .actor_spells
+                    .entry(target)
+                    .or_default()
+                    .insert(spell_id);
+                return Ok(Some(if added { 1.0 } else { 0.0 }));
             }
             Ok(Some(0.0))
         }
-        // RemoveSpell [SpellFormID]
-        // 範囲外・要別レーン: 実スペルリスト (VM に無い) からの除去が必要。現在は仮保存キーの削除のみ。
         "removespell" => {
             if !args.is_empty() {
                 let spell_id = get_form_id(&args[0])?;
-                let key = format!("{:08X}.spell.{:08X}", target.0, spell_id.0);
-                vm.locals.remove(&key);
-                println!(
-                    "[Script] RemoveSpell: Target {:?}, Spell {:?}",
-                    target, spell_id
-                );
+                let removed = vm
+                    .world_state
+                    .actor_spells
+                    .get_mut(&target)
+                    .map(|s| s.remove(&spell_id))
+                    .unwrap_or(false);
+                return Ok(Some(if removed { 1.0 } else { 0.0 }));
             }
             Ok(Some(0.0))
         }

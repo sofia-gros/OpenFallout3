@@ -16,11 +16,13 @@ pub mod conditions;
 pub mod coverage_state;
 pub mod event;
 pub mod scda;
+pub mod scda_extended;
 pub mod scda_table;
 pub mod opcodes;
 pub mod parser;
 pub mod quest;
 pub mod vm;
+pub mod world_state;
 
 pub use conditions::{
     condition_error_count, condition_function_value, evaluate_conditions,
@@ -32,6 +34,7 @@ pub use event::{EventDispatcher, GameEvent, ScriptInstanceContext};
 pub use opcodes::opcodes as opcode_constants;
 pub use quest::QuestManager;
 pub use vm::{PlayerAgeRequest, PlayerFaceData, ScriptError, ScriptVm, VmMapMarker, VmMapMarkerRow};
+pub use world_state::{PlayerEquipOp, PlayerInventoryOp};
 
 pub mod ast_vm;
 pub mod functions;

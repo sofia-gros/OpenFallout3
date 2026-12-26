@@ -41,6 +41,8 @@ pub enum InteractableKind {
         form_id: u32,
         lock: Option<LockData>,
     },
+    /// 家具（`FURN`）。椅子・机・ベッド等。
+    Furniture { form_id: u32 },
 }
 
 /// インタラクト可能な 3D 配置オブジェクト。
@@ -132,6 +134,7 @@ impl InteractableObject {
             InteractableKind::Item { .. } => format!("[E] 取る - {}", label),
             InteractableKind::Activator { .. } => format!("[E] 作動 - {}", label),
             InteractableKind::Terminal { .. } => format!("[E] アクセス - {}", label),
+            InteractableKind::Furniture { .. } => format!("[E] 座る - {}", label),
         }
     }
 }
@@ -159,6 +162,61 @@ pub fn find_focused_by_raycast<'a>(
     interactables
         .iter()
         .find(|obj| obj.form_id == target_form_id)
+}
+
+/// 視線レイとアクター (NPC) の垂直シリンダー交差判定のみを行い、
+/// 指定距離 `max_distance` 以内で最前面にいるアクターを返す。
+///
+/// 家具 (FURN) は物理コライダーを持つ一方 NPC は持たないため、
+/// 椅子に座っている・椅子の前に立っている NPC へ話しかける際に
+/// 椅子の物理ヒットに会話判定が吸われる現象を防ぐ。
+pub fn find_focused_actor_within<'a>(
+    camera_pos: Vec3,
+    camera_dir: Vec3,
+    interactables: &'a [InteractableObject],
+    max_distance: f32,
+) -> Option<&'a InteractableObject> {
+    let mut best_candidate: Option<(&'a InteractableObject, f32)> = None;
+    let dir = camera_dir.normalize_or_zero();
+    if dir == Vec3::ZERO {
+        return None;
+    }
+
+    for obj in interactables {
+        if !matches!(obj.kind, InteractableKind::Actor { .. }) {
+            continue;
+        }
+        let height = obj.height.max(60.0);
+        let effective_radius = obj.radius.max(28.0);
+        let w0 = camera_pos - obj.position;
+        let d_z = dir.z;
+        let det = dir.x * dir.x + dir.y * dir.y;
+        let u_clamped = if det < 1e-6 {
+            (camera_pos.z - obj.position.z).clamp(0.0, height)
+        } else {
+            let w0_dot_dir = w0.dot(dir);
+            ((w0.z - d_z * w0_dot_dir) / det).clamp(0.0, height)
+        };
+        let s_clamped = obj.position + Vec3::new(0.0, 0.0, u_clamped);
+        let v = s_clamped - camera_pos;
+        let t_proj = v.dot(dir);
+        if t_proj <= 0.0 || t_proj > max_distance {
+            continue;
+        }
+        let closest_on_ray = camera_pos + dir * t_proj;
+        let dist_sq = (closest_on_ray - s_clamped).length_squared();
+        if dist_sq <= effective_radius * effective_radius {
+            if let Some((_, best_t)) = best_candidate {
+                if t_proj < best_t {
+                    best_candidate = Some((obj, t_proj));
+                }
+            } else {
+                best_candidate = Some((obj, t_proj));
+            }
+        }
+    }
+
+    best_candidate.map(|(obj, _)| obj)
 }
 
 /// プレイヤーの視線レイとオブジェクト群のバウンディング球との交差判定を行い、

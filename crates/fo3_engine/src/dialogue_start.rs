@@ -40,10 +40,52 @@ impl GameState {
         let player_pos = self.player.character_controller.feet_position();
         for (actor, partner) in events {
             if partner != PLAYER {
-                println!(
-                    "[Dialogue] NPC 0x{:08X} が 0x{:08X} へ会話を開始 (NPC 間会話)",
-                    actor.0, partner.0
-                );
+                // 相手が登録アクターでない場合 (TACT 通話装置等) は
+                // TalkingActivatorActor を直接優先解決する。
+                let is_actor = self.ai.actors.contains_key(&partner);
+                let resolved_partner = if !is_actor {
+                    self.vm.talking_activator_actor.unwrap_or(partner)
+                } else {
+                    partner
+                };
+                if !is_actor && resolved_partner == partner {
+                    println!(
+                        "[Dialogue] NPC 0x{:08X} の対象 0x{:08X} は未バインド TACT のため待機",
+                        actor.0, partner.0
+                    );
+                    continue;
+                }
+                let active_pack = self
+                    .ai
+                    .actors
+                    .get(&actor)
+                    .and_then(|s| s.current_package)
+                    .and_then(|pid| self.master_context.pack_map.get(&pid));
+                let topic_fid = active_pack
+                    .and_then(|p| p.dialogue.as_ref())
+                    .map(|d| d.field_04)
+                    .filter(|&id| id != 0);
+                if let Some(tid) = topic_fid {
+                    let topic_fid = FormId(tid);
+                    let topic_key = self
+                        .master_context
+                        .topic_map
+                        .values()
+                        .find(|(d, _)| d.form_id == topic_fid)
+                        .map(|(d, _)| d.edid.clone())
+                        .unwrap_or_else(|| format!("0x{:08X}", topic_fid.0));
+                    println!(
+                        "[Dialogue] NPC 0x{:08X} が 0x{:08X} (元 0x{:08X}) へ PKDD 会話を開始 (Topic={} / 0x{:08X})",
+                        actor.0, resolved_partner.0, partner.0, topic_key, topic_fid.0
+                    );
+                    self.vm.say_queue.push((Some(actor), topic_key));
+                    self.vm.say_listeners.push(Some(resolved_partner));
+                } else {
+                    println!(
+                        "[Dialogue] NPC 0x{:08X} が 0x{:08X} へ会話を開始 (NPC 間会話)",
+                        actor.0, resolved_partner.0
+                    );
+                }
                 continue;
             }
             if self.ai.pending_dialog.is_some() {
@@ -56,6 +98,34 @@ impl GameState {
                 continue;
             };
             let base = state.base_form_id;
+            let active_pack = state
+                .current_package
+                .and_then(|pid| self.master_context.pack_map.get(&pid));
+            // 原典 PackType::Dialogue の PKDD (PackDialogueData):
+            //   field_04 = Topic FormID (例: CG02DadTowardsPlayerInDiner 0x309A5 -> 0x1F574 CG02DadSpeech)
+            //   field_20 = DialogueType (0 = Conversation/SayTo, 1 = SayTo, 2 = ForceGreet)
+            // ForceGreet (2) 以外かつ Topic 指定ありの Dialogue パッケージは DialogMenu を開かず
+            // SayTo で台詞＋結果スクリプト (例: INFO 0x1F9C2 -> setstage CG02 12 -> EnablePlayerControls)
+            // を直接実行する。
+            if let Some(pkdd) = active_pack.and_then(|p| p.dialogue.as_ref()) {
+                if pkdd.field_20 != 2 && pkdd.field_04 != 0 {
+                    let topic_fid = FormId(pkdd.field_04);
+                    let topic_key = self
+                        .master_context
+                        .topic_map
+                        .values()
+                        .find(|(d, _)| d.form_id == topic_fid)
+                        .map(|(d, _)| d.edid.clone())
+                        .unwrap_or_else(|| format!("0x{:08X}", topic_fid.0));
+                    println!(
+                        "[Dialogue] NPC 0x{:08X} が PKDD Conversation/SayTo (Topic={} / 0x{:08X}) を実行",
+                        actor.0, topic_key, topic_fid.0
+                    );
+                    self.vm.say_queue.push((Some(actor), topic_key));
+                    self.vm.say_listeners.push(Some(partner));
+                    continue;
+                }
+            }
             let name = self
                 .master_context
                 .npc_map

@@ -30,12 +30,11 @@
 
 use glam::Vec3;
 
-use crate::combat::gunshot::nearest_actor_hit;
 use crate::combat::{equipment, VmActorValues};
 use crate::interact::InteractableKind;
 use crate::physics_backend::PhysicsBackend;
 use crate::GameState;
-use fo3_combat::{ActorValues, AvSet, Posture, WeaponAttack};
+use fo3_combat::{ActorValues, Posture, WeaponAttack};
 use fo3_esm::records::ProjectileData;
 use fo3_esm::FormId;
 use fo3_physics::RapierPhysicsWorld;
@@ -51,7 +50,8 @@ fn equipped_gun_for(
     weapon_id: Option<FormId>,
 ) -> Option<(WeaponAttack, ProjectileData)> {
     let form_id = weapon_id?;
-    let weapon = equipment::weapon_attack_by_id(&game.master_context, form_id)?;
+    let cond = game.inventory.get_condition(form_id);
+    let weapon = equipment::weapon_attack_by_id_with_condition(&game.master_context, form_id, cond)?;
     if !(3..=9).contains(&weapon.weapon_type) {
         return None;
     }
@@ -69,7 +69,7 @@ fn equipped_gun_for(
 /// (`fo3_script::GameEvent::OnDeath` の定義側ドキュメント)。
 /// 本経路の殺害者は常にプレイヤー (本モジュールの攻撃はプレイヤー
 /// 起点のみ) のため killer は PlayerRef を渡す。
-fn reflect_death(game: &mut GameState, ref_id: u32) {
+pub(crate) fn reflect_death(game: &mut GameState, ref_id: u32) {
     if let Some(obj) = game
         .interactables
         .iter_mut()
@@ -85,148 +85,28 @@ fn reflect_death(game: &mut GameState, ref_id: u32) {
         }
     }
     game.ai.mark_dead(FormId(ref_id));
+    game.vm.world_state.dead_refs.insert(FormId(ref_id));
     game.dispatcher.push_event(fo3_script::GameEvent::OnDeath {
         actor: FormId(ref_id),
         killer: PLAYER_FORM_ID,
     });
 }
 
-/// 銃器の 1 射撃: 拡散ロール → レイキャスト → 命中解決。
-/// `eye` はカメラ視点位置、`aim` は照準方向、`crouched` はスニーク状態
-/// (いずれも呼び出し側のコントローラから供給される)。
+/// 銃器の 1 射撃 (`combat::projectiles::fire_gunshot_projectiles` へ委譲)。
 #[allow(clippy::too_many_arguments)]
 fn fire_gunshot(
     game: &mut GameState,
     physics: &dyn PhysicsBackend,
     eye: Vec3,
     aim: Vec3,
-    crouched: bool,
+    posture: &Posture,
+    weapon_id: Option<FormId>,
     weapon: &WeaponAttack,
     proj: &ProjectileData,
 ) {
-    // シーム: 姿勢はしゃがみのみ実状態から供給 (モジュール冒頭参照)。
-    let posture = Posture {
-        iron_sights: false,
-        crouched,
-        walking: false,
-        running: false,
-        drift: 0.0,
-    };
-    let empty = AvSet::new();
-    let spread = {
-        let vm = game
-            .vm
-            .actor_values_by_index
-            .get(&PLAYER_FORM_ID)
-            .map(VmActorValues);
-        let attacker: &dyn ActorValues = match &vm {
-            Some(v) => v,
-            None => &empty,
-        };
-        game.combat.spread_deg(weapon, attacker, &posture)
-    };
-    let dir = game.combat.roll_shot_direction(aim, spread);
-
-    // 遮蔽と物理コライダー命中 (フォーカス判定と同じ物理レイ)。
-    let wall = physics.cast_ray_interaction(eye, dir, proj.range);
-    let mut wall_distance: Option<f32> = None;
-    let mut direct_hit: Option<(u32, u32, f32, Vec3)> = None;
-    if let Some(hit) = &wall {
-        if hit.user_data != 0 {
-            if let Some(obj) = game
-                .interactables
-                .iter()
-                .find(|o| o.form_id as u128 == hit.user_data)
-            {
-                if let InteractableKind::Actor {
-                    form_id,
-                    base_form_id,
-                    is_dead: false,
-                } = &obj.kind
-                {
-                    direct_hit = Some((*form_id, *base_form_id, hit.distance, hit.point));
-                }
-            }
-        }
-        if direct_hit.is_none() {
-            wall_distance = Some(hit.distance);
-        }
-    }
-
-    let target = direct_hit.or_else(|| {
-        nearest_actor_hit(eye, dir, proj.range, wall_distance, &game.interactables).map(
-            |(obj, hit)| match &obj.kind {
-                InteractableKind::Actor {
-                    form_id,
-                    base_form_id,
-                    ..
-                } => (*form_id, *base_form_id, hit.distance, hit.point),
-                _ => unreachable!("nearest_actor_hit はアクターのみ返す"),
-            },
-        )
-    });
-
-    let (ref_id, base_id, distance, _point) = match target {
-        Some(t) => t,
-        None => {
-            println!(
-                "[Use] 発射: 命中なし (拡散 {:.2} 度{})",
-                spread,
-                if wall_distance.is_some() {
-                    "、遮蔽に命中"
-                } else {
-                    ""
-                }
-            );
-            return;
-        }
-    };
-
-    let mut subject = crate::actor_state::subject_for_base(&game.master_context, FormId(base_id));
-    subject.ref_id = Some(FormId(ref_id));
-    let resolution = {
-        let vm = game
-            .vm
-            .actor_values_by_index
-            .get(&PLAYER_FORM_ID)
-            .map(VmActorValues);
-        let attacker: &dyn ActorValues = match &vm {
-            Some(v) => v,
-            None => &empty,
-        };
-        game.combat.attack_actor(
-            ref_id,
-            Some(attacker),
-            Some(weapon),
-            &mut subject,
-            false,
-            // シーム S-gunhit-part: 部位は未供給。
-            None,
-        )
-    };
-    println!(
-        "[Use] 発射: {} に {:.1} ダメージ{} (距離 {:.0}、残り体力 {:.1})",
-        subject
-            .base_id
-            .map(|f| format!("0x{:08X}", f.0))
-            .unwrap_or_default(),
-        resolution.damage,
-        if resolution.critical {
-            " (クリティカル)"
-        } else {
-            ""
-        },
-        distance,
-        subject
-            .actor_values
-            .get(&fo3_combat::av::HEALTH)
-            .copied()
-            .unwrap_or(0.0),
+    crate::combat::projectiles::fire_gunshot_projectiles(
+        game, physics, eye, aim, posture, weapon_id, weapon, proj,
     );
-    if subject.is_dead {
-        println!("[Use] 対象は死亡した");
-        reflect_death(game, ref_id);
-    }
 }
 
 /// プレイヤー攻撃を、`GameState` 内の物理ワールドを使って実行する。
@@ -253,17 +133,27 @@ pub fn perform_player_attack_with_weapon(
     crouched: bool,
     weapon: Option<FormId>,
 ) {
+    let posture = Posture { crouched, ..Default::default() };
+    perform_player_attack_with_posture(game, eye, aim, posture, weapon);
+}
+
+/// プレイヤー攻撃を、使う武器と実姿勢 (`iron_sights` / 移動 / しゃがみ) を明示して実行する。
+pub fn perform_player_attack_with_posture(
+    game: &mut GameState,
+    eye: Vec3,
+    aim: Vec3,
+    posture: Posture,
+    weapon: Option<FormId>,
+) {
     let mut physics = std::mem::replace(
         &mut game.player.physics_world,
         RapierPhysicsWorld::new(),
     );
-    perform_attack_with_weapon(game, &physics, eye, aim, crouched, weapon);
+    perform_attack_with_weapon(game, &physics, eye, aim, &posture, weapon);
     std::mem::swap(&mut game.player.physics_world, &mut physics);
 }
 
 /// 攻撃を 1 回行い、結果を表示する。
-/// `physics` は遮蔽レイキャスト用、`eye` / `aim` はカメラの視点位置と
-/// 照準方向、`crouched` はスニーク状態 (いずれも呼び出し側から供給)。
 #[allow(clippy::too_many_arguments)]
 pub fn perform_attack(
     game: &mut GameState,
@@ -273,7 +163,8 @@ pub fn perform_attack(
     crouched: bool,
 ) {
     let weapon = game.combat.equipped_player_weapon();
-    perform_attack_with_weapon(game, physics, eye, aim, crouched, weapon);
+    let posture = Posture { crouched, ..Default::default() };
+    perform_attack_with_weapon(game, physics, eye, aim, &posture, weapon);
 }
 
 /// 武器を明示した攻撃解決本体 ([`perform_attack`] の実体)。
@@ -283,12 +174,12 @@ fn perform_attack_with_weapon(
     physics: &dyn PhysicsBackend,
     eye: Vec3,
     aim: Vec3,
-    crouched: bool,
+    posture: &Posture,
     weapon_id: Option<FormId>,
 ) {
     // 銃器はレイ判定経路を優先する (フォーカス不問)。
     if let Some((weapon, proj)) = equipped_gun_for(game, weapon_id) {
-        fire_gunshot(game, physics, eye, aim, crouched, &weapon, &proj);
+        fire_gunshot(game, physics, eye, aim, posture, weapon_id, &weapon, &proj);
         return;
     }
 
@@ -299,7 +190,14 @@ fn perform_attack_with_weapon(
                 base_form_id,
                 is_dead: false,
             } => (*form_id, *base_form_id),
-            _ => return,
+            _ => {
+                game.dispatcher.push_event(fo3_script::GameEvent::OnHit {
+                    target: FormId(obj.form_id),
+                    attacker: PLAYER_FORM_ID,
+                    weapon: weapon_id,
+                });
+                return;
+            }
         },
         None => return,
     };
@@ -308,11 +206,16 @@ fn perform_attack_with_weapon(
     // 装備武器の解決入力 (明示武器から構築。None・喪失時は素手)。
     let weapon = weapon_id.and_then(|id| {
         if game.inventory.has_item(id) {
-            equipment::weapon_attack_by_id(&game.master_context, id)
+            equipment::weapon_attack_by_id_with_condition(
+                &game.master_context,
+                id,
+                game.inventory.get_condition(id),
+            )
         } else {
             None
         }
     });
+    let used_weapon = weapon.is_some();
     let resolution = {
         let attacker = game
             .vm
@@ -342,6 +245,14 @@ fn perform_attack_with_weapon(
             .copied()
             .unwrap_or(0.0),
     );
+    if used_weapon {
+        game.degrade_equipped_weapon(false);
+    }
+    game.dispatcher.push_event(fo3_script::GameEvent::OnHit {
+        target: FormId(ref_id),
+        attacker: PLAYER_FORM_ID,
+        weapon: weapon_id,
+    });
     if subject.is_dead {
         println!("[Use] 対象は死亡した");
         reflect_death(game, ref_id);

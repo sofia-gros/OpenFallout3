@@ -43,7 +43,8 @@ use fo3_render::{NifCache, RenderActorInstance, RenderContext, RenderMesh};
 
 use crate::interact::{InteractableKind, InteractableObject};
 use crate::loader::{
-    build_scene_actors, register_marker, try_resolve_actor, DisabledRefrBuild,
+    build_scene_actors, register_marker, try_resolve_actor, try_resolve_creature,
+    DisabledRefrBuild,
 };
 use crate::renderer_backend::RendererBackend;
 use crate::GameState;
@@ -271,53 +272,239 @@ impl GameState {
             ),
         };
         let world_transform = NiTransform::from_euler_xyz(pos, rot, refr.scale);
-        let Some(spawn) =
+        if let Some(spawn) =
             try_resolve_actor(refr, &self.master_context, world_transform, build.cell_id)
-        else {
-            return;
-        };
-        if !refr.edid.is_empty() {
-            register_marker(
-                &mut self.markers,
-                &mut self.markers_by_cell,
-                build.cell_id,
-                refr.form_id.0,
-                &refr.edid,
-                pos,
-                rot,
-            );
-        }
-        if !self.interactables.iter().any(|o| o.form_id == spawn.form_id) {
-            self.interactables.push(InteractableObject {
-                cell_id: Some(build.cell_id),
-                form_id: spawn.form_id,
-                base_id: spawn.base_form_id,
-                edid: refr.edid.clone(),
-                name: spawn.name.clone(),
-                position: spawn.transform.translation,
-                height: 125.0,
-                radius: 45.0,
-                kind: InteractableKind::Actor {
+        {
+            if !refr.edid.is_empty() {
+                register_marker(
+                    &mut self.markers,
+                    &mut self.markers_by_cell,
+                    build.cell_id,
+                    refr.form_id.0,
+                    &refr.edid,
+                    pos,
+                    rot,
+                );
+            }
+            if !self.interactables.iter().any(|o| o.form_id == spawn.form_id) {
+                self.interactables.push(InteractableObject {
+                    cell_id: Some(build.cell_id),
                     form_id: spawn.form_id,
-                    base_form_id: spawn.base_form_id,
-                    is_dead: false,
-                },
-            });
+                    base_id: spawn.base_form_id,
+                    edid: refr.edid.clone(),
+                    name: spawn.name.clone(),
+                    position: spawn.transform.translation,
+                    height: 125.0,
+                    radius: 45.0,
+                    kind: InteractableKind::Actor {
+                        form_id: spawn.form_id,
+                        base_form_id: spawn.base_form_id,
+                        is_dead: false,
+                    },
+                });
+            }
+            build_scene_actors(
+                device,
+                queue,
+                context,
+                scene,
+                std::slice::from_ref(&spawn),
+                &mut self.vfs,
+                &self.master_context,
+                nif_cache,
+            );
+            self.ai.register_actor(
+                FormId(spawn.form_id),
+                FormId(spawn.base_form_id),
+                &self.master_context,
+            );
+            // 実行時実体化 NPC のベース参照とベーススクリプトを VM / ディスパッチャへ確実に登録する。
+            let refr_id = FormId(spawn.form_id);
+            let base_id = FormId(spawn.base_form_id);
+            self.vm.refr_base_map.insert(refr_id, base_id);
+            if !self.vm.attached_scripts.contains_key(&refr_id) {
+                if let Some(script_id) = self
+                    .master_context
+                    .npc_map
+                    .get(&base_id)
+                    .and_then(|n| n.script)
+                {
+                    self.dispatcher.attach_script(refr_id, script_id);
+                    self.vm.attached_scripts.insert(refr_id, script_id);
+                }
+            }
+            return;
         }
-        build_scene_actors(
-            device,
-            queue,
-            context,
-            scene,
-            std::slice::from_ref(&spawn),
-            &mut self.vfs,
-            &self.master_context,
-            nif_cache,
-        );
-        self.ai.register_actor(
-            FormId(spawn.form_id),
-            FormId(spawn.base_form_id),
-            &self.master_context,
-        );
+
+        // クリーチャー (ACRE / CREA) の実行時実体化 (例: CG02RadroachREF.enable)。
+        // 原典では CREA.MODL がスケルトン、CREA.NIFZ (extra_models) が同ディレクトリの
+        // スキンメッシュ群を指す (例: Creatures\Radroach\skeleton.nif + Roach.NIF)。
+        if refr.record_type == fo3_esm::types::FourCC(*b"ACRE")
+            || self.master_context.creature_map.contains_key(&refr.base_object)
+        {
+            let Some(creature) =
+                try_resolve_creature(refr, &self.master_context, world_transform)
+            else {
+                return;
+            };
+            if !refr.edid.is_empty() {
+                register_marker(
+                    &mut self.markers,
+                    &mut self.markers_by_cell,
+                    build.cell_id,
+                    refr.form_id.0,
+                    &refr.edid,
+                    pos,
+                    rot,
+                );
+            }
+            // OBND から高さ・半径を導出 (ラッドローチ等の小型クリーチャーで V.A.T.S. 照準点が浮かないようにする)
+            let (height, radius) = self
+                .master_context
+                .creature_map
+                .get(&FormId(creature.base_form_id))
+                .map(|c| {
+                    let h = ((c.bounds.max[2] - c.bounds.min[2]) as f32).clamp(18.0, 140.0);
+                    let rx = (c.bounds.max[0] - c.bounds.min[0]).abs() as f32 * 0.5;
+                    let ry = (c.bounds.max[1] - c.bounds.min[1]).abs() as f32 * 0.5;
+                    let r = rx.max(ry).clamp(20.0, 60.0);
+                    (h, r)
+                })
+                .unwrap_or((40.0, 35.0));
+
+            if !self.interactables.iter().any(|o| o.form_id == creature.form_id) {
+                self.interactables.push(InteractableObject {
+                    cell_id: Some(build.cell_id),
+                    form_id: creature.form_id,
+                    base_id: creature.base_form_id,
+                    edid: refr.edid.clone(),
+                    name: creature.name.clone(),
+                    position: creature.transform.translation,
+                    height,
+                    radius,
+                    kind: InteractableKind::Actor {
+                        form_id: creature.form_id,
+                        base_form_id: creature.base_form_id,
+                        is_dead: false,
+                    },
+                });
+            }
+
+            if let Some(ref model_rel) = creature.model_path {
+                let norm_skel = model_rel.replace('/', "\\");
+                let skel_path = if norm_skel.to_ascii_lowercase().starts_with("meshes\\") {
+                    norm_skel
+                } else {
+                    format!("meshes\\{}", norm_skel)
+                };
+                if let Ok(skel_nif) = nif_cache.get_or_load(&skel_path, &mut self.vfs) {
+                    let base_dir = skel_path
+                        .rsplit_once('\\')
+                        .map(|(d, _)| d)
+                        .unwrap_or("meshes");
+                    // CREA.NIFZ (extra_models) をテンプレートチェーン含めて収集
+                    let mut extra_models: Vec<String> = Vec::new();
+                    let mut cur_id = Some(FormId(creature.base_form_id));
+                    for _ in 0..8 {
+                        let Some(cid) = cur_id else { break };
+                        let Some(crea) = self.master_context.creature_map.get(&cid) else {
+                            break;
+                        };
+                        if !crea.extra_models.is_empty() {
+                            extra_models = crea.extra_models.clone();
+                            break;
+                        }
+                        cur_id = crea.template;
+                    }
+                    let mut parts = Vec::new();
+                    for em in &extra_models {
+                        let em_norm = em.replace('/', "\\");
+                        let p = if em_norm.contains('\\') {
+                            if em_norm.to_ascii_lowercase().starts_with("meshes\\") {
+                                em_norm
+                            } else {
+                                format!("meshes\\{}", em_norm)
+                            }
+                        } else {
+                            format!("{}\\{}", base_dir, em_norm)
+                        };
+                        if let Ok(pnif) = nif_cache.get_or_load(&p, &mut self.vfs) {
+                            parts.push(pnif);
+                        }
+                    }
+                    if parts.is_empty() {
+                        parts.push(skel_nif.clone());
+                    }
+                    // 同ディレクトリの mtidle.kf があれば初期待機アニメーションとして適用
+                    let idle_kf_path = format!("{}\\mtidle.kf", base_dir);
+                    let (kf_nif, anim_clip) = match self.vfs.read(&idle_kf_path) {
+                        Ok(bytes) => {
+                            let mut cur = std::io::Cursor::new(bytes);
+                            match fo3_nif::NifFile::read(&mut cur) {
+                                Ok(kf) => {
+                                    let clip =
+                                        fo3_render::AnimationClip::from_kf(&kf).map(std::sync::Arc::new);
+                                    (Some(std::sync::Arc::new(kf)), clip)
+                                }
+                                Err(_) => (None, None),
+                            }
+                        }
+                        Err(_) => (None, None),
+                    };
+                    let mut tex_cache = HashMap::new();
+                    let part_tris = vec![None; parts.len()];
+                    let part_count = parts.len();
+                    scene.add_actor(
+                        device,
+                        queue,
+                        context,
+                        &mut self.vfs,
+                        creature.form_id,
+                        creature.base_form_id,
+                        &creature.name,
+                        &creature.transform,
+                        skel_nif,
+                        parts,
+                        kf_nif,
+                        anim_clip,
+                        &mut tex_cache,
+                        None,
+                        false,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        &part_tris,
+                        Some(build.cell_id),
+                    );
+                    println!(
+                        "[Materialize] クリーチャー \"{}\" (0x{:08X}, base=0x{:08X}) を実体化 (pos={:?}, parts={})",
+                        creature.name, creature.form_id, creature.base_form_id, pos, part_count
+                    );
+                }
+            }
+            self.ai.register_actor(
+                FormId(creature.form_id),
+                FormId(creature.base_form_id),
+                &self.master_context,
+            );
+            // 実行時実体化クリーチャーのベース参照とベーススクリプトを確実に登録する
+            // (例: CG02RadroachSCRIPT の OnDeath -> setstage CG02 70 / GetDeadCount)。
+            let refr_id = FormId(creature.form_id);
+            let base_id = FormId(creature.base_form_id);
+            self.vm.refr_base_map.insert(refr_id, base_id);
+            if !self.vm.attached_scripts.contains_key(&refr_id) {
+                if let Some(script_id) = self
+                    .master_context
+                    .creature_map
+                    .get(&base_id)
+                    .and_then(|c| c.script)
+                {
+                    self.dispatcher.attach_script(refr_id, script_id);
+                    self.vm.attached_scripts.insert(refr_id, script_id);
+                }
+            }
+        }
     }
 }

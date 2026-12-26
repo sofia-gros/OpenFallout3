@@ -341,12 +341,26 @@ pub fn prepare_cell_targets(
             }
 
             // クリーチャー (ACRE / CREA) の解決
+            // 原典では CREA.MODL がスケルトン (メッシュ無し)、CREA.NIFZ (extra_models) が
+            // 同ディレクトリのスキンメッシュ群 (例: CG02Andy = MisterGutsy\Skeleton.nif +
+            // brainhandy.nif / gutsybuzzsaw.nif 等)。静的 cell_items ではなく後段で
+            // scene.add_actor によりスケルトン+NIFZ パーツ+mtidle.kf として構築する。
             if refr.record_type == fo3_esm::types::FourCC(*b"ACRE")
                 || master_context.creature_map.contains_key(&refr.base_object)
             {
                 if let Some(creature) =
                     try_resolve_creature(refr, master_context, world_transform)
                 {
+                    let (height, radius) = master_context
+                        .creature_map
+                        .get(&fo3_esm::FormId(creature.base_form_id))
+                        .map(|c| {
+                            let h = ((c.bounds.max[2] - c.bounds.min[2]) as f32).clamp(24.0, 140.0);
+                            let rx = (c.bounds.max[0] - c.bounds.min[0]).abs() as f32 * 0.5;
+                            let ry = (c.bounds.max[1] - c.bounds.min[1]).abs() as f32 * 0.5;
+                            (h, rx.max(ry).clamp(20.0, 60.0))
+                        })
+                        .unwrap_or((100.0, 45.0));
                     interactables.push(InteractableObject {
                         cell_id: Some(cell.form_id.0),
                         form_id: creature.form_id,
@@ -354,27 +368,14 @@ pub fn prepare_cell_targets(
                         edid: refr.edid.clone(),
                         name: creature.name.clone(),
                         position: creature.transform.translation,
-                        height: 100.0,
-                        radius: 45.0,
+                        height,
+                        radius,
                         kind: InteractableKind::Actor {
                             form_id: creature.form_id,
                             base_form_id: creature.base_form_id,
                             is_dead: false,
                         },
                     });
-                    if let Some(model_path) = creature.model_path.clone() {
-                        if let Ok(nif) = nif_cache.get_or_load(&model_path, vfs) {
-                            cell_items.push((
-                                refr.form_id.0,
-                                refr.base_object.0,
-                                nif,
-                                world_transform,
-                                fo3_esm::types::FourCC(*b"CREA"),
-                                model_path,
-                                refr.lod_data.is_some(),
-                            ));
-                        }
-                    }
                     cell_creatures.push(creature);
                     continue;
                 }
@@ -403,6 +404,7 @@ pub fn prepare_cell_targets(
                     color: [r, g, b],
                     falloff,
                     cell_id: Some(cell.form_id.0),
+                    flags: light_rec.flags,
                 });
             }
 
@@ -534,7 +536,11 @@ pub fn prepare_cell_targets(
                         cell.form_id.0,
                         n.clone(),
                         *t,
-                        transform_clip.map(Arc::new),
+                        if has_embedded_sequence {
+                            None
+                        } else {
+                            transform_clip.map(Arc::new)
+                        },
                         model_path.clone(),
                     ));
                     animated_items.push((
@@ -657,6 +663,112 @@ pub fn prepare_cell_targets(
             nif_cache,
         );
         println!("[DEBUG:LOADER] build_scene_actors 完了");
+    }
+
+    // 初期有効なクリーチャー (例: 誕生日会の Andy / Mr. Handy) を
+    // CREA.MODL (スケルトン) + CREA.NIFZ (extra_models パーツ群) + mtidle.kf で構築する。
+    if !cell_creatures.is_empty() {
+        let primary_cell_id = primary_cell.as_ref().map(|c| c.form_id.0);
+        for creature in &cell_creatures {
+            let Some(ref model_rel) = creature.model_path else {
+                continue;
+            };
+            let norm_skel = model_rel.replace('/', "\\");
+            let skel_path = if norm_skel.to_ascii_lowercase().starts_with("meshes\\") {
+                norm_skel
+            } else {
+                format!("meshes\\{}", norm_skel)
+            };
+            let Ok(skel_nif) = nif_cache.get_or_load(&skel_path, vfs) else {
+                continue;
+            };
+            let base_dir = skel_path
+                .rsplit_once('\\')
+                .map(|(d, _)| d)
+                .unwrap_or("meshes");
+            let mut extra_models: Vec<String> = Vec::new();
+            let mut cur_id = Some(fo3_esm::FormId(creature.base_form_id));
+            for _ in 0..8 {
+                let Some(cid) = cur_id else { break };
+                let Some(crea) = master_context.creature_map.get(&cid) else {
+                    break;
+                };
+                if !crea.extra_models.is_empty() {
+                    extra_models = crea.extra_models.clone();
+                    break;
+                }
+                cur_id = crea.template;
+            }
+            let mut parts = Vec::new();
+            for em in &extra_models {
+                let em_norm = em.replace('/', "\\");
+                let p = if em_norm.contains('\\') {
+                    if em_norm.to_ascii_lowercase().starts_with("meshes\\") {
+                        em_norm
+                    } else {
+                        format!("meshes\\{}", em_norm)
+                    }
+                } else {
+                    format!("{}\\{}", base_dir, em_norm)
+                };
+                if let Ok(pnif) = nif_cache.get_or_load(&p, vfs) {
+                    parts.push(pnif);
+                }
+            }
+            if parts.is_empty() {
+                parts.push(skel_nif.clone());
+            }
+            let idle_kf_path = format!("{}\\mtidle.kf", base_dir);
+            let (kf_nif, anim_clip) = match vfs.read(&idle_kf_path) {
+                Ok(bytes) => {
+                    let mut cur = std::io::Cursor::new(bytes);
+                    match fo3_nif::NifFile::read(&mut cur) {
+                        Ok(kf) => {
+                            let clip =
+                                fo3_render::animation::AnimationClip::from_kf(&kf).map(Arc::new);
+                            (Some(Arc::new(kf)), clip)
+                        }
+                        Err(_) => (None, None),
+                    }
+                }
+                Err(_) => (None, None),
+            };
+            let part_tris = vec![None; parts.len()];
+            let part_count = parts.len();
+            let cell_id = interactables
+                .iter()
+                .find(|o| o.form_id == creature.form_id)
+                .and_then(|o| o.cell_id)
+                .or(primary_cell_id);
+            scene.add_actor(
+                device,
+                queue,
+                context,
+                vfs,
+                creature.form_id,
+                creature.base_form_id,
+                &creature.name,
+                &creature.transform,
+                skel_nif,
+                parts,
+                kf_nif,
+                anim_clip,
+                texture_cache,
+                None,
+                false,
+                None,
+                None,
+                None,
+                None,
+                None,
+                &part_tris,
+                cell_id,
+            );
+            println!(
+                "[DEBUG:LOADER] クリーチャー \"{}\" (0x{:08X}, base=0x{:08X}) 構築完了 (parts={})",
+                creature.name, creature.form_id, creature.base_form_id, part_count
+            );
+        }
     }
     let t_actors = t_start.elapsed();
 

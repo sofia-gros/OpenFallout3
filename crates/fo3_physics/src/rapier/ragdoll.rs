@@ -186,6 +186,9 @@ impl RapierPhysicsWorld {
             // 関節で結ばれた隣接ボーン同士はカプセルが関節部で
             // 重なるため、相互の接触は切る (Havok の接続済み剛体間の
             // 衝突フィルタに相当する Rapier 側の指定)。
+            // 06節 U1 是正: 原典 bhkRagdollController ctor (`FUN_008e83f0`) の角度定数
+            // 1.04719758 rad (= π/3) をスイング/ツイスト 3 軸の関節制限角として設定する。
+            const RAGDOLL_ANGLE_LIMIT: f32 = 1.04719758;
             let joint = SphericalJointBuilder::new()
                 .contacts_enabled(false)
                 .local_anchor1(Point3::new(
@@ -193,7 +196,10 @@ impl RapierPhysicsWorld {
                     anchor_parent.y,
                     anchor_parent.z,
                 ))
-                .local_anchor2(Point3::new(0.0, 0.0, 0.0));
+                .local_anchor2(Point3::new(0.0, 0.0, 0.0))
+                .limits(JointAxis::AngX, [-RAGDOLL_ANGLE_LIMIT, RAGDOLL_ANGLE_LIMIT])
+                .limits(JointAxis::AngY, [-RAGDOLL_ANGLE_LIMIT, RAGDOLL_ANGLE_LIMIT])
+                .limits(JointAxis::AngZ, [-RAGDOLL_ANGLE_LIMIT, RAGDOLL_ANGLE_LIMIT]);
             let joint_handle = self.impulse_joint_set.insert(
                 instance.bodies[p],
                 instance.bodies[i],

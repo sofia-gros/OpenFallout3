@@ -52,6 +52,12 @@ pub struct ActorPartAnimCollector<'a> {
     /// `new` では None で、呼び出し側がパーツ毎に設定する。
     pub tri_model: Option<Arc<crate::tri::TriModel>>,
     pub shape_transforms: HashMap<usize, Mat4>,
+    /// NIF 内に `NiVisController` が存在し、初期非表示ノードも生成保持すべきか
+    pub vis_controlled: bool,
+    /// 現在の走査パスで祖先ノードが `Hidden` (`flags & 0x0001`) かどうか
+    pub parent_hidden: bool,
+    /// 現在の走査パス上の祖先ノード名スタック (`NiVisController` 解決用)
+    pub ancestors: Vec<String>,
     pub anim_skins: &'a mut Vec<AnimatedSkinMesh>,
     pub anim_rigids: &'a mut Vec<AnimatedRigidMesh>,
 }
@@ -77,6 +83,10 @@ impl<'a> ActorPartAnimCollector<'a> {
         if attach_bone.is_some() {
             collect_shape_transforms(0, &NiTransform::default(), part_nif, &mut shape_transforms);
         }
+        let vis_controlled = part_nif
+            .blocks
+            .iter()
+            .any(|b| matches!(b, NifBlock::NiVisController(_)));
         Self {
             part_index,
             attach_bone,
@@ -91,6 +101,9 @@ impl<'a> ActorPartAnimCollector<'a> {
             head_fg_asym,
             tri_model: None,
             shape_transforms,
+            vis_controlled,
+            parent_hidden: false,
+            ancestors: Vec::new(),
             anim_skins,
             anim_rigids,
         }
@@ -145,7 +158,8 @@ pub fn traverse_block(
             _ => None,
         };
         if let Some((av, children, bb_mode)) = generic {
-            if is_node_hidden(av, nif) {
+            let keep_hidden = anim_collector.as_ref().is_some_and(|c| c.vis_controlled);
+            if is_editor_marker(av, nif) || ((av.flags & 0x0001 != 0) && !keep_hidden) {
                 return;
             }
             let local_transform = to_core_transform(av);
@@ -170,6 +184,18 @@ pub fn traverse_block(
                 }
                 None => billboard,
             };
+            let prev_hidden = anim_collector.as_ref().is_some_and(|c| c.parent_hidden);
+            let pushed_ancestor = if let Some(ref mut c) = anim_collector {
+                c.parent_hidden = prev_hidden || (av.flags & 0x0001 != 0);
+                if !node_name.is_empty() {
+                    c.ancestors.push(node_name.to_string());
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
             for &child in children {
                 traverse_block(
                     child,
@@ -192,6 +218,12 @@ pub fn traverse_block(
                     anim_collector.as_deref_mut(),
                     child_billboard,
                 );
+            }
+            if let Some(ref mut c) = anim_collector {
+                if pushed_ancestor {
+                    c.ancestors.pop();
+                }
+                c.parent_hidden = prev_hidden;
             }
             apply_billboard(out_meshes, mesh_start, billboard);
             return;
@@ -246,7 +278,8 @@ pub fn traverse_block(
 
     match block {
         NifBlock::NiNode(node) => {
-            if is_node_hidden(&node.av, nif) {
+            let keep_hidden = anim_collector.as_ref().is_some_and(|c| c.vis_controlled);
+            if is_editor_marker(&node.av, nif) || ((node.av.flags & 0x0001 != 0) && !keep_hidden) {
                 return;
             }
             let local_transform = to_core_transform(&node.av);
@@ -262,6 +295,18 @@ pub fn traverse_block(
                 Some(node_name)
             } else {
                 parent_bone_name
+            };
+            let prev_hidden = anim_collector.as_ref().is_some_and(|c| c.parent_hidden);
+            let pushed_ancestor = if let Some(ref mut c) = anim_collector {
+                c.parent_hidden = prev_hidden || (node.av.flags & 0x0001 != 0);
+                if !node_name.is_empty() {
+                    c.ancestors.push(node_name.to_string());
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
             };
 
             for &child in &node.children {
@@ -287,13 +332,32 @@ pub fn traverse_block(
                     billboard,
                 );
             }
+            if let Some(ref mut c) = anim_collector {
+                if pushed_ancestor {
+                    c.ancestors.pop();
+                }
+                c.parent_hidden = prev_hidden;
+            }
         }
         NifBlock::BSFadeNode(fade) => {
-            if is_node_hidden(&fade.node.av, nif) {
+            let keep_hidden = anim_collector.as_ref().is_some_and(|c| c.vis_controlled);
+            if is_editor_marker(&fade.node.av, nif)
+                || ((fade.node.av.flags & 0x0001 != 0) && !keep_hidden)
+            {
                 return;
             }
-            let local_transform = to_core_transform(&fade.node.av);
-            let world_transform = parent_world.compose(&local_transform);
+            // 原典 TESObjectREFR::Load3D / Gamebryo 2.6 配置仕様:
+            // 配置済み静的 NIF のルート BSFadeNode (block_index == 0) の
+            // ローカル変換 (3ds Max エクスポート時のプレビュー回転等) は
+            // REFR の DATA 配置変換 (`parent_world`) で上書きされる。
+            // これを合成すると `VDnWallEndCorInR01.NIF` (root rot_z=π) 等が
+            // 180° 反転し背面カリングで壁が丸ごと消失する。
+            let world_transform = if block_index == 0 && anim_collector.is_none() {
+                parent_world.clone()
+            } else {
+                let local_transform = to_core_transform(&fade.node.av);
+                parent_world.compose(&local_transform)
+            };
             // BSFadeNode もボーン階層に含まれる場合があるため蓄積
             bone_world_map.insert(block_index, world_transform.to_mat4());
             let current_alpha = find_alpha_property(&fade.node.av.properties, nif).or(parent_alpha);
@@ -306,6 +370,18 @@ pub fn traverse_block(
                 Some(node_name)
             } else {
                 parent_bone_name
+            };
+            let prev_hidden = anim_collector.as_ref().is_some_and(|c| c.parent_hidden);
+            let pushed_ancestor = if let Some(ref mut c) = anim_collector {
+                c.parent_hidden = prev_hidden || (fade.node.av.flags & 0x0001 != 0);
+                if !node_name.is_empty() {
+                    c.ancestors.push(node_name.to_string());
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
             };
 
             for &child in &fade.node.children {
@@ -331,11 +407,24 @@ pub fn traverse_block(
                     billboard,
                 );
             }
+            if let Some(ref mut c) = anim_collector {
+                if pushed_ancestor {
+                    c.ancestors.pop();
+                }
+                c.parent_hidden = prev_hidden;
+            }
         }
         NifBlock::NiTriShape(shape) => {
-            if is_node_hidden(&shape.geom.av, nif) {
+            let keep_hidden = anim_collector.as_ref().is_some_and(|c| c.vis_controlled);
+            if is_editor_marker(&shape.geom.av, nif)
+                || ((shape.geom.av.flags & 0x0001 != 0) && !keep_hidden)
+            {
                 return;
             }
+            let shape_initially_hidden = anim_collector
+                .as_ref()
+                .is_some_and(|c| c.parent_hidden)
+                || (shape.geom.av.flags & 0x0001 != 0);
             // 四肢切断ゴアメッシュ（全パーティションが editor_visible=false の切断キャップ）は初期状態で非表示
             // 参照元: references/nifskope/build/nif.xml:L2530, knowledge/actor_and_skin_mesh.md (セクション 4.5)
             if is_dismember_hidden(shape.geom.skin_instance, nif) {
@@ -352,8 +441,22 @@ pub fn traverse_block(
                 if collector.is_hair {
                     let name_lower = name.to_ascii_lowercase();
                     if collector.has_hat {
-                        // 帽子着用時は通常髪 (nohat) を非表示にし、刈り込まれた hat を表示
-                        if name_lower.contains("nohat") {
+                        // 帽子着用時: NIF 内に専用の hat シェイプが存在する場合のみ
+                        // nohat を隠す（hat シェイプを持たない髪型で丸坊主になるのを防止）。
+                        let nif_has_hat_shape = nif.blocks.iter().any(|b| {
+                            let sname = match b {
+                                NifBlock::NiTriShape(s) => nif
+                                    .get_string(s.geom.av.net.name_index)
+                                    .unwrap_or(""),
+                                NifBlock::NiTriStrips(s) => nif
+                                    .get_string(s.geom.av.net.name_index)
+                                    .unwrap_or(""),
+                                _ => return false,
+                            };
+                            let l = sname.to_ascii_lowercase();
+                            l == "hat" || (l.contains("hat") && !l.contains("nohat"))
+                        });
+                        if nif_has_hat_shape && name_lower.contains("nohat") {
                             return;
                         }
                     } else {
@@ -613,18 +716,30 @@ pub fn traverse_block(
                                                     face,
                                                 });
                                             } else if let Some(bone_name) = collector.attach_bone {
-                                                let local_transform =
+                                                let mut local_transform =
                                                     compute_rigid_part_local_transform(
                                                         block_index as usize,
                                                         bone_name,
                                                         &collector.shape_transforms,
                                                         &shape.geom.av,
                                                     );
+                                                if name.to_ascii_lowercase().contains("eyebrow") {
+                                                    local_transform = Mat4::from_translation(
+                                                        glam::Vec3::new(0.0, 0.25, 0.0),
+                                                    ) * local_transform;
+                                                }
+                                                let mut vis_nodes = collector.ancestors.clone();
+                                                if !name.is_empty() {
+                                                    vis_nodes.push(name.clone());
+                                                }
                                                 collector.anim_rigids.push(AnimatedRigidMesh {
                                                     mesh_index,
                                                     bone_name: bone_name.to_string(),
                                                     local_transform,
                                                     face: None,
+                                                    vis_nodes,
+                                                    morph_binding: None,
+                                                    is_anim_object: false,
                                                 });
                                             }
                                         }
@@ -651,7 +766,7 @@ pub fn traverse_block(
                             } else {
                                 None
                             };
-                            let render_mesh = create_render_mesh_with_override(
+                            let mut render_mesh = create_render_mesh_with_override(
                                 device,
                                 context,
                                 &name,
@@ -670,19 +785,29 @@ pub fn traverse_block(
                                 tint,
                                 eye_override,
                             );
+                            if shape_initially_hidden {
+                                render_mesh.is_visible = false;
+                            }
                             out_meshes.push(render_mesh);
 
-                            // 剛体パーツ (目・歯・舌・髪) のダイレクト登録
+                            // 剛体パーツ (目・歯・舌・髪・眉) のダイレクト登録
                             if let Some(ref mut collector) = anim_collector {
                                 let mesh_index = out_meshes.len() - 1;
                                 if let Some(bone_name) = collector.attach_bone.or(parent_bone_name)
                                 {
-                                    let local_transform = compute_rigid_part_local_transform(
+                                    let mut local_transform = compute_rigid_part_local_transform(
                                         block_index as usize,
                                         bone_name,
                                         &collector.shape_transforms,
                                         &shape.geom.av,
                                     );
+                                    // EyebrowM:0 は Bip01 Head の +Y (顔正面) 方向へ 0.25u 押し出し、
+                                    // スキニング済み額メッシュへのめり込み・Z ファイティングを防止する。
+                                    if name.to_ascii_lowercase().contains("eyebrow") {
+                                        local_transform =
+                                            Mat4::from_translation(glam::Vec3::new(0.0, 0.25, 0.0))
+                                                * local_transform;
+                                    }
                                     // 顔モーフ (Step 18): TRI があれば剛体用
                                     // バインディング (頂点テンプレート保持)。
                                     let face = collector
@@ -708,11 +833,24 @@ pub fn traverse_block(
                                             ),
                                             applied: false,
                                         });
+                                    let mut vis_nodes = collector.ancestors.clone();
+                                    if !name.is_empty() {
+                                        vis_nodes.push(name.clone());
+                                    }
+                                    let morph_binding = build_morph_binding(
+                                        nif,
+                                        block_index as usize,
+                                        &data.common,
+                                        use_vc,
+                                    );
                                     collector.anim_rigids.push(AnimatedRigidMesh {
                                         mesh_index,
                                         bone_name: bone_name.to_string(),
                                         local_transform,
                                         face,
+                                        vis_nodes,
+                                        morph_binding,
+                                        is_anim_object: false,
                                     });
                                 }
                             }
@@ -723,15 +861,52 @@ pub fn traverse_block(
         }
 
         NifBlock::NiTriStrips(strips) => {
-            if is_node_hidden(&strips.geom.av, nif) {
+            let keep_hidden = anim_collector.as_ref().is_some_and(|c| c.vis_controlled);
+            if is_editor_marker(&strips.geom.av, nif)
+                || ((strips.geom.av.flags & 0x0001 != 0) && !keep_hidden)
+            {
                 return;
             }
+            let strips_initially_hidden = anim_collector
+                .as_ref()
+                .is_some_and(|c| c.parent_hidden)
+                || (strips.geom.av.flags & 0x0001 != 0);
             let local_transform = to_core_transform(&strips.geom.av);
             let world_transform = parent_world.compose(&local_transform);
             let name = nif
                 .get_string(strips.geom.av.net.name_index)
                 .unwrap_or("")
                 .to_string();
+
+            if let Some(ref collector) = anim_collector {
+                if collector.is_hair {
+                    let name_lower = name.to_ascii_lowercase();
+                    if collector.has_hat {
+                        // 帽子着用時: NIF 内に専用の hat シェイプが存在する場合のみ
+                        // nohat を隠す (NiTriStrips 髪 NIF で丸坊主になるのを防止)。
+                        let nif_has_hat_shape = nif.blocks.iter().any(|b| {
+                            let sname = match b {
+                                NifBlock::NiTriShape(s) => nif
+                                    .get_string(s.geom.av.net.name_index)
+                                    .unwrap_or(""),
+                                NifBlock::NiTriStrips(s) => nif
+                                    .get_string(s.geom.av.net.name_index)
+                                    .unwrap_or(""),
+                                _ => "",
+                            };
+                            let l = sname.to_ascii_lowercase();
+                            l == "hat" || (l.contains("hat") && !l.contains("nohat"))
+                        });
+                        if nif_has_hat_shape && name_lower.contains("nohat") {
+                            return;
+                        }
+                    } else if name_lower == "hat"
+                        || (name_lower.contains("hat") && !name_lower.contains("nohat"))
+                    {
+                        return;
+                    }
+                }
+            }
 
             if strips.geom.data >= 0 && (strips.geom.data as usize) < nif.blocks.len() {
                 if let NifBlock::NiTriStripsData(ref data) = nif.blocks[strips.geom.data as usize] {
@@ -751,7 +926,7 @@ pub fn traverse_block(
                         } else {
                             None
                         };
-                        let render_mesh = create_render_mesh_with_override(
+                        let mut render_mesh = create_render_mesh_with_override(
                             device,
                             context,
                             &name,
@@ -770,6 +945,9 @@ pub fn traverse_block(
                             tint,
                             eye_override,
                         );
+                        if strips_initially_hidden {
+                            render_mesh.is_visible = false;
+                        }
                         out_meshes.push(render_mesh);
 
                         // 剛体パーツのダイレクト登録。NiTriShape 側
@@ -814,11 +992,24 @@ pub fn traverse_block(
                                         ),
                                         applied: false,
                                     });
+                                let mut vis_nodes = collector.ancestors.clone();
+                                if !name.is_empty() {
+                                    vis_nodes.push(name.clone());
+                                }
+                                let morph_binding = build_morph_binding(
+                                    nif,
+                                    block_index as usize,
+                                    &data.common,
+                                    use_vc,
+                                );
                                 collector.anim_rigids.push(AnimatedRigidMesh {
                                     mesh_index,
                                     bone_name: bone_name.to_string(),
                                     local_transform,
                                     face,
+                                    vis_nodes,
+                                    morph_binding,
+                                    is_anim_object: false,
                                 });
                             }
                         }
@@ -829,6 +1020,47 @@ pub fn traverse_block(
         _ => {}
     }
     apply_billboard(out_meshes, mesh_start, billboard);
+}
+
+/// 指定シェイプブロックを対象とする `NiGeomMorpherController` + `NiMorphData` を解決し、
+/// ランタイム頂点モーフ用 [`crate::scene::actor::MorphMeshBinding`] を構築する。
+fn build_morph_binding(
+    nif: &NifFile,
+    shape_block_idx: usize,
+    common: &fo3_nif::NiGeometryDataCommon,
+    use_vc: bool,
+) -> Option<crate::scene::actor::MorphMeshBinding> {
+    let ctrl = nif.blocks.iter().find_map(|b| match b {
+        NifBlock::NiGeomMorpherController(c) if c.ctlr.target == shape_block_idx as i32 => Some(c),
+        _ => None,
+    })?;
+    if ctrl.data < 0 || ctrl.data as usize >= nif.blocks.len() {
+        return None;
+    }
+    let NifBlock::NiMorphData(data) = &nif.blocks[ctrl.data as usize] else {
+        return None;
+    };
+    if data.num_morphs < 2 || data.num_vertices as usize != common.vertices.len() {
+        return None;
+    }
+    let mut morphs = Vec::with_capacity(data.morph_vectors.len());
+    for (i, vecs) in data.morph_vectors.iter().enumerate() {
+        let name = data
+            .morph_names
+            .get(i)
+            .and_then(|&idx| nif.get_string(idx))
+            .unwrap_or("")
+            .to_string();
+        let pts = vecs.iter().map(|v| [v.x, v.y, v.z]).collect();
+        morphs.push((name, pts));
+    }
+    let last_weights = vec![0.0f32; morphs.len()];
+    Some(crate::scene::actor::MorphMeshBinding {
+        base_vertices: crate::mesh::build_vertices_with_color_flag(common, use_vc),
+        relative_targets: data.relative_targets != 0,
+        morphs,
+        last_weights,
+    })
 }
 
 /// この呼び出しで生成されたメッシュへビルボード情報を伝播する
@@ -848,20 +1080,9 @@ fn apply_billboard(
     }
 }
 
-/// ノードが非表示（App Culled / エディタマーカー）であるかを判定する。
-///
-/// 判定基準:
-/// 1. `NiAVObject::flags` のビット 0 (`flags & 0x0001 != 0`): `Hidden` / `App Culled`
-///    参照元: `references/openmw/components/nif/node.hpp:77`, `references/nifskope/src/gl/glnode.cpp:456`
-/// 2. ノード名が `"EditorMarker"` や `"Marker"` で始まる (Creation Kit マーカー)
-///    参照元: `references/nifskope/src/gl/glmesh.cpp:760`
-pub fn is_node_hidden(av: &fo3_nif::NiAVObject, nif: &NifFile) -> bool {
-    // 1. App Culled (Hidden) フラグ
-    if av.flags & 0x0001 != 0 {
-        return true;
-    }
-
-    // 2. エディタマーカーノードの判定
+/// ノード名がエディタマーカー (Creation Kit マーカー) であるかを判定する。
+/// 参照元: `references/nifskope/src/gl/glmesh.cpp:760`
+pub fn is_editor_marker(av: &fo3_nif::NiAVObject, nif: &NifFile) -> bool {
     if let Some(name) = nif.get_string(av.net.name_index) {
         if name.starts_with("EditorMarker")
             || name.starts_with("Marker")
@@ -873,8 +1094,18 @@ pub fn is_node_hidden(av: &fo3_nif::NiAVObject, nif: &NifFile) -> bool {
             return true;
         }
     }
-
     false
+}
+
+/// ノードが非表示（App Culled / エディタマーカー）であるかを判定する。
+///
+/// 判定基準:
+/// 1. `NiAVObject::flags` のビット 0 (`flags & 0x0001 != 0`): `Hidden` / `App Culled`
+///    参照元: `references/openmw/components/nif/node.hpp:77`, `references/nifskope/src/gl/glnode.cpp:456`
+/// 2. ノード名が `"EditorMarker"` や `"Marker"` で始まる (Creation Kit マーカー)
+///    参照元: `references/nifskope/src/gl/glmesh.cpp:760`
+pub fn is_node_hidden(av: &fo3_nif::NiAVObject, nif: &NifFile) -> bool {
+    (av.flags & 0x0001 != 0) || is_editor_marker(av, nif)
 }
 
 /// BSDismemberSkinInstance を持つメッシュが、初期状態（非切断・intact 状態）において非表示であるかを判定する。

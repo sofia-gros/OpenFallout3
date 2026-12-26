@@ -59,12 +59,13 @@ impl QuestManager {
         self.quests = quests;
         self.edid_map = edid_map;
         // ランタイムフラグの初期値: QUST DATA 先頭バイト bit0 は
-        // 「Start Game Enabled」(ゲーム開始時点で有効)。完了ビットは
-        // ランタイム専用で初期値 0。
+        // 「Start Game Enabled」、bit3 (0x08) は「Allow Repeated Stages」
+        // (01節 M-9 是正)。完了ビットはランタイム専用で初期値 0。
+        let init_mask = Self::QUEST_FLAG_ENABLED | Self::QUEST_FLAG_ALLOW_REPEATED;
         for (form_id, record) in &self.quests {
             self.quest_flags
                 .entry(*form_id)
-                .or_insert(record.flags & Self::QUEST_FLAG_ENABLED);
+                .or_insert(record.flags & init_mask);
         }
     }
 
@@ -74,9 +75,9 @@ impl QuestManager {
             self.edid_map
                 .insert(record.editor_id.to_ascii_uppercase(), record.form_id);
         }
-        self.quest_flags
-            .entry(record.form_id)
-            .or_insert(record.flags & Self::QUEST_FLAG_ENABLED);
+        self.quest_flags.entry(record.form_id).or_insert(
+            record.flags & (Self::QUEST_FLAG_ENABLED | Self::QUEST_FLAG_ALLOW_REPEATED),
+        );
         self.quests.insert(record.form_id, record);
     }
 
@@ -195,6 +196,20 @@ impl QuestManager {
         stage: u16,
         record: Option<&QuestRecord>,
     ) -> Vec<String> {
+        self.set_stage_entries(quest, stage, record)
+            .into_iter()
+            .filter_map(|e| e.script_source)
+            .collect()
+    }
+
+    /// クエストのステージを設定し、実行対象となるログエントリ列 (CTDA 条件 + SCTX) を返す。
+    /// 原典 `FUN_0055e8a0` は各ログエントリの CTDA 条件を評価し、真のもののみ実行する。
+    pub fn set_stage_entries(
+        &mut self,
+        quest: FormId,
+        stage: u16,
+        record: Option<&QuestRecord>,
+    ) -> Vec<fo3_esm::records::QuestStageEntry> {
         // 引数 record が None の場合、内部保持している実機 QuestRecord から自動解決。
         // 借用を先に所有データへ変換しておく (以降は self を変更するため)。
         let effective_record = record.or_else(|| self.quests.get(&quest));
@@ -209,9 +224,22 @@ impl QuestManager {
             .unwrap_or_else(|| "Unknown Quest".to_string());
         let stage_exists: Option<bool> =
             effective_record.map(|r| r.stages.iter().any(|s| s.index == stage));
-        let result_scripts: Vec<String> = effective_record
+        let entries: Vec<fo3_esm::records::QuestStageEntry> = effective_record
             .and_then(|r| r.stages.iter().find(|s| s.index == stage))
-            .map(|s| s.script_sources.clone())
+            .map(|s| {
+                if !s.entries.is_empty() {
+                    s.entries.clone()
+                } else {
+                    s.script_sources
+                        .iter()
+                        .map(|src| fo3_esm::records::QuestStageEntry {
+                            flags: s.flags,
+                            conditions: Vec::new(),
+                            script_source: Some(src.clone()),
+                        })
+                        .collect()
+                }
+            })
             .unwrap_or_default();
 
         // 1. 存在チェック: レコードで確認できる場合、一覧に無いステージは無効。
@@ -261,15 +289,7 @@ impl QuestManager {
         }
         self.stage_history.entry(quest).or_default().insert(stage);
 
-        // ステージ項目の全ログエントリの Result Script を返す
-        for script in &result_scripts {
-            println!(
-                "  - ステージ {} Result Script 自動実行: \"{}\"",
-                stage,
-                script.trim()
-            );
-        }
-        result_scripts
+        entries
     }
 
     /// クエスト目標の表示状態を設定する。
@@ -372,16 +392,23 @@ impl QuestManager {
             .insert(name.to_ascii_lowercase(), value);
     }
 
-    /// クエストの進行状態、目標、履歴、変数を初期化（リセット）する。
-    /// 参照元: GECK: ResetQuest <QuestID>
+    /// クエストの進行状態、目標、履歴、変数をリセットする。
+    /// 原典 `TESQuest::FUN_0055cac0` (`decomp/src/f3staging/f3blk_00540000_o2.cpp:31912-32010`) 準拠:
+    /// - 現在ステージ (`current_stages`) は保持する。
+    /// - フラグは bit1 (COMPLETED 0x02) と bit6 (0x40) を落とし、bit4 (0x10) が
+    ///   立っていれば有効 bit0 (0x01) を立て直す。
     pub fn reset_quest(&mut self, quest: FormId) {
-        self.current_stages.remove(&quest);
         self.stage_history.remove(&quest);
         self.objectives_displayed.retain(|(q, _), _| *q != quest);
         self.objectives_completed.retain(|(q, _), _| *q != quest);
         self.objectives_failed.retain(|(q, _), _| *q != quest);
         self.completed_quests.remove(&quest);
-        self.quest_flags.remove(&quest);
+        if let Some(flags) = self.quest_flags.get_mut(&quest) {
+            *flags &= !(0x02 | 0x40);
+            if (*flags & 0x10) != 0 {
+                *flags |= 0x01;
+            }
+        }
         self.quest_variables.remove(&quest);
         if self.current_quest == Some(quest) {
             self.current_quest = None;
@@ -511,11 +538,13 @@ mod tests {
             index: 10,
             flags: 0,
             script_sources: vec!["SetObjectiveDisplayed MQ01 10 1".to_string()],
+            entries: Vec::new(),
         });
         record.stages.push(QuestStage {
             index: 20,
             flags: 0,
             script_sources: Vec::new(),
+            entries: Vec::new(),
         });
 
         assert_eq!(qm.get_stage(q_id), 0);
@@ -559,6 +588,7 @@ mod tests {
                 index,
                 flags: 0,
                 script_sources: vec![format!("; stage {index}")],
+                entries: Vec::new(),
             });
         }
         record
@@ -655,6 +685,7 @@ mod tests {
                 "CG03DadRef.enable".to_string(),
                 "CG03ButchREF.addToFaction playerFaction 0".to_string(),
             ],
+            entries: Vec::new(),
         });
         qm.register_quest(record);
         assert_eq!(

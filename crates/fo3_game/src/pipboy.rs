@@ -739,6 +739,7 @@ mod tests {
                 .map(|&index| QuestObjective {
                     index,
                     text: format!("obj {index}"),
+                    targets: Vec::new(),
                 })
                 .collect(),
             ..Default::default()

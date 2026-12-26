@@ -242,18 +242,29 @@ impl MessagePresenter {
             }
         }
 
-        // マウス当たり判定: 描画と同じ累積レイアウトで各ボタン
-        // の画面矩形を保持する (リスト原点 + _y 累積)。
+        // マウス当たり判定: 各ボタン実体の評価済み TileBox を正とし、
+        // 取得できない場合のみリスト原点 + _y 累積へフォールバックする。
         self.button_boxes.clear();
         if count > 0 {
-            if let Some(list_box) = menu.tile_box(&env, "MM_ButtonList") {
-                let [lx, ly, _, _] = list_box.rect;
-                let mut y_acc = 0.0f32;
-                for i in 0..count {
-                    self.button_boxes
-                        .push((i, [lx, ly + y_acc, list_w, item_heights[i]]));
-                    y_acc += item_heights[i];
+            let list_rect = menu.tile_box(&env, "MM_ButtonList").map(|b| b.rect);
+            let mut y_acc = 0.0f32;
+            for i in 0..count {
+                let rect = self
+                    .button_instances
+                    .get(i)
+                    .and_then(|&root| menu.tile_box_at(&env, root))
+                    .map(|b| b.rect)
+                    .filter(|r| r[2] > 1.0 && r[3] > 1.0)
+                    .or_else(|| {
+                        list_rect.map(|[lx, ly, lw, _]| {
+                            let w = if lw > 1.0 { lw } else { list_w };
+                            [lx, ly + y_acc, w, item_heights[i]]
+                        })
+                    });
+                if let Some(r) = rect {
+                    self.button_boxes.push((i, r));
                 }
+                y_acc += item_heights[i];
             }
         }
 

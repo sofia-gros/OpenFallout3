@@ -3,13 +3,27 @@
 //! 参照元: Gamebryo 2.6 / GECK スクリプトシステム & `references/openmw/components/esm4/loadqust.hpp`
 //! 参照元: `knowledge/phase10_script_and_event_system.md:QUST レコードのバイナリ構造仕様`
 
+use crate::records::dial::TargetCondition;
 use crate::subrecord::Subrecord;
 use crate::types::{
-    FormId, SUB_DATA, SUB_EDID, SUB_FULL, SUB_INDX, SUB_NNAM, SUB_QOBJ, SUB_QSDT, SUB_SCRI,
-    SUB_SCTX,
+    FormId, SUB_CTDA, SUB_DATA, SUB_EDID, SUB_FULL, SUB_INDX, SUB_NNAM, SUB_QOBJ, SUB_QSDT,
+    SUB_QSTA, SUB_SCRI, SUB_SCTX,
 };
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor};
+
+/// クエストステージの単一ログエントリ (QSDT + CTDA* + SCTX)。
+/// 原典 `FUN_0055e8a0` は各エントリの CTDA 条件を満たした場合のみ
+/// 結果スクリプト (FUN_0055e690) を実行する。
+#[derive(Debug, Clone, Default)]
+pub struct QuestStageEntry {
+    /// ログエントリフラグ (QSDT)
+    pub flags: u8,
+    /// このログエントリの実行条件 (CTDA)
+    pub conditions: Vec<TargetCondition>,
+    /// 結果スクリプトソース (SCTX)
+    pub script_source: Option<String>,
+}
 
 /// クエストステージ情報。
 #[derive(Debug, Clone, Default)]
@@ -18,15 +32,20 @@ pub struct QuestStage {
     pub index: u16,
     /// ステージフラグ (0x01: Complete / Done)
     pub flags: u8,
-    /// ステージ遷移時に実行されるスクリプトソース (SCTX) の列。
-    /// 1 つのステージ (INDX) には複数のログエントリ
-    /// (QSDT + SCHR + SCTX) がぶら下がり得て、原典の
-    /// ステージ項目実行 (FUN_0055e8a0) は全エントリの結果
-    /// スクリプトをファイル順に実行する。実測: CG03
-    /// ステージ 5 は 2 エントリ (第 1 エントリが
-    /// `CG03DadRef.enable` を含む)、Fallout3.esm 全体で
-    /// 複数エントリのステージは 48 件。
+    /// ステージ遷移時に実行されるスクリプトソース (SCTX) の列 (互換維持用)。
     pub script_sources: Vec<String>,
+    /// QSDT 単位のログエントリ列 (CTDA 条件 + SCTX)。
+    pub entries: Vec<QuestStageEntry>,
+}
+
+/// クエスト目標のターゲット参照 (`QSTA`, 8 バイト)。
+/// 04節 B-4 是正: 目標マーカー対象 FormID とフラグを保持する。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct QuestTarget {
+    /// 対象参照 FormID (REFR / ACHR 等)
+    pub target_ref: FormId,
+    /// フラグ (bit0: CompassMarkerIgnoresLocks)
+    pub flags: u8,
 }
 
 /// クエスト目標 (Objective) 情報。
@@ -36,6 +55,8 @@ pub struct QuestObjective {
     pub index: u32,
     /// 目標表示テキスト (NNAM)
     pub text: String,
+    /// 目標ターゲット参照一覧 (QSTA)
+    pub targets: Vec<QuestTarget>,
 }
 
 /// QUST (Quest) レコード。
@@ -48,6 +69,8 @@ pub struct QuestRecord {
     pub priority: u8,
     pub quest_delay: f32,
     pub script_form_id: Option<FormId>,
+    /// クエスト本体の適用条件 (QUST.CTDA: ステージ/目標ブロックより前に現れるもの)
+    pub conditions: Vec<TargetCondition>,
     pub stages: Vec<QuestStage>,
     pub objectives: Vec<QuestObjective>,
 }
@@ -90,6 +113,22 @@ impl QuestRecord {
                         record.script_form_id = Some(FormId(cur.read_u32::<LittleEndian>()?));
                     }
                 }
+                SUB_CTDA => {
+                    if let Some(cond) = TargetCondition::parse(&sub.data) {
+                        if current_stage.is_none() && current_objective.is_none() {
+                            record.conditions.push(cond);
+                        } else if current_objective.is_none() {
+                            if let Some(ref mut st) = current_stage {
+                                if st.entries.is_empty() {
+                                    st.entries.push(QuestStageEntry::default());
+                                }
+                                if let Some(entry) = st.entries.last_mut() {
+                                    entry.conditions.push(cond);
+                                }
+                            }
+                        }
+                    }
+                }
                 SUB_INDX => {
                     // 直前のステージを確定して保存
                     if let Some(st) = current_stage.take() {
@@ -102,22 +141,35 @@ impl QuestRecord {
                             index: idx,
                             flags: 0,
                             script_sources: Vec::new(),
+                            entries: Vec::new(),
                         });
                     }
                 }
                 SUB_QSDT => {
                     if let Some(ref mut st) = current_stage {
-                        if !sub.data.is_empty() {
-                            st.flags = sub.data[0];
-                        }
+                        let flags = sub.data.first().copied().unwrap_or(0);
+                        st.flags = flags;
+                        st.entries.push(QuestStageEntry {
+                            flags,
+                            conditions: Vec::new(),
+                            script_source: None,
+                        });
                     }
                 }
                 SUB_SCTX => {
                     // ログエントリごとの結果スクリプト。上書きせず
-                    // 全エントリを保持する (FUN_0055e8a0 は全件実行)。
+                    // 全エントリを保持する (FUN_0055e8a0 は CTDA 評価後に実行)。
                     let source = sub.as_string().trim_end_matches('\0').to_string();
                     if let Some(ref mut st) = current_stage {
-                        st.script_sources.push(source);
+                        st.script_sources.push(source.clone());
+                        if st.entries.is_empty()
+                            || st.entries.last().is_some_and(|e| e.script_source.is_some())
+                        {
+                            st.entries.push(QuestStageEntry::default());
+                        }
+                        if let Some(entry) = st.entries.last_mut() {
+                            entry.script_source = Some(source);
+                        }
                     }
                 }
                 SUB_QOBJ => {
@@ -131,6 +183,7 @@ impl QuestRecord {
                         current_objective = Some(QuestObjective {
                             index: idx,
                             text: String::new(),
+                            targets: Vec::new(),
                         });
                     }
                 }
@@ -138,6 +191,21 @@ impl QuestRecord {
                     let text = sub.as_string().trim_end_matches('\0').to_string();
                     if let Some(ref mut obj) = current_objective {
                         obj.text = text;
+                    }
+                }
+                SUB_QSTA => {
+                    // 04節 B-4 是正: QSTA (target_ref: u32, flags: u8, pad[3])
+                    if sub.data.len() >= 5 {
+                        let target_ref = FormId(u32::from_le_bytes([
+                            sub.data[0],
+                            sub.data[1],
+                            sub.data[2],
+                            sub.data[3],
+                        ]));
+                        let flags = sub.data[4];
+                        if let Some(ref mut obj) = current_objective {
+                            obj.targets.push(QuestTarget { target_ref, flags });
+                        }
                     }
                 }
                 _ => {}

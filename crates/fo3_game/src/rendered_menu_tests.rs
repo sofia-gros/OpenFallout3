@@ -24,8 +24,7 @@ use fo3_vfs::VfsManager;
 use crate::book_presenter::BookPresenter;
 use crate::face_presenter::FacePresenter;
 
-const DATA_DIR: &str = "/home/hatch/workspace/openfallout3/game-data";
-const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
+use crate::test_data_paths::{data_dir, dump_dir, esm_path};
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 
 struct Rig {
@@ -37,7 +36,8 @@ struct Rig {
 }
 
 fn build_rig() -> Option<Rig> {
-    let meshes = format!("{DATA_DIR}/Fallout - Meshes.bsa");
+    let data_dir = data_dir();
+    let meshes = format!("{data_dir}/Fallout - Meshes.bsa");
     if !Path::new(&meshes).exists() {
         eprintln!("ゲームデータが無いためスキップ: {meshes}");
         return None;
@@ -48,15 +48,22 @@ fn build_rig() -> Option<Rig> {
         "Fallout - Textures.bsa",
         "Fallout - Misc.bsa",
     ] {
-        let path = format!("{DATA_DIR}/{name}");
+        let path = format!("{data_dir}/{name}");
         vfs.add_bsa(fo3_bsa::BsaArchive::open(Path::new(&path)).ok()?);
     }
     let instance = wgpu::Instance::default();
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-        power_preference: wgpu::PowerPreference::LowPower,
-        force_fallback_adapter: true,
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        force_fallback_adapter: false,
         compatible_surface: None,
-    }))?;
+    }))
+    .or_else(|| {
+        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::LowPower,
+            force_fallback_adapter: true,
+            compatible_surface: None,
+        }))
+    })?;
     let features = adapter
         .features()
         .intersection(wgpu::Features::TEXTURE_COMPRESSION_BC);
@@ -249,11 +256,11 @@ fn special_book_presenter_renders_and_reacts() {
 #[test]
 fn racesex_face_presenter_renders_head() {
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
-        eprintln!("Fallout3.esm が無いためスキップ: {ESM_PATH}");
+    if !Path::new(&esm_path()).exists() {
+        eprintln!("Fallout3.esm が無いためスキップ: {}", esm_path());
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
     let mut vm = ScriptVm::new();
     vm.initialize_from_master(&ctx);
@@ -362,15 +369,16 @@ fn racesex_face_presenter_renders_head() {
 #[test]
 fn face_check_dump_images() {
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
-        eprintln!("Fallout3.esm が無いためスキップ: {ESM_PATH}");
+    if !Path::new(&esm_path()).exists() {
+        eprintln!("Fallout3.esm が無いためスキップ: {}", esm_path());
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
 
     let tag = std::env::var("FACE_CHECK_TAG").unwrap_or_else(|_| "before".to_string());
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     std::fs::create_dir_all(dir).expect("face-check dir");
 
     let mut presenter = FacePresenter::new();
@@ -442,12 +450,13 @@ fn face_census_dump() {
     use std::io::Cursor;
 
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     std::fs::create_dir_all(dir).expect("dir");
 
     // RaceSex XML の生テキストを保存 (背景要素の確認用)。
@@ -563,12 +572,13 @@ fn projector_check_dump_images() {
     use crate::racesex_presenter::RaceSexPresenter;
 
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     std::fs::create_dir_all(dir).expect("dir");
 
     let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
@@ -697,7 +707,8 @@ fn nif_block_dump() {
 #[test]
 fn texture_alpha_dump() {
     let Some(mut rig) = build_rig() else { return };
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     std::fs::create_dir_all(dir).expect("dir");
     for path in [
         "textures\\characters\\hair\\Hair.dds",
@@ -1033,12 +1044,13 @@ fn canvas_grid_dump() {
     use crate::face_presenter::ProjectorPresenter;
 
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     std::fs::create_dir_all(dir).expect("dir");
 
     let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
@@ -1123,10 +1135,10 @@ fn projector_pick_dump() {
     use crate::face_presenter::ProjectorPresenter;
 
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
 
     let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
@@ -1162,24 +1174,19 @@ fn projector_pick_dump() {
         (150.0..830.0).contains(&fx) && (50.0..670.0).contains(&fy),
         "Face_Grab 内であること: ({fx}, {fy})"
     );
-    // パネル領域の点: (1100,600) -> タイル空間 (1100, 800) で
-    // RSM_Background [930..1270]x[550..1050] の内側。
-    let list = projector.canvas_from_window(1100.0, 600.0, w, h);
-    println!("pick list (1100,600) -> {list:?}");
+    // パネル領域の点: (950, 350) は 1280×720 時の右 CRT ガラス中央付近で
+    // Screen:0 逆投影後に RSM_Background [930..1270]x[550..1050] の内側へ戻る。
+    let list = projector.canvas_from_window(950.0, 350.0, w, h);
+    println!("pick list (950,350) -> {list:?}");
     let (lx, ly) = list.expect("提示中は写像が返る");
     assert!(
         (930.0..1270.0).contains(&lx) && (550.0..1050.0).contains(&ly),
         "RSM_Background 内であること: ({lx}, {ly})"
     );
-    // 左上隅も全面写像でタイル空間へ落ちる (ゾーンは当たらない
-    // 座標であることだけ確認する)。
+    // 左上隅は Screen:0 ジオメトリ外のため UV 逆投影は None を返す。
     let corner = projector.canvas_from_window(5.0, 5.0, w, h);
     println!("pick corner (5,5) -> {corner:?}");
-    let (cx, cy) = corner.expect("提示中は写像が返る");
-    assert!(
-        (cx - 5.0).abs() < 0.01 && (cy - 5.0 * 960.0 / 720.0).abs() < 0.01,
-        "全面スケールの値であること: ({cx}, {cy})"
-    );
+    assert!(corner.is_none(), "Screen:0 外の隅は None であること: {corner:?}");
 
     // 項目 7 の実測: 装置 NIF 自身の点光源の有無。
     let bytes = rig
@@ -1233,10 +1240,10 @@ fn projector_pick_dump() {
 #[test]
 fn head_mesh_classification_dump() {
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
     let mut presenter = FacePresenter::new();
     let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
@@ -1273,7 +1280,8 @@ fn head_mesh_classification_dump() {
 #[test]
 fn eyebrow_slots_dump() {
     let Some(mut rig) = build_rig() else { return };
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     for path in [
         "textures\\characters\\hair\\Eyebrow_n.dds",
         "textures\\characters\\hair\\Eyebrow_hl.dds",
@@ -1309,12 +1317,13 @@ fn eyebrow_slots_dump() {
 #[test]
 fn single_part_dump() {
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     let mut st = fo3_engine::chargen_menu::race_sex_state::RaceSexState::default();
     st.begin_session(&ctx, false, fo3_esm::FormId(0x00000019));
     for keep in ["Eyebrow", "NoHat", "Eye"] {
@@ -1348,7 +1357,8 @@ fn single_part_dump() {
 #[test]
 fn head_texture_dump() {
     let Some(mut rig) = build_rig() else { return };
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     for path in [
         "textures\\characters\\male\\HeadHuman.dds",
         "textures\\characters\\female\\HeadHuman.dds",
@@ -1383,12 +1393,13 @@ fn dad_world_dump() {
     use fo3_esm::FourCC;
 
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     let mut nif_cache = fo3_render::NifCache::new();
 
     for (label, base) in [("cg00dad", 0x000290A6u32), ("cg01dad", 0x0002EA46), ("cg00mom", 0x0005EDDF), ("cg02dad", 0x0002FDCF)] {
@@ -1413,6 +1424,9 @@ fn dad_world_dump() {
             primitive: None,
             lod_data: None,
             linked_ref: None,
+            encounter_zone: None,
+            leveled_seed: None,
+            unknown_subrecords: Vec::new(),
         };
         let spawn = try_resolve_actor(
             &refr,
@@ -1527,10 +1541,10 @@ fn dad_world_dump() {
 /// NPC EDID 検索 (Mom 等の FormID 特定用)。
 #[test]
 fn npc_edid_search() {
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
     for (id, npc) in &ctx.npc_map {
         let edid = npc.edid.to_ascii_lowercase();
@@ -1546,10 +1560,10 @@ fn npc_edid_search() {
 /// HDPT レコード照会 (Dad の head_parts 0x0002F21F の正体確認用)。
 #[test]
 fn headpart_lookup() {
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
     for id in [0x0002F21Fu32, 0x000B5BEA] {
         match ctx.head_part_map.get(&fo3_esm::FormId(id)) {
@@ -1629,12 +1643,13 @@ fn selection_reflection_dump() {
     use fo3_engine::chargen_menu::race_sex_state::{RaceSexState, RsmFocus, RsmItemKind};
 
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
     std::fs::create_dir_all(dir).expect("dir");
 
     let mut presenter = FacePresenter::new();
@@ -1761,10 +1776,10 @@ fn face_foundation_census_dump() {
     use std::io::Cursor;
 
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
 
     let dump_nif_counts = |vfs: &mut VfsManager, path: &str| {
@@ -1882,12 +1897,13 @@ fn face_foundation_census_dump() {
 #[test]
 fn face_foundation_levels_dump() {
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
+    if !Path::new(&esm_path()).exists() {
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path())).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
-    let dir = "/home/hatch/workspace/openfallout3/face-check";
+    let dir = dump_dir("face-check");
+    let dir = dir.as_str();
 
     let render = |presenter: &mut FacePresenter,
                   rig: &mut Rig,

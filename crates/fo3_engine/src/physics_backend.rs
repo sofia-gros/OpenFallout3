@@ -140,6 +140,11 @@ pub trait PhysicsBackend {
     /// (アニメーション追従用)。
     fn set_rigid_body_transform(&mut self, handle: RigidBodyHandle, pos: Vec3, rot: Quat);
 
+    /// 登録済み剛体および付属コライダーの有効/無効を切り替える (開扉時の通過確保用)。
+    fn set_rigid_body_enabled(&mut self, handle: RigidBodyHandle, enabled: bool) {
+        let _ = (handle, enabled);
+    }
+
     /// 登録済み剛体および紐付くコライダーを物理ワールドから
     /// 完全に削除する (アイテム取得時用)。
     fn remove_rigid_body(&mut self, handle: RigidBodyHandle);
@@ -259,6 +264,10 @@ impl PhysicsBackend for RapierPhysicsWorld {
 
     fn set_rigid_body_transform(&mut self, handle: RigidBodyHandle, pos: Vec3, rot: Quat) {
         RapierPhysicsWorld::set_rigid_body_transform(self, handle, pos, rot);
+    }
+
+    fn set_rigid_body_enabled(&mut self, handle: RigidBodyHandle, enabled: bool) {
+        RapierPhysicsWorld::set_rigid_body_enabled(self, handle, enabled);
     }
 
     fn remove_rigid_body(&mut self, handle: RigidBodyHandle) {

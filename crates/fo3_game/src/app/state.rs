@@ -92,13 +92,7 @@ impl GameSession {
             InteractRequest::OpenHacking { state, form_id } => {
                 self.set_play_mode(PlayMode::Hacking(state), Some(form_id));
             }
-            InteractRequest::OpenContainer(mut state) => {
-                // 再表示: 前回閉じた時点で保持した中身があれば、
-                // CNTO の初期値ではなくそちらで開く (配置参照ごとの
-                // 所持品ストアが未実装の間の継ぎ目)。
-                if let Some(saved) = self.container_stash.remove(&state.refr_id) {
-                    state.items = saved;
-                }
+            InteractRequest::OpenContainer(state) => {
                 self.set_play_mode(PlayMode::Container(state), None);
             }
         }
@@ -283,6 +277,13 @@ impl GameSession {
         self.game
             .setup_scripts_for_cell(dest_cell_edid, &self.scene.actors);
         self.game.register_interactable_actors_ai();
+
+        // ロード前に開いていた一時 UI / 会話 / Pip-Boy / VATS 状態を解除し、
+        // 探索操作へ確実に復帰させる (セーブデータから VATS シーンへロードした際の操作不能防止)。
+        self.pipboy.open = false;
+        self.vats.reset();
+        self.set_play_mode(PlayMode::Exploring, None);
+        self.game.vm.player_controls_enabled = true;
 
         println!("  - [QuickLoad] 世界の再構築が完了しました");
         update_window_title(&self.window, &target);

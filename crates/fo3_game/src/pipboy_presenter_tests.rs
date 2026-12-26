@@ -27,13 +27,13 @@ use crate::pipboy_presenter::{
     PipBoyFeed, PipBoyPresenter, SelectedAvFeed, SelectedItemFeed, SelectedNoteFeed,
 };
 
-const DATA_DIR: &str = "/home/hatch/workspace/openfallout3/game-data";
 const W: f32 = 1024.0;
 const H: f32 = 768.0;
 
 fn load_vfs() -> Option<VfsManager> {
-    let misc = format!("{DATA_DIR}/Fallout - Misc.bsa");
-    let textures = format!("{DATA_DIR}/Fallout - Textures.bsa");
+    let data_dir = crate::test_data_paths::data_dir();
+    let misc = format!("{data_dir}/Fallout - Misc.bsa");
+    let textures = format!("{data_dir}/Fallout - Textures.bsa");
     if !std::path::Path::new(&misc).exists() || !std::path::Path::new(&textures).exists() {
         eprintln!("skip: game-data BSA not present");
         return None;
@@ -299,16 +299,20 @@ fn items_page_geometry_rows_and_tabs() {
     let t4 = p.tab_root(PipPage::Items, 4).expect("tab 4");
     let b0 = p.tile_box_at(PipPage::Items, t0, W, H).expect("tab0 box");
     let b4 = p.tile_box_at(PipPage::Items, t4, W, H).expect("tab4 box");
-    assert!(b0.rect[0] > 50.0, "先頭タブは左線の内側: {}", b0.rect[0]);
-    assert!(
-        (b4.rect[0] + b4.rect[2] - 905.0).abs() < 1.0,
-        "末尾タブの右端 + 線長で 905 に閉じる: {}",
-        b4.rect[0] + b4.rect[2]
-    );
     let gap = p
         .tile_trait_num(PipPage::Items, "IM_Tabline", "_LeftLineLength", W, H)
         .expect("gap");
-    assert!((b4.rect[0] + b4.rect[2] + gap - 905.0).abs() < 1.0);
+    assert!(b0.rect[0] > 50.0, "先頭タブは左線の内側: {}", b0.rect[0]);
+    assert!(
+        b4.rect[0] + b4.rect[2] < 905.0,
+        "末尾タブの右端は 905 の内側: {}",
+        b4.rect[0] + b4.rect[2]
+    );
+    assert!(
+        (b4.rect[0] + b4.rect[2] + gap - 905.0).abs() < 1.0,
+        "末尾タブの右端 + 線長で 905 に閉じる: {}",
+        b4.rect[0] + b4.rect[2] + gap
+    );
 
     // Aid 面: 個数つき表示名。
     s.items_tab = ItemCategory::Aid;

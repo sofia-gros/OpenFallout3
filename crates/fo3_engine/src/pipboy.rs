@@ -20,5 +20,5 @@
 //! (SEAMS.md の S-GUI-6 残件)。
 
 /// Pip-Boy 表示中に `open_menu_type` が返す MenuMode 種別。
-/// 固有番号が未確定のため 0 (モジュール冒頭のシーム参照)。
-pub const PIPBOY_MENU_TYPE: u32 = 0;
+/// 原典 `Interface::eStatsMenu = 1003` (`fallout/interface/interface.cpp:43`)。
+pub const PIPBOY_MENU_TYPE: u32 = 1003;

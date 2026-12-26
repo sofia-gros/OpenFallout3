@@ -127,24 +127,56 @@ pub fn apply_book_values(
         dec_tex,
     );
     let remaining = dist.remaining().clamp(0, 99);
-    scene.set_mesh_diffuse(
-        device,
-        queue,
-        context,
-        nif,
-        vfs,
-        &format!("P{}_PointsRemainDigit1:0", page + 1),
-        &format!("textures\\terminals\\BBNumber{}.dds", remaining / 10),
-    );
-    scene.set_mesh_diffuse(
-        device,
-        queue,
-        context,
-        nif,
-        vfs,
-        &format!("P{}_PointsRemainDigit2:0", page + 1),
-        &format!("textures\\terminals\\BBNumber{}.dds", remaining % 10),
-    );
+    // 原典 FUN_00675030 (f3blk_00660000_o2.cpp):
+    // 残ポイントがある間は BBMessage02.dds（数字スロット付きメッセージ）を使い、
+    // 残ポイント 0 の時はディジットを隠して BBMessage01.dds を使うことで
+    // "05" と "Assign your points!" の文字重なりを防ぐ。
+    let d1_name = format!("P{}_PointsRemainDigit1:0", page + 1);
+    let d2_name = format!("P{}_PointsRemainDigit2:0", page + 1);
+    let msg_name = format!("P{}_Message:0", page + 1);
+    if remaining > 0 {
+        scene.set_mesh_visible(&d1_name, remaining >= 10);
+        scene.set_mesh_visible(&d2_name, true);
+        scene.set_mesh_diffuse(
+            device,
+            queue,
+            context,
+            nif,
+            vfs,
+            &d1_name,
+            &format!("textures\\terminals\\BBNumber{}.dds", remaining / 10),
+        );
+        scene.set_mesh_diffuse(
+            device,
+            queue,
+            context,
+            nif,
+            vfs,
+            &d2_name,
+            &format!("textures\\terminals\\BBNumber{}.dds", remaining % 10),
+        );
+        scene.set_mesh_diffuse(
+            device,
+            queue,
+            context,
+            nif,
+            vfs,
+            &msg_name,
+            "textures\\terminals\\english\\BBMessage02.dds",
+        );
+    } else {
+        scene.set_mesh_visible(&d1_name, false);
+        scene.set_mesh_visible(&d2_name, false);
+        scene.set_mesh_diffuse(
+            device,
+            queue,
+            context,
+            nif,
+            vfs,
+            &msg_name,
+            "textures\\terminals\\english\\BBMessage01.dds",
+        );
+    }
     // ページ送り提示は PC 版テクスチャへ (同梱の pc\ バリアント)。
     scene.set_mesh_diffuse(
         device,

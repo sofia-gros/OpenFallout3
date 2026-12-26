@@ -200,7 +200,7 @@ impl HackingUiState {
             return;
         }
         let mut rng = XorShiftRng::new(seed_from_clock());
-        match self.session.bracket_trick(&mut rng) {
+        match self.session.activate_bracket(&mut rng) {
             TrickOutcome::DudRemoved(word) => {
                 self.log.push(format!("DUD REMOVED: {}", word));
                 self.clamp_selection();

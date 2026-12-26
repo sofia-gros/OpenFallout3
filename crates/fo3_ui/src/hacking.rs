@@ -563,6 +563,9 @@ pub struct HackingSession {
     /// 次行継続フラグ (行ごとの特性値のモデル)。true の行は、単語が
     /// 行末を跨ぐとき次行へ '.' 上書きが続く。
     pub row_continue: Vec<bool>,
+    /// アローワンス回復が既に発動したか (原典 `HackMenu::special` フラグ)。
+    /// 1 セッションにつき最大 1 回のみ回復が発動する (`f3blk_00640000_o2.cpp:23588-23608`)。
+    pub allowance_replenished: bool,
 }
 
 impl HackingSession {
@@ -581,6 +584,7 @@ impl HackingSession {
             positions: Vec::new(),
             row_texts: Vec::new(),
             row_continue: Vec::new(),
+            allowance_replenished: false,
         }
     }
 
@@ -701,6 +705,23 @@ impl HackingSession {
         }
         self.removed.clear();
         TrickOutcome::DudRemoved(removed_word)
+    }
+
+    /// ブラケット選択時の原典ハンドラ (`f3blk_00640000_o2.cpp:23588-23608`)。
+    ///
+    /// - 未回復 (`!allowance_replenished`) かつ `rng.below(4) == 0` (25%) で
+    ///   試行回数を最大値へ回復し `allowance_replenished = true` にする。
+    /// - それ以外は `bracket_trick` (`FUN_006407d0`) でダッド単語を 1 件除去する。
+    pub fn activate_bracket(&mut self, rng: &mut impl UiRng) -> TrickOutcome {
+        if self.state != HackState::Active {
+            return TrickOutcome::NoDuds;
+        }
+        if !self.allowance_replenished && rng.below(4) == 0 {
+            self.attempts_left = self.attempts_total;
+            self.allowance_replenished = true;
+            return TrickOutcome::AllowanceReplenished;
+        }
+        self.bracket_trick(rng)
     }
 
     /// ダッド除去済みか。

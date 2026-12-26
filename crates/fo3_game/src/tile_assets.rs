@@ -23,7 +23,7 @@
 
 use std::collections::HashMap;
 
-use fo3_render::menu_tile::{EvalEnv, FontSet, ScreenEnv, TileMenu, Value};
+use fo3_render::menu_tile::{EvalEnv, FontSet, ScreenEnv, StringTable, TileMenu, Value};
 use fo3_render::TextureAtlas;
 use fo3_vfs::VfsManager;
 
@@ -133,14 +133,27 @@ pub fn load_tile_assets(
         .map(|b| TextureAtlas::parse(&String::from_utf8_lossy(&b)));
 
     let mut palette = HashMap::new();
-    // 殻の既存 HUD 緑 (S-GUI-9、実値は INI/exe 側)。
+    // 原典 INI 既定の HUD 緑・Pip-Boy 緑 (uHUDColor / uPipboyColor 既定値)。
+    // 出荷 XML の <systemcolor>&pipboy;</systemcolor> を解決するため pipboy キーも必ず登録する。
     palette.insert("hudmain".to_string(), [0.2, 1.0, 0.4]);
+    palette.insert("hudalt".to_string(), [0.2, 1.0, 0.4]);
+    palette.insert("pipboy".to_string(), [0.1, 1.0, 0.3]);
+    palette.insert("pipboy_alt".to_string(), [0.1, 1.0, 0.3]);
+
+    // 原典 exe の正規 UI 文字列テーブル (1,079 件) を基盤とし、
+    // 呼び出し側が非空の個別文字列を渡した場合のみ上書きする。
+    let mut merged_strings = StringTable::canonical().as_map().clone();
+    for (k, v) in strings {
+        if !v.is_empty() {
+            merged_strings.insert(k, v);
+        }
+    }
 
     Some(TileAssets {
         menu,
         fonts,
         atlas,
-        strings,
+        strings: merged_strings,
         palette,
         io: HashMap::new(),
     })

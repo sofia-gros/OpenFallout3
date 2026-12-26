@@ -29,19 +29,17 @@
 use crate::chargen_menu::ChargenMode;
 use crate::GameState;
 
-/// ポーズメニュー (PauseMenu) 表示中に `open_menu_type` が返す
-/// MenuMode 種別。
-///
-/// ## シーム: MenuMode 種別番号
-///
-/// Pip-Boy の種別番号 ([`crate::pipboy::PIPBOY_MENU_TYPE`]) と同じく、
-/// PauseMenu の固有番号はローカル正典 (出荷 XML・実 ESM・本
-/// リポジトリの MenuMode 対応表) からは確定できない。種別 0 は
-/// 「特定メニューなし」を意味し、引数なし MenuMode ブロックは
-/// 原典どおり入る。PauseMenu 固有の種別を待つ出荷スクリプトが
-/// 存在すれば、そのブロックは現状では発火しない (SEAMS.md の
-/// S-GUI-24 残件)。
-pub const PAUSE_MENU_TYPE: u32 = 0;
+/// ポーズメニュー (StartMenu) 表示中に `open_menu_type` が返す
+/// MenuMode 種別 (`Interface::eStartMenu = 1013`, `fallout/interface/interface.cpp:48`)。
+pub const PAUSE_MENU_TYPE: u32 = 1013;
+
+/// メッセージメニュー (MessageMenu) 表示中に `open_menu_type` が返す
+/// MenuMode 種別 (`Interface::eMessageMenu = 1001`, `fallout/interface/interface.cpp:41`)。
+pub const MESSAGE_MENU_TYPE: u32 = 1001;
+
+/// V.A.T.S. メニュー (VATSMenu) 表示中に `dispatch_menu_mode_only` が渡す
+/// MenuMode 種別 (`Interface::eVATSMenu = 1056`)。
+pub const VATS_MENU_TYPE: u32 = 1056;
 
 impl GameState {
     /// モーダルメニューが開いている場合、その MenuMode 種別を返す。
@@ -76,7 +74,7 @@ impl GameState {
             ChargenMode::CharGenSpecial(_) | ChargenMode::CharGenTags(_) => Some(1048),
             ChargenMode::None => {
                 if !self.vm.show_messages.is_empty() {
-                    Some(0)
+                    Some(MESSAGE_MENU_TYPE)
                 } else if self.vm.pause_open {
                     Some(PAUSE_MENU_TYPE)
                 } else if self.vm.pipboy_open {
@@ -137,5 +135,29 @@ impl GameState {
         // 実体化同期と次フレームのディスパッチャ・ゲートは
         // この結果を読む。
         self.vm.sync_xesp_states();
+        self.sync_player_inventory_and_equipment_from_vm();
+    }
+
+    /// ワールド更新を凍結したまま指定種別の MenuMode ブロックのみを
+    /// ディスパッチする (例: V.A.T.S. 選択中の `Begin MenuMode 1056`)。
+    pub fn dispatch_menu_mode_only(&mut self, dt: f32, menu_type: u32) {
+        self.vm.delta_time = dt;
+
+        let events: Vec<_> = self.vm.pending_events.drain(..).collect();
+        for ev in events {
+            self.dispatcher.push_event(ev);
+        }
+        let var_updates: Vec<_> = self.vm.pending_var_updates.drain(..).collect();
+        for (form_id, var_name, value) in var_updates {
+            if let Some(instance) = self.dispatcher.get_instance_mut(form_id) {
+                instance.local_vars.insert(var_name.clone(), value as f64);
+            }
+        }
+
+        self.dispatcher
+            .push_event(fo3_script::GameEvent::MenuMode { menu_type });
+        let _ = self.dispatcher.process_queue(&mut self.vm);
+        self.vm.sync_xesp_states();
+        self.sync_player_inventory_and_equipment_from_vm();
     }
 }

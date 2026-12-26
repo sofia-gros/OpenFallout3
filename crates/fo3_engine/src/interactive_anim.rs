@@ -198,8 +198,10 @@ impl InteractiveAnimator {
                     // シーケンス内タイムライン時刻
                     let t = self.progress * clip.duration;
                     if let Some(transform) = clip.sample_bone_transform(&part.node_name, t, nif) {
-                        let local_rot = transform.rotation.unwrap_or(Quat::IDENTITY);
-                        let local_pos = transform.translation.unwrap_or(Vec3::ZERO);
+                        let (_, bind_rot, bind_pos) =
+                            part.local_bind_matrix.to_scale_rotation_translation();
+                        let local_rot = transform.rotation.unwrap_or(bind_rot);
+                        let local_pos = transform.translation.unwrap_or(bind_pos);
                         let world_rot = self.base_rotation * local_rot;
                         let world_pos = self.base_translation + (self.base_rotation * local_pos);
                         (world_pos, world_rot)

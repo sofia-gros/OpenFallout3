@@ -50,6 +50,13 @@ impl NifFile {
                         data: block_bytes,
                     },
                 },
+                "NiCamera" => match NiCamera::read(&mut cursor) {
+                    Ok(cam) => NifBlock::NiCamera(cam),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
                 "NiTriShape" => match NiTriShape::read(&mut cursor) {
                     Ok(shape) => NifBlock::NiTriShape(shape),
                     Err(_) => NifBlock::Unknown {
@@ -96,6 +103,197 @@ impl NifFile {
                         type_name: block_type_name.clone(),
                         data: block_bytes,
                     },
+                },
+                "Lighting30ShaderProperty" => match BSShaderPPLightingProperty::read(&mut cursor) {
+                    Ok(prop) => NifBlock::Lighting30ShaderProperty(prop),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "TallGrassShaderProperty" => match TallGrassShaderProperty::read(&mut cursor) {
+                    Ok(prop) => NifBlock::TallGrassShaderProperty(prop),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "WaterShaderProperty" => match WaterShaderProperty::read(&mut cursor) {
+                    Ok(prop) => NifBlock::WaterShaderProperty(prop),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "SkyShaderProperty" => match SkyShaderProperty::read(&mut cursor) {
+                    Ok(prop) => NifBlock::SkyShaderProperty(prop),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "TileShaderProperty" => match TileShaderProperty::read(&mut cursor) {
+                    Ok(prop) => NifBlock::TileShaderProperty(prop),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSFurnitureMarker" => match BSFurnitureMarker::read(&mut cursor) {
+                    Ok(fm) => NifBlock::BSFurnitureMarker(fm),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "bhkHingeConstraint" => match BhkHingeConstraint::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkHingeConstraint(c),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "bhkLimitedHingeConstraint" => match BhkLimitedHingeConstraint::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkLimitedHingeConstraint(c),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "bhkRagdollConstraint" => match BhkRagdollConstraint::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkRagdollConstraint(c),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "bhkPrismaticConstraint" => match BhkPrismaticConstraint::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkPrismaticConstraint(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkMalleableConstraint" => match BhkMalleableConstraint::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkMalleableConstraint(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkBreakableConstraint" => match BhkBreakableConstraint::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkBreakableConstraint(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkAabbPhantom" => match BhkAabbPhantom::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkAabbPhantom(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkPCollisionObject" => match BhkPCollisionObject::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkPCollisionObject(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkLiquidAction" => match BhkLiquidAction::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkLiquidAction(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkOrientHingedBodyAction" => match BhkOrientHingedBodyAction::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkOrientHingedBodyAction(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkBlendController" => match BhkBlendController::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkBlendController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkPoseArray" => match BhkRawTypedBlock::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkPoseArray(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkRagdollTemplate" => match BhkRawTypedBlock::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkRagdollTemplate(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "bhkRagdollTemplateData" => match BhkRawTypedBlock::read(&mut cursor) {
+                    Ok(c) => NifBlock::BhkRagdollTemplateData(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiAlphaController" => match NiSingleInterpController::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiAlphaController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiVisController" => match NiSingleInterpController::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiVisController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "BSRefractionStrengthController" => match NiSingleInterpController::read(&mut cursor) {
+                    Ok(c) => NifBlock::BSRefractionStrengthController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "BSFrustumFOVController" => match NiSingleInterpController::read(&mut cursor) {
+                    Ok(c) => NifBlock::BSFrustumFOVController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiMaterialColorController" => match NiMaterialColorController::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiMaterialColorController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiTextureTransformController" => match NiTextureTransformController::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiTextureTransformController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiFloatExtraDataController" => match NiFloatExtraDataController::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiFloatExtraDataController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiControllerManager" => match NiControllerManager::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiControllerManager(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiDefaultAVObjectPalette" => match NiDefaultAVObjectPalette::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiDefaultAVObjectPalette(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiBoolTimelineInterpolator" => match NiBoolTimelineInterpolator::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiBoolTimelineInterpolator(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiPathInterpolator" => match NiPathInterpolator::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiPathInterpolator(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiBSplineCompFloatInterpolator" => match NiBSplineCompFloatInterpolator::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiBSplineCompFloatInterpolator(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiBSplineCompPoint3Interpolator" => match NiBSplineCompPoint3Interpolator::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiBSplineCompPoint3Interpolator(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiGeomMorpherController" => match NiGeomMorpherController::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiGeomMorpherController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiMorphData" => match NiMorphData::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiMorphData(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiBSBoneLODController" => match NiTimeController::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiBSBoneLODController(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "BSWArray" => match BSWArray::read(&mut cursor) {
+                    Ok(c) => NifBlock::BSWArray(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "BSAnimNotes" => match RawTypedBlock::read(&mut cursor) {
+                    Ok(c) => NifBlock::BSAnimNotes(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "BSDamageStage" => match RawTypedBlock::read(&mut cursor) {
+                    Ok(c) => NifBlock::BSDamageStage(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "BSTreadTransfInterpolator" => match RawTypedBlock::read(&mut cursor) {
+                    Ok(c) => NifBlock::BSTreadTransfInterpolator(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
+                },
+                "NiAdditionalGeometryData" => match RawTypedBlock::read(&mut cursor) {
+                    Ok(c) => NifBlock::NiAdditionalGeometryData(c),
+                    Err(_) => NifBlock::Unknown { type_name: block_type_name.clone(), data: block_bytes },
                 },
                 "BSShaderTextureSet" => match BSShaderTextureSet::read(&mut cursor) {
                     Ok(set) => NifBlock::BSShaderTextureSet(set),
@@ -169,6 +367,41 @@ impl NifFile {
                 },
                 "BSBound" => match BSBound::read(&mut cursor) {
                     Ok(bound) => NifBlock::BSBound(bound),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiTextKeyExtraData" => match NiTextKeyExtraData::read(&mut cursor) {
+                    Ok(extra) => NifBlock::NiTextKeyExtraData(extra),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "NiBinaryExtraData" => match NiBinaryExtraData::read(&mut cursor) {
+                    Ok(extra) => NifBlock::NiBinaryExtraData(extra),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSMultiBound" => match BSMultiBound::read(&mut cursor) {
+                    Ok(mb) => NifBlock::BSMultiBound(mb),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSMultiBoundAABB" => match BSMultiBoundAABB::read(&mut cursor) {
+                    Ok(aabb) => NifBlock::BSMultiBoundAABB(aabb),
+                    Err(_) => NifBlock::Unknown {
+                        type_name: block_type_name.clone(),
+                        data: block_bytes,
+                    },
+                },
+                "BSMultiBoundSphere" => match BSMultiBoundSphere::read(&mut cursor) {
+                    Ok(sph) => NifBlock::BSMultiBoundSphere(sph),
                     Err(_) => NifBlock::Unknown {
                         type_name: block_type_name.clone(),
                         data: block_bytes,

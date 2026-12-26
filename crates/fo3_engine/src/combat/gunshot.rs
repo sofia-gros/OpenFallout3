@@ -180,17 +180,25 @@ pub fn nearest_actor_hit<'a>(
     best
 }
 
+/// 人間 NPC 既定の部位データ (`BGSBodyPartData` FormID `0x1D`)。
+/// 根拠: `OpenFallout3-source/src/f3staging/f3blk_00540000_o2.cpp:16683`
+/// (`FUN_00455190(0x1d)`)。
+pub const DEFAULT_NPC_BODY_PART_DATA: FormId = FormId(0x0000_001D);
+
 /// ベースレコードから BPTD 部位リストを解決する。
 ///
-/// CREA の PNAM (`body_part_data`) → `body_part_map` が唯一の確定経路。
-/// NPC はシーム `S-gunhit-npc-bptd` のため None を返す。
-/// 部位の選択自体はシーム `S-gunhit-part` で未供給。
+/// CREA は PNAM (`body_part_data`)、NPC は原典既定 `0x1D` を `body_part_map` から引く。
 pub fn body_parts_for_base(
     master: &EsmMasterContext,
     base_id: FormId,
 ) -> Option<Vec<BodyPartTarget>> {
-    let creature = master.creature_map.get(&base_id)?;
-    let bptd_id = creature.body_part_data?;
+    let bptd_id = if let Some(creature) = master.creature_map.get(&base_id) {
+        creature.body_part_data?
+    } else if master.npc_map.contains_key(&base_id) {
+        DEFAULT_NPC_BODY_PART_DATA
+    } else {
+        return None;
+    };
     let bptd = master.body_part_map.get(&bptd_id)?;
     let parts: Vec<BodyPartTarget> = bptd
         .parts
@@ -202,6 +210,33 @@ pub fn body_parts_for_base(
     } else {
         Some(parts)
     }
+}
+
+/// 命中点 (円柱上の高さ割合・水平偏り) から `BPTD` 部位を選択する。
+/// 倍率は常に実 `BPTD` レコードの `damage_multiplier` をそのまま使う。
+pub fn select_body_part_for_hit(
+    parts: &[BodyPartTarget],
+    obj: &InteractableObject,
+    hit: &ActorRayHit,
+) -> Option<BodyPartTarget> {
+    if parts.is_empty() {
+        return None;
+    }
+    let ratio = (hit.height_along / obj.height.max(1.0)).clamp(0.0, 1.0);
+    let horiz = (hit.point.x - obj.position.x).hypot(hit.point.y - obj.position.y);
+    let find_av = |avs: &[i8]| parts.iter().find(|p| avs.contains(&p.actor_value)).copied();
+    let chosen = if ratio >= 0.78 {
+        find_av(&[25])
+    } else if ratio < 0.42 {
+        find_av(&[29, 30])
+    } else if horiz > obj.radius.max(1.0) * 0.55 {
+        find_av(&[27, 28])
+    } else {
+        find_av(&[26])
+    };
+    chosen
+        .or_else(|| find_av(&[26]))
+        .or_else(|| parts.first().copied())
 }
 
 #[cfg(test)]

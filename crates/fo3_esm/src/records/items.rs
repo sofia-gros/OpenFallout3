@@ -271,12 +271,15 @@ impl ContRecord {
 /// 家具定義レコード (`FURN`)。
 ///
 /// 参照元: `references/openmw/components/esm4/loadfurn.hpp:42-60`
+/// および原典 `FUN_004add50` (`f3blk_004a0000_o2.cpp:278`: `m_84` = `MNAM` マーカー有効ビットマスク)。
 #[derive(Clone, Debug, PartialEq)]
 pub struct FurnRecord {
     pub form_id: FormId,
     pub edid: String,
     pub full_name: Option<String>,
     pub model: String,
+    /// 有効な家具マーカーのビットマスク (`MNAM` 4 バイト LE、bit i = `BSFurnitureMarker.positions[i]` 有効)。
+    pub marker_flags: u32,
     pub unknown_subrecords: Vec<Subrecord>,
 }
 
@@ -285,6 +288,7 @@ impl FurnRecord {
         let mut edid = String::new();
         let mut full_name = None;
         let mut model = String::new();
+        let mut marker_flags = 0u32;
         let mut unknown_subrecords = Vec::new();
 
         for sub in subrecords {
@@ -292,6 +296,10 @@ impl FurnRecord {
                 b"EDID" => edid = sub.as_string(),
                 b"FULL" => full_name = Some(sub.as_string()),
                 b"MODL" => model = sub.as_string(),
+                b"MNAM" if sub.data.len() >= 4 => {
+                    marker_flags =
+                        u32::from_le_bytes([sub.data[0], sub.data[1], sub.data[2], sub.data[3]]);
+                }
                 _ => unknown_subrecords.push(sub.clone()),
             }
         }
@@ -301,6 +309,7 @@ impl FurnRecord {
             edid,
             full_name,
             model,
+            marker_flags,
             unknown_subrecords,
         })
     }

@@ -595,6 +595,72 @@ impl CycleType {
     }
 }
 
+/// アニメーションの可視性チャンネル (`NiVisController` -> `NiBoolInterpolator` -> `NiBoolData`)。
+///
+/// 参照元: `references/nifxml/nif.xml` (`NiVisController`, `NiBoolInterpolator`, `NiBoolData`)
+#[derive(Clone, Debug)]
+pub struct VisChannel {
+    /// キーフレームが無い場合に使う既定の可視性値 (`NiBoolInterpolator::value`)
+    pub default_value: bool,
+    /// (時刻, 可視フラグ) の昇順キーフレーム列
+    pub keys: Vec<(f32, bool)>,
+}
+
+impl VisChannel {
+    /// 指定時刻での可視フラグをステップ補間でサンプリングする。
+    pub fn sample(&self, time: f32) -> bool {
+        if self.keys.is_empty() {
+            return self.default_value;
+        }
+        let mut result = self.keys[0].1;
+        for &(t, v) in &self.keys {
+            if t <= time {
+                result = v;
+            } else {
+                break;
+            }
+        }
+        result
+    }
+}
+
+/// アニメーションの透明度チャンネル (`NiAlphaController` -> `NiFloatInterpolator` -> `NiFloatData`)。
+///
+/// 参照元: `references/nifxml/nif.xml` (`NiAlphaController`, `NiFloatInterpolator`, `NiFloatData`)
+#[derive(Clone, Debug)]
+pub struct AlphaChannel {
+    /// キーフレームが無い場合に使う既定の透明度値 (`NiFloatInterpolator::value`)
+    pub default_value: f32,
+    /// (時刻, 透明度) の昇順キーフレーム列
+    pub keys: Vec<(f32, f32)>,
+}
+
+impl AlphaChannel {
+    /// 指定時刻での透明度/モーフ重み `[0.0, 1.0]` を線形補間でサンプリングする。
+    pub fn sample(&self, time: f32) -> f32 {
+        if self.keys.is_empty() {
+            // Gamebryo #INV_FLT# センチネル (-3.4e38 等) は 0.0 扱いとする
+            if !self.default_value.is_finite() || self.default_value.abs() > 1e30 {
+                return 0.0;
+            }
+            return self.default_value.clamp(0.0, 1.0);
+        }
+        if time <= self.keys[0].0 {
+            return self.keys[0].1.clamp(0.0, 1.0);
+        }
+        for w in self.keys.windows(2) {
+            let (t0, v0) = w[0];
+            let (t1, v1) = w[1];
+            if time <= t1 {
+                let dt = (t1 - t0).max(1e-6);
+                let frac = ((time - t0) / dt).clamp(0.0, 1.0);
+                return (v0 + (v1 - v0) * frac).clamp(0.0, 1.0);
+            }
+        }
+        self.keys.last().map(|k| k.1.clamp(0.0, 1.0)).unwrap_or(1.0)
+    }
+}
+
 /// ロードされたアニメーションシーケンスプレイヤー。
 #[derive(Clone, Debug)]
 pub struct AnimationClip {
@@ -606,6 +672,12 @@ pub struct AnimationClip {
     pub frequency: f32,
     /// ボーン名ごとの制御チャンネル
     pub channels: HashMap<String, BoneChannel>,
+    /// ノード名ごとの可視性制御チャンネル (`NiVisController`)
+    pub vis_channels: HashMap<String, VisChannel>,
+    /// ノード名ごとの透明度制御チャンネル (`NiAlphaController`)
+    pub alpha_channels: HashMap<String, AlphaChannel>,
+    /// `(ノード名, モーフターゲット名)` ごとの重みチャンネル (`NiGeomMorpherController`)
+    pub morph_channels: HashMap<(String, String), AlphaChannel>,
 }
 
 impl AnimationClip {
@@ -686,6 +758,9 @@ impl AnimationClip {
             cycle_type: 0,
             frequency: 1.0,
             channels,
+            vis_channels: HashMap::new(),
+            alpha_channels: HashMap::new(),
+            morph_channels: HashMap::new(),
         })
     }
 
@@ -700,8 +775,104 @@ impl AnimationClip {
         let duration = (seq.stop_time - seq.start_time).max(0.0);
 
         let mut channels: HashMap<String, BoneChannel> = HashMap::new();
+        let mut vis_channels: HashMap<String, VisChannel> = HashMap::new();
+        let mut alpha_channels: HashMap<String, AlphaChannel> = HashMap::new();
+        let mut morph_channels: HashMap<(String, String), AlphaChannel> = HashMap::new();
         for cb in &seq.controlled_blocks {
             if let Some(bone_name) = nif.get_string(cb.node_name_index as u32) {
+                // NiVisController の NiBoolInterpolator / NiBoolData を可視性チャンネルとして抽出する。
+                // パーティクル発生器の EmitterActive 等 (NiPSysEmitterCtlr) は対象外とする。
+                if cb.interpolator >= 0 && (cb.interpolator as usize) < nif.blocks.len() {
+                    if let NifBlock::NiBoolInterpolator(bi) = &nif.blocks[cb.interpolator as usize] {
+                        let ctrl_type = nif
+                            .get_string(cb.controller_type_index as u32)
+                            .unwrap_or("");
+                        let is_vis_ctrl =
+                            ctrl_type.is_empty() || ctrl_type.contains("NiVisController");
+                        if is_vis_ctrl {
+                            let keys = if bi.data >= 0 && (bi.data as usize) < nif.blocks.len() {
+                                match &nif.blocks[bi.data as usize] {
+                                    NifBlock::NiBoolData(bd) => bd
+                                        .data
+                                        .keys
+                                        .iter()
+                                        .map(|k| (k.time, k.value))
+                                        .collect(),
+                                    _ => Vec::new(),
+                                }
+                            } else {
+                                Vec::new()
+                            };
+                            vis_channels.insert(
+                                bone_name.to_string(),
+                                VisChannel {
+                                    default_value: bi.value,
+                                    keys,
+                                },
+                            );
+                        }
+                        continue;
+                    }
+                    // NiAlphaController の NiFloatInterpolator / NiFloatData を透明度チャンネルとして抽出する。
+                    // 実例: projectorlightfx01.nif / klaxon.nif / vgeardoor01.nif
+                    if let NifBlock::NiFloatInterpolator(fi) = &nif.blocks[cb.interpolator as usize] {
+                        let ctrl_type = nif
+                            .get_string(cb.controller_type_index as u32)
+                            .unwrap_or("");
+                        if ctrl_type.contains("NiAlphaController") {
+                            let keys = if fi.data >= 0 && (fi.data as usize) < nif.blocks.len() {
+                                match &nif.blocks[fi.data as usize] {
+                                    NifBlock::NiFloatData(fd) => fd
+                                        .data
+                                        .keys
+                                        .iter()
+                                        .map(|k| (k.time, k.value))
+                                        .collect(),
+                                    _ => Vec::new(),
+                                }
+                            } else {
+                                Vec::new()
+                            };
+                            alpha_channels.insert(
+                                bone_name.to_string(),
+                                AlphaChannel {
+                                    default_value: fi.value,
+                                    keys,
+                                },
+                            );
+                            continue;
+                        }
+                        if ctrl_type.contains("NiGeomMorpherController") {
+                            let morph_name = nif
+                                .get_string(cb.interpolator_id_index as u32)
+                                .unwrap_or("")
+                                .to_string();
+                            let keys = if fi.data >= 0 && (fi.data as usize) < nif.blocks.len() {
+                                match &nif.blocks[fi.data as usize] {
+                                    NifBlock::NiFloatData(fd) => fd
+                                        .data
+                                        .keys
+                                        .iter()
+                                        .map(|k| (k.time, k.value))
+                                        .collect(),
+                                    _ => Vec::new(),
+                                }
+                            } else {
+                                Vec::new()
+                            };
+                            if !morph_name.is_empty() {
+                                morph_channels.insert(
+                                    (bone_name.to_string(), morph_name),
+                                    AlphaChannel {
+                                        default_value: fi.value,
+                                        keys,
+                                    },
+                                );
+                            }
+                            continue;
+                        }
+                    }
+                }
                 // 同一ノードに複数の ControlledBlock がある場合 (例:
                 // パーティクル発生器ノードへの float/bool 制御と変換制御の
                 // 併記)、変換チャンネルとして保持するのは変換補間器のみ。
@@ -740,7 +911,29 @@ impl AnimationClip {
                 1.0
             },
             channels,
+            vis_channels,
+            alpha_channels,
+            morph_channels,
         })
+    }
+
+    /// 指定ノード名の可視性を指定時刻でサンプリングする。
+    /// 可視性チャンネルが存在しないノードでは `None` を返す。
+    pub fn sample_visibility(&self, node_name: &str, time: f32) -> Option<bool> {
+        self.vis_channels.get(node_name).map(|ch| ch.sample(time))
+    }
+
+    /// 指定ノード名の透明度 `[0.0, 1.0]` を指定時刻でサンプリングする。
+    /// 透明度チャンネルが存在しないノードでは `None` を返す。
+    pub fn sample_alpha(&self, node_name: &str, time: f32) -> Option<f32> {
+        self.alpha_channels.get(node_name).map(|ch| ch.sample(time))
+    }
+
+    /// 指定 `(ノード名, モーフターゲット名)` の重み `[0.0, 1.0]` をサンプリングする。
+    pub fn sample_morph_weight(&self, node_name: &str, morph_name: &str, time: f32) -> Option<f32> {
+        self.morph_channels
+            .get(&(node_name.to_string(), morph_name.to_string()))
+            .map(|ch| ch.sample(time))
     }
 
     /// 指定時刻（経過秒数）を `CycleType` に従ってシーケンス内時間へ正規化する。
@@ -1217,6 +1410,9 @@ mod tests {
             cycle_type: 0,
             frequency: 1.0,
             channels: HashMap::new(),
+            vis_channels: HashMap::new(),
+            alpha_channels: HashMap::new(),
+            morph_channels: HashMap::new(),
         };
 
         // LOOP (0): 25 秒 → 25 % 10 = 5
@@ -1257,6 +1453,9 @@ mod tests {
             cycle_type: 0,
             frequency: 1.0,
             channels: HashMap::new(),
+            vis_channels: HashMap::new(),
+            alpha_channels: HashMap::new(),
+            morph_channels: HashMap::new(),
         };
         let mut player = AnimationPlayer::new(clips);
         assert!((player.current_time - 0.0).abs() < 1e-5);
@@ -1308,6 +1507,9 @@ mod tests {
             cycle_type: 2, // CLAMP
             frequency: 1.0,
             channels: HashMap::new(),
+            vis_channels: HashMap::new(),
+            alpha_channels: HashMap::new(),
+            morph_channels: HashMap::new(),
         };
         let mut player = AnimationPlayer::new(clips);
         let kf = NifFile {
@@ -1368,5 +1570,344 @@ mod tests {
         // 従来は binary_search_by 内の unwrap で panic していた
         let _ = sample_quaternion(&keys, f32::NAN);
         let _ = sample_quaternion(&keys, 0.5);
+    }
+
+    /// `NiVisController` (`NiBoolInterpolator` + `NiBoolData`) の抽出と
+    /// 時刻サンプリング (`true -> false`, `false -> true`) を検証する。
+    #[test]
+    fn test_vis_controller_channel_sampling() {
+        use fo3_nif::blocks::animation::{ControlledBlock, NiControllerSequence};
+        use fo3_nif::blocks::particles::{NiBoolData, NiBoolInterpolator};
+        use fo3_nif::types::{Key, KeyGroup, KeyType};
+
+        let seq = NiControllerSequence {
+            name_index: 0,
+            controlled_blocks: vec![
+                ControlledBlock {
+                    interpolator: 0,
+                    controller: -1,
+                    priority: 0,
+                    node_name_index: 1,
+                    property_type_index: -1,
+                    controller_type_index: 2,
+                    controller_id_index: -1,
+                    interpolator_id_index: -1,
+                },
+                ControlledBlock {
+                    interpolator: 2,
+                    controller: -1,
+                    priority: 0,
+                    node_name_index: 3,
+                    property_type_index: -1,
+                    controller_type_index: 2,
+                    controller_id_index: -1,
+                    interpolator_id_index: -1,
+                },
+            ],
+            array_grow_by: 0,
+            weight: 1.0,
+            text_keys: -1,
+            cycle_type: 2,
+            frequency: 1.0,
+            start_time: 0.0,
+            stop_time: 7.233,
+            manager: -1,
+            accum_root_name_index: -1,
+            anim_note_arrays: vec![],
+        };
+        let nif = NifFile {
+            header: NifHeader {
+                header_string: "Gamebryo File Format, Version 20.2.0.7\n".to_string(),
+                version: 0x14020007,
+                endian_type: 1,
+                user_version: 11,
+                num_blocks: 4,
+                bs_header: BSStreamHeader {
+                    bs_version: 34,
+                    author: ExportString {
+                        value: String::new(),
+                    },
+                    process_script: None,
+                    export_script: ExportString {
+                        value: String::new(),
+                    },
+                },
+                block_types: vec![],
+                block_type_indices: vec![],
+                block_sizes: vec![],
+                strings: vec![
+                    "Forward".to_string(),
+                    "BirthdayCake02".to_string(),
+                    "NiVisController".to_string(),
+                    "Morph_UnExplode".to_string(),
+                ],
+                groups: vec![],
+            },
+            blocks: vec![
+                NifBlock::NiBoolInterpolator(NiBoolInterpolator {
+                    value: true,
+                    data: 1,
+                }),
+                NifBlock::NiBoolData(NiBoolData {
+                    data: KeyGroup {
+                        interpolation: KeyType::Linear,
+                        keys: vec![
+                            Key {
+                                time: 0.0,
+                                value: true,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                            Key {
+                                time: 5.2,
+                                value: false,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                        ],
+                    },
+                }),
+                NifBlock::NiBoolInterpolator(NiBoolInterpolator {
+                    value: false,
+                    data: 3,
+                }),
+                NifBlock::NiBoolData(NiBoolData {
+                    data: KeyGroup {
+                        interpolation: KeyType::Linear,
+                        keys: vec![
+                            Key {
+                                time: 0.0,
+                                value: false,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                            Key {
+                                time: 5.2,
+                                value: true,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                        ],
+                    },
+                }),
+            ],
+        };
+
+        let clip = AnimationClip::from_controller_sequence(&nif, &seq).expect("clip");
+        assert_eq!(clip.sample_visibility("BirthdayCake02", 0.0), Some(true));
+        assert_eq!(clip.sample_visibility("BirthdayCake02", 5.167), Some(true));
+        assert_eq!(clip.sample_visibility("BirthdayCake02", 5.2), Some(false));
+        assert_eq!(clip.sample_visibility("Morph_UnExplode", 0.0), Some(false));
+        assert_eq!(clip.sample_visibility("Morph_UnExplode", 5.2), Some(true));
+        assert_eq!(clip.sample_visibility("UnknownNode", 0.0), None);
+    }
+
+    /// `NiAlphaController` (`NiFloatInterpolator` + `NiFloatData`) の抽出と
+    /// 線形補間サンプリング (`0.0 -> 0.5 -> 1.0`) を検証する。
+    #[test]
+    fn test_alpha_controller_channel_sampling() {
+        use fo3_nif::blocks::animation::{ControlledBlock, NiControllerSequence};
+        use fo3_nif::blocks::particles::{NiFloatData, NiFloatInterpolator};
+        use fo3_nif::types::{Key, KeyGroup, KeyType};
+
+        let seq = NiControllerSequence {
+            name_index: 0,
+            controlled_blocks: vec![ControlledBlock {
+                interpolator: 0,
+                controller: -1,
+                priority: 0,
+                node_name_index: 1,
+                property_type_index: -1,
+                controller_type_index: 2,
+                controller_id_index: -1,
+                interpolator_id_index: -1,
+            }],
+            array_grow_by: 0,
+            weight: 1.0,
+            text_keys: -1,
+            cycle_type: 2,
+            frequency: 1.0,
+            start_time: 0.0,
+            stop_time: 2.0,
+            manager: -1,
+            accum_root_name_index: -1,
+            anim_note_arrays: vec![],
+        };
+        let nif = NifFile {
+            header: NifHeader {
+                header_string: "Gamebryo File Format, Version 20.2.0.7\n".to_string(),
+                version: 0x14020007,
+                endian_type: 1,
+                user_version: 11,
+                num_blocks: 2,
+                bs_header: BSStreamHeader {
+                    bs_version: 34,
+                    author: ExportString {
+                        value: String::new(),
+                    },
+                    process_script: None,
+                    export_script: ExportString {
+                        value: String::new(),
+                    },
+                },
+                block_types: vec![],
+                block_type_indices: vec![],
+                block_sizes: vec![],
+                strings: vec![
+                    "Forward".to_string(),
+                    "LightCone".to_string(),
+                    "NiAlphaController".to_string(),
+                ],
+                groups: vec![],
+            },
+            blocks: vec![
+                NifBlock::NiFloatInterpolator(NiFloatInterpolator {
+                    value: 0.0,
+                    data: 1,
+                }),
+                NifBlock::NiFloatData(NiFloatData {
+                    data: KeyGroup {
+                        interpolation: KeyType::Linear,
+                        keys: vec![
+                            Key {
+                                time: 0.0,
+                                value: 0.0,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                            Key {
+                                time: 2.0,
+                                value: 1.0,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                        ],
+                    },
+                }),
+            ],
+        };
+
+        let clip = AnimationClip::from_controller_sequence(&nif, &seq).expect("clip");
+        assert!((clip.sample_alpha("LightCone", 0.0).unwrap() - 0.0).abs() < 1e-5);
+        assert!((clip.sample_alpha("LightCone", 1.0).unwrap() - 0.5).abs() < 1e-5);
+        assert!((clip.sample_alpha("LightCone", 2.0).unwrap() - 1.0).abs() < 1e-5);
+        assert_eq!(clip.sample_alpha("UnknownNode", 0.0), None);
+    }
+
+    /// `NiGeomMorpherController` (`NiFloatInterpolator` + `NiFloatData`) の抽出と
+    /// `#INV_FLT#` 既定値の安全処理・重み補間を検証する。
+    #[test]
+    fn test_geom_morpher_channel_sampling() {
+        use fo3_nif::blocks::animation::{ControlledBlock, NiControllerSequence};
+        use fo3_nif::blocks::particles::{NiFloatData, NiFloatInterpolator};
+        use fo3_nif::types::{Key, KeyGroup, KeyType};
+
+        let seq = NiControllerSequence {
+            name_index: 0,
+            controlled_blocks: vec![
+                ControlledBlock {
+                    interpolator: 0,
+                    controller: -1,
+                    priority: 0,
+                    node_name_index: 1,
+                    property_type_index: -1,
+                    controller_type_index: 2,
+                    controller_id_index: -1,
+                    interpolator_id_index: 3,
+                },
+                ControlledBlock {
+                    interpolator: 1,
+                    controller: -1,
+                    priority: 0,
+                    node_name_index: 1,
+                    property_type_index: -1,
+                    controller_type_index: 2,
+                    controller_id_index: -1,
+                    interpolator_id_index: 4,
+                },
+            ],
+            array_grow_by: 0,
+            weight: 1.0,
+            text_keys: -1,
+            cycle_type: 2,
+            frequency: 1.0,
+            start_time: 0.0,
+            stop_time: 6.0,
+            manager: -1,
+            accum_root_name_index: -1,
+            anim_note_arrays: vec![],
+        };
+        let nif = NifFile {
+            header: NifHeader {
+                header_string: "Gamebryo File Format, Version 20.2.0.7\n".to_string(),
+                version: 0x14020007,
+                endian_type: 1,
+                user_version: 11,
+                num_blocks: 3,
+                bs_header: BSStreamHeader {
+                    bs_version: 34,
+                    author: ExportString {
+                        value: String::new(),
+                    },
+                    process_script: None,
+                    export_script: ExportString {
+                        value: String::new(),
+                    },
+                },
+                block_types: vec![],
+                block_type_indices: vec![],
+                block_sizes: vec![],
+                strings: vec![
+                    "Forward".to_string(),
+                    "Morph_UnExplode:0".to_string(),
+                    "NiGeomMorpherController".to_string(),
+                    "Base".to_string(),
+                    "Morph_FullExplode".to_string(),
+                ],
+                groups: vec![],
+            },
+            blocks: vec![
+                NifBlock::NiFloatInterpolator(NiFloatInterpolator {
+                    value: -f32::MAX, // #INV_FLT#
+                    data: -1,
+                }),
+                NifBlock::NiFloatInterpolator(NiFloatInterpolator {
+                    value: -f32::MAX,
+                    data: 2,
+                }),
+                NifBlock::NiFloatData(NiFloatData {
+                    data: KeyGroup {
+                        interpolation: KeyType::Linear,
+                        keys: vec![
+                            Key {
+                                time: 5.0,
+                                value: 0.0,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                            Key {
+                                time: 6.0,
+                                value: 1.0,
+                                forward: None,
+                                backward: None,
+                                tbc: None,
+                            },
+                        ],
+                    },
+                }),
+            ],
+        };
+
+        let clip = AnimationClip::from_controller_sequence(&nif, &seq).expect("clip");
+        assert_eq!(clip.sample_morph_weight("Morph_UnExplode:0", "Base", 0.0), Some(0.0));
+        assert!((clip.sample_morph_weight("Morph_UnExplode:0", "Morph_FullExplode", 5.5).unwrap() - 0.5).abs() < 1e-5);
+        assert!((clip.sample_morph_weight("Morph_UnExplode:0", "Morph_FullExplode", 6.0).unwrap() - 1.0).abs() < 1e-5);
     }
 }

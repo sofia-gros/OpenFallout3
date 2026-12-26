@@ -106,10 +106,17 @@ pub struct DialogState {
     /// 挨拶 INFO の開始時スクリプト (会話開始時に 1 回だけ実行される)。
     /// 原典では挨拶も通常の応答と同じく INFO の result script を
     /// begin/end で実行する (例: CG04Amata の挨拶 INFO 0x0002574D の
-    /// begin が `setstage CG04 4` を担う)。従来は挨拶のテキストだけが
-    /// 使われスクリプトが黙って落ちていた。
+    /// begin が `setstage CG04 4` を担う)。
     /// (スクリプトソース, 対象 INFO の FormID)
     greeting_begin_script: Option<(String, Option<FormId>)>,
+    /// 原典 `MenuTopicManager::FUN_006c93d0` (f3blk_006c0000_o2.cpp:3485-3514) 準拠:
+    /// 話者の通常 TopLevel トピック一覧 (TCLT を持たない応答の終了後に復帰する先)。
+    top_level_choices: Vec<DialogChoice>,
+    /// 直前に選択した応答の終了後に現在リストを置換する TCLT 選択肢 (`Some([])` なら
+    /// `top_level_choices` へ復帰、`Some(non_empty)` ならその TCLT のみを提示)。
+    pending_next_choices: Option<Vec<DialogChoice>>,
+    /// SayOnce で消費済みの INFO FormID 集合 (TopLevel 復帰時に再表示させない)。
+    consumed_say_once: std::collections::HashSet<FormId>,
     /// チャレンジロール用の軽量 RNG 状態 (xorshift64)
     rng_state: u64,
 }
@@ -117,19 +124,11 @@ pub struct DialogState {
 impl DialogState {
     /// 新しい会話ダイアログ状態を生成する。
     /// 初期状態は NPC の Greeting セリフ表示フェーズ (`DialogPhase::ShowingSpeech`)。
-    pub fn new(npc_name: &str, initial_greeting: &str, mut raw_choices: Vec<DialogChoice>) -> Self {
-        // 会話終了 ("さようなら" / Goodbye) 選択肢が末尾に無ければ自動付加
-        if !raw_choices.iter().any(|c| c.is_goodbye) {
-            raw_choices.push(DialogChoice::simple(
-                "さようなら。".to_string(),
-                "またな。".to_string(),
-                true,
-                None,
-                None,
-                None,
-            ));
-        }
-
+    ///
+    /// 原典 `DialogMenu` / `MenuTopicManager` (`f3blk_00620000_o2.cpp:34028`) 準拠:
+    /// 偽の「さようなら。」モック選択肢は一切追加しない。会話終了は GOODBYE フラグ
+    /// (`0x0001`) または有効トピック 0 件 (`!controller->FUN_006c83c0(1)`) でのみ起こる。
+    pub fn new(npc_name: &str, initial_greeting: &str, raw_choices: Vec<DialogChoice>) -> Self {
         let seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos() as u64)
@@ -138,6 +137,7 @@ impl DialogState {
         Self {
             npc_name: npc_name.to_string(),
             current_speech: initial_greeting.to_string(),
+            top_level_choices: raw_choices.clone(),
             choices: raw_choices,
             selected_index: 0,
             phase: DialogPhase::ShowingSpeech,
@@ -147,7 +147,21 @@ impl DialogState {
             menu_runtime: None,
             pending_end_script: None,
             greeting_begin_script: None,
+            pending_next_choices: None,
+            consumed_say_once: std::collections::HashSet::new(),
             rng_state: seed | 1,
+        }
+    }
+
+    /// 話者の通常 TopLevel トピック一覧を設定する (`FUN_006c93d0` の非 TCLT 復帰先)。
+    pub fn set_top_level_choices(&mut self, top_level: Vec<DialogChoice>) {
+        self.top_level_choices = top_level;
+    }
+
+    /// 会話開始時に挨拶の begin スクリプトを即時実行する (原典 `FUN_0063e730` 準拠)。
+    pub fn start_with_vm(&mut self, vm: &mut ScriptVm) {
+        if let Some((script, info_id)) = self.greeting_begin_script.take() {
+            let _ = vm.execute_result_script(&script, info_id);
         }
     }
 
@@ -163,6 +177,16 @@ impl DialogState {
     ) {
         self.greeting_begin_script = begin.map(|s| (s, info_id));
         self.pending_end_script = end.map(|s| (s, info_id));
+    }
+
+    /// 未実行の挨拶 begin / end スクリプトをすべて消化する（Escape 強制離脱時用）。
+    pub fn flush_pending_scripts(&mut self, vm: &mut ScriptVm) {
+        if let Some((script, info_id)) = self.greeting_begin_script.take() {
+            let _ = vm.execute_result_script(&script, info_id);
+        }
+        if let Some((script, info_id)) = self.pending_end_script.take() {
+            let _ = vm.execute_result_script(&script, info_id);
+        }
     }
 
     /// 0.0 〜 100.0 のチャレンジロール値を生成する (xorshift64)。
@@ -209,35 +233,51 @@ impl DialogState {
         }
     }
 
-    /// 次のフェーズへ進める、または選択肢を決定する。
-    #[allow(dead_code)]
-    pub fn advance(&mut self) -> bool {
-        let mut dummy_vm = ScriptVm::new();
-        self.advance_with_vm(&mut dummy_vm)
-    }
-
-    /// スクリプト VM と連携して次へ進める。トピック決定時は INFO の
-    /// begin スクリプトを、セリフ表示の終了時は end スクリプトを実行する (S-PD-1)。
-    /// 会話が完全に終了した場合は true を返す。
+    /// スクリプト VM と連携して次へ進める。
+    /// 原典 `DialogMenu::FUN_0063e730` (`f3blk_00620000_o2.cpp:34028`) と
+    /// `MenuTopicManager::FUN_006c93d0` (`f3blk_006c0000_o2.cpp:3485`) に準拠:
+    /// - セリフ終了時に end スクリプトを実行。
+    /// - GOODBYE 保留中、または `FUN_006c93d0` 後のトピック一覧が空なら会話終了。
+    /// - 応答に TCLT があれば現在リストを TCLT で置換 (追記しない)、無ければ
+    ///   TopLevel トピック一覧 (SayOnce 消費済み除外) へ復帰する。
     pub fn advance_with_vm(&mut self, vm: &mut ScriptVm) -> bool {
         match self.phase {
             DialogPhase::ShowingSpeech => {
-                // 挨拶の開始時スクリプト: 会話の最初の前進で 1 回だけ
-                // 実行する (原典では挨拶の開始時点で実行される。
-                // end より先に実行される順序を保つ)。
+                // 未実行の挨拶 begin スクリプトがあれば先に消化 (start_with_vm 未呼出時の保護)。
                 if let Some((script, info_id)) = self.greeting_begin_script.take() {
                     let _ = vm.execute_result_script(&script, info_id);
                 }
-                // 応答の表示終了: 終了時スクリプト (end ブロックのみ) を
-                // 1 回だけ実行する (S-PD-1)。
+                // 応答の表示終了: 終了時スクリプト (end ブロックのみ) を 1 回だけ実行。
                 if let Some((script, info_id)) = self.pending_end_script.take() {
                     let _ = vm.execute_result_script(&script, info_id);
                 }
                 if self.is_goodbye_pending {
                     self.is_closed = true;
+                    return true;
+                }
+                // 原典 MenuTopicManager::FUN_006c93d0: 応答完了後にトピック一覧を再構築。
+                if let Some(next_tclt) = self.pending_next_choices.take() {
+                    if !next_tclt.is_empty() {
+                        self.choices = next_tclt;
+                    } else {
+                        self.choices = self
+                            .top_level_choices
+                            .iter()
+                            .filter(|c| {
+                                c.info_form_id
+                                    .map(|id| !self.consumed_say_once.contains(&id))
+                                    .unwrap_or(true)
+                            })
+                            .cloned()
+                            .collect();
+                    }
+                    self.selected_index = 0;
+                }
+                if self.choices.is_empty() {
+                    // 原典 FUN_0063e730: `!controller->FUN_006c83c0(1)` -> transition = 3 -> FUN_0063d0a0()
+                    self.is_closed = true;
                     true
                 } else {
-                    // トピック選択一覧フェーズへ移行
                     self.phase = DialogPhase::ShowingTopics;
                     false
                 }
@@ -250,9 +290,6 @@ impl DialogState {
                         None => false,
                     };
                     if failed {
-                        // 失敗時の好感度変化: 原典は話者へ ModDisposition
-                        // (FUN_005853d0) を適用する。VM の好感度ストアは
-                        // スクリプト層 GetDisposition と同じキーを使う
                         if let (Some(delta), Some(sp)) =
                             (choice.challenge_failure_disposition, self.speaker)
                         {
@@ -260,28 +297,16 @@ impl DialogState {
                             let cur = vm.locals.get(&key).copied().unwrap_or(50.0);
                             vm.locals.insert(key, cur + delta);
                         }
-                        // 失敗: 失敗セリフを表示し、TCLF の選択肢を追加。
-                        // チャレンジ選択肢自体は消費される (再挑戦不可)。
                         self.current_speech = choice
                             .failure_response
                             .clone()
                             .unwrap_or_else(|| "...".to_string());
-                        let idx = self.selected_index;
-                        self.choices.remove(idx);
-                        if self.selected_index >= self.choices.len()
-                            && !self.choices.is_empty()
-                        {
-                            self.selected_index = self.choices.len() - 1;
+                        if let Some(id) = choice.info_form_id {
+                            self.consumed_say_once.insert(id);
                         }
-                        self.push_new_choices(choice.failure_choices.clone());
+                        self.pending_next_choices = Some(choice.failure_choices.clone());
                     } else {
                         self.current_speech = choice.response.clone();
-                        // 応答の開始: 開始時スクリプト (begin ブロックのみ) を
-                        // 実行し、終了時スクリプトはセリフ表示の終了まで
-                        // 保留する (S-PD-1: 従来は end 優先の合体ソースが
-                        // 選択時に 1 回だけ実行され、begin のみの INFO は
-                        // begin が、end のみの INFO は end が開始時に
-                        // 流れる不整合があった)。
                         if let Some(script) = &choice.begin_script {
                             let _ = vm.execute_result_script(script, choice.info_form_id);
                         }
@@ -292,23 +317,13 @@ impl DialogState {
                         if choice.is_goodbye {
                             self.is_goodbye_pending = true;
                         }
-                        // TCLT: 成功した INFO が開放するトピックを選択肢へ追加
-                        self.push_new_choices(choice.added_choices.clone());
-                        // SayOnce: 発言済みの選択肢は一覧から除去
                         if choice.say_once {
-                            if let Some(pos) = self
-                                .choices
-                                .iter()
-                                .position(|c| c.info_form_id == choice.info_form_id)
-                            {
-                                self.choices.remove(pos);
-                                if self.selected_index >= self.choices.len()
-                                    && !self.choices.is_empty()
-                                {
-                                    self.selected_index = self.choices.len() - 1;
-                                }
+                            if let Some(id) = choice.info_form_id {
+                                self.consumed_say_once.insert(id);
                             }
                         }
+                        // TCLT による置換候補を応答終了後 (FUN_006c93d0) まで保持する。
+                        self.pending_next_choices = Some(choice.added_choices.clone());
                     }
                     // NPC の応答セリフを表示するフェーズへ遷移
                     self.phase = DialogPhase::ShowingSpeech;
@@ -351,16 +366,25 @@ mod tests {
                 None,
                 None,
             ),
+            DialogChoice::simple(
+                "また後でな。".to_string(),
+                "またな。".to_string(),
+                true,
+                None,
+                None,
+                None,
+            ),
         ];
 
         let mut dialog = DialogState::new("Colin Moriarty", "何か用か？", choices.clone());
         // 初期状態はセリフ表示フェーズ
         assert_eq!(dialog.phase, DialogPhase::ShowingSpeech);
-        assert_eq!(dialog.choices.len(), 3); // Goodbye 自動付加で3個
+        assert_eq!(dialog.choices.len(), 3);
         assert_eq!(dialog.selected_index, 0);
 
-        // 1回目の advance でトピック一覧へ遷移
-        let closed = dialog.advance();
+        // 1回目の advance_with_vm でトピック一覧へ遷移
+        let mut vm = ScriptVm::new();
+        let closed = dialog.advance_with_vm(&mut vm);
         assert!(!closed);
         assert_eq!(dialog.phase, DialogPhase::ShowingTopics);
 
@@ -374,7 +398,6 @@ mod tests {
 
         // トピック決定: advance_with_vm でセリフ表示へ遷移。
         // S-PD-1: 選択時は begin のみが実行され、end はまだ実行されない。
-        let mut vm = ScriptVm::new();
         let closed = dialog.advance_with_vm(&mut vm);
         assert!(!closed);
         assert_eq!(dialog.phase, DialogPhase::ShowingSpeech);
@@ -403,8 +426,8 @@ mod tests {
         assert_eq!(dialog.current_speech, "またな。");
         assert!(dialog.is_goodbye_pending);
 
-        // Goodbye セリフ表示後に advance を呼ぶと終了
-        let closed = dialog.advance();
+        // Goodbye セリフ表示後に advance_with_vm を呼ぶと終了
+        let closed = dialog.advance_with_vm(&mut vm);
         assert!(closed);
         assert!(dialog.is_closed);
     }

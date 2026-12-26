@@ -30,6 +30,7 @@ pub struct TextEditPresenter {
     loaded: Option<TileAssets>,
     load_failed: bool,
     opened_at: Option<Instant>,
+    click_zones: Vec<fo3_engine::chargen_menu::ChargenClickZone>,
 }
 
 impl Default for TextEditPresenter {
@@ -44,7 +45,12 @@ impl TextEditPresenter {
             loaded: None,
             load_failed: false,
             opened_at: None,
+            click_zones: Vec::new(),
         }
+    }
+
+    pub fn click_zones(&self) -> &[fo3_engine::chargen_menu::ChargenClickZone] {
+        &self.click_zones
     }
 
     /// メニューが閉じられたときに呼ぶ (フェード時計をリセット)。
@@ -109,6 +115,19 @@ impl TextEditPresenter {
             "string",
             Value::Text(format!("{name}_")),
         );
+        // OK ボタンのクリック領域を登録する (texteditmenu.xml の textedit_ok_button)。
+        self.click_zones.clear();
+        for btn_name in ["textedit_ok_button", "ok_button", "textedit_done"] {
+            if let Some(b) = menu.tile_box(&env, btn_name) {
+                if b.rect[2] > 1.0 && b.rect[3] > 1.0 {
+                    self.click_zones.push(fo3_engine::chargen_menu::ChargenClickZone {
+                        rect: b.rect,
+                        action: fo3_engine::chargen_menu::ChargenClickAction::Next,
+                    });
+                    break;
+                }
+            }
+        }
         let items = menu.draw(&env, atlas.as_ref(), fade);
         fo3_render::menu_tile::emit_batch(&items, batch);
         true

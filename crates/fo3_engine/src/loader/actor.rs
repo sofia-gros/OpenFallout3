@@ -60,6 +60,8 @@ pub struct CellNpcSpawn {
     pub race: FormId,
     pub outfit_model: Option<String>,
     pub head_gear_model: Option<String>,
+    /// 眼鏡 (`FO3_EYE_GLASSES`) と帽子 (`FO3_HAT`) など重複しない追加頭部装備 NIF
+    pub extra_head_gear_models: Vec<String>,
     /// 左手スロット装備のモデル (原典のバイペッドは左右独立スロット)
     pub left_hand_gear_model: Option<String>,
     /// 右手スロット装備のモデル
@@ -112,24 +114,47 @@ pub fn try_resolve_actor(
     let candidate_items = resolve_candidate_items(&raw_items, lvli_map);
 
     let mut outfit_model = None;
-    let mut head_gear_model = None;
+    let mut head_gear_model: Option<String> = None;
+    let mut extra_head_gear_models: Vec<String> = Vec::new();
+    let mut used_head_slots: u32 = 0;
     let mut left_hand_gear_model: Option<String> = None;
     let mut right_hand_gear_model: Option<String> = None;
     let mut weapon_model = None;
     let mut has_hat = false;
     let mut hide_hair = false;
 
+    const HEAD_SLOT_MASK: u32 = fo3_esm::records::armo::armor_flags::FO3_HEAD
+        | fo3_esm::records::armo::armor_flags::FO3_HAT
+        | fo3_esm::records::armo::armor_flags::FO3_HEADBAND
+        | fo3_esm::records::armo::armor_flags::FO3_EYE_GLASSES
+        | fo3_esm::records::armo::armor_flags::FO3_MASK;
+
     for item_id in candidate_items {
         if let Some(armo) = armor_map.get(&item_id) {
             let model_path = armo.model_for_gender(npc.is_female);
-            if armo.is_head() && head_gear_model.is_none() {
-                if let Some(m) = model_path {
-                    head_gear_model = Some(m.to_string());
-                    if armo.shows_hat() {
-                        has_hat = true;
-                    }
-                    if armo.hides_hair() {
-                        hide_hair = true;
+            if armo.is_head() {
+                let slot_bits = armo.armor_flags & HEAD_SLOT_MASK;
+                let slot_free = if slot_bits != 0 {
+                    (used_head_slots & slot_bits) == 0
+                } else {
+                    head_gear_model.is_none()
+                };
+                if slot_free {
+                    if let Some(m) = model_path {
+                        used_head_slots |= slot_bits;
+                        if head_gear_model.is_none() {
+                            head_gear_model = Some(m.to_string());
+                        } else {
+                            extra_head_gear_models.push(m.to_string());
+                        }
+                        if armo.shows_hat() {
+                            has_hat = true;
+                        }
+                        // 帽子フラグ (FO3_HAT) を持つパーティーハット等は Hat 用髪メッシュへ
+                        // 切り替える用途であり、髪自体を削除してはならない。
+                        if armo.hides_hair() && !armo.shows_hat() {
+                            hide_hair = true;
+                        }
                     }
                 }
             } else if armo.is_upper_body() && outfit_model.is_none() {
@@ -218,6 +243,7 @@ pub fn try_resolve_actor(
         race: npc.race,
         outfit_model,
         head_gear_model,
+        extra_head_gear_models,
         left_hand_gear_model,
         right_hand_gear_model,
         weapon_model,
@@ -311,10 +337,27 @@ pub fn build_scene_actors(
             npc.hair_model.as_deref(),
             npc.hide_hair,
         );
+        // 追加の重複しない頭部装備 (眼鏡 + 帽子等) を部位列へ追加する。
+        part_paths.extend(npc.extra_head_gear_models.iter().map(|p| {
+            let lower = p.to_ascii_lowercase();
+            if lower.starts_with("meshes\\") || lower.starts_with("meshes/") {
+                p.clone()
+            } else {
+                format!("meshes\\{}", p.replace('/', "\\"))
+            }
+        }));
         // NPC 自身の頭部パーツ (眉・髭) を部位列へ追加する
         // (顔提示器 head_scene の解決と同一。種族部位・髪の後段)。
-        part_paths.extend(npc.head_part_models.iter().cloned());
+        part_paths.extend(npc.head_part_models.iter().map(|p| {
+            let lower = p.to_ascii_lowercase();
+            if lower.starts_with("meshes\\") || lower.starts_with("meshes/") {
+                p.clone()
+            } else {
+                format!("meshes\\{}", p.replace('/', "\\"))
+            }
+        }));
         let mut parts = Vec::new();
+        let mut part_src: Vec<String> = Vec::new();
         // 顔モーフ用 TRI はパーツ NIF と同名 (.nif → .tri) で解決する。
         // `parts` と添字を揃えるため、NIF が読めたパーツについてのみ
         // 対応する TRI (無ければ None) を並行して積む。
@@ -323,6 +366,7 @@ pub fn build_scene_actors(
             let nif = nif_cache.get_or_load(path, vfs).ok();
             if let Some(p) = nif {
                 parts.push(p);
+                part_src.push(path.clone());
                 let tri = if path.to_ascii_lowercase().ends_with(".nif") {
                     let tri_path = format!("{}tri", &path[..path.len() - 3]);
                     tri_cache
@@ -457,9 +501,49 @@ pub fn build_scene_actors(
                 .and_then(|b| fo3_render::parse_geometry_morph(&b).ok());
             egm_cache.insert(egm_path.clone(), parsed);
         }
-        let egm_ref = egm_cache.get(&egm_path).and_then(|o| o.as_ref());
         let fg_sym_ref = composed_fg_sym.as_deref();
         let fg_asym_ref = composed_fg_asym.as_deref();
+
+        // 頭部以外のパーツ (髪・眉・目・髭) へもそれぞれの EGM を適用する
+        // (原典 FUN_005923f0 / FUN_0058ff50、head_scene.rs と同一規則)。
+        // 頭部のみモーフすると Doctor Li 等の頭皮が髪メッシュを突き抜ける。
+        if let (Some(sym), Some(asym)) = (fg_sym_ref, fg_asym_ref) {
+            let head_file = head_model
+                .rsplit('\\')
+                .next()
+                .unwrap_or(&head_model)
+                .to_ascii_lowercase();
+            let hair_file = npc.hair_model.as_deref().map(|h| {
+                h.replace('/', "\\")
+                    .rsplit('\\')
+                    .next()
+                    .unwrap_or(h)
+                    .to_ascii_lowercase()
+            });
+            for (i, src) in part_src.iter().enumerate() {
+                let file = src
+                    .rsplit('\\')
+                    .next()
+                    .unwrap_or(src)
+                    .to_ascii_lowercase();
+                if file == head_file {
+                    continue;
+                }
+                let hair_variants = hair_file.as_deref() == Some(file.as_str());
+                if let Some(morphed) = morph_npc_part_nif(
+                    &parts[i],
+                    src,
+                    hair_variants,
+                    vfs,
+                    &mut egm_cache,
+                    sym,
+                    asym,
+                ) {
+                    parts[i] = Arc::new(morphed);
+                }
+            }
+        }
+        let egm_ref = egm_cache.get(&egm_path).and_then(|o| o.as_ref());
 
         let (npc_kf, npc_clip) = {
             let base_id = npc.base_form_id;
@@ -677,4 +761,93 @@ pub fn try_resolve_creature(
         template_source,
         via_leveled_list,
     })
+}
+
+/// ワールド NPC の頭部以外パーツ (髪・眉・目・髭) にそのパーツ自身の EGM を
+/// FaceGen 係数で適用した複製を返す。EGM が無いパーツは None。
+///
+/// 原典の割当 (f3_decomp `FUN_005923f0` / `FUN_0058ff50` / `FUN_0058c320`):
+/// - 頭部スロット・PNAM 追加パーツ: `<素名>.egm`
+/// - 髪: `<素名>nohat.egm` / `<素名>hat.egm` (無ければ `<素名>.egm`)
+fn morph_npc_part_nif(
+    nif: &NifFile,
+    model_path: &str,
+    hair_variants: bool,
+    vfs: &mut VfsManager,
+    egm_cache: &mut HashMap<String, Option<fo3_render::GeometryMorph>>,
+    fg_sym: &[f32],
+    fg_asym: &[f32],
+) -> Option<NifFile> {
+    use fo3_nif::NifBlock;
+    let base = model_path.to_ascii_lowercase();
+    let base = base.strip_suffix(".nif")?;
+    let mut out = nif.clone();
+    let mut applied = false;
+    for bi in 0..out.blocks.len() {
+        let (name, data_idx) = match &out.blocks[bi] {
+            NifBlock::NiTriShape(s) => (
+                out.get_string(s.geom.av.net.name_index)
+                    .unwrap_or("")
+                    .to_string(),
+                s.geom.data,
+            ),
+            NifBlock::NiTriStrips(s) => (
+                out.get_string(s.geom.av.net.name_index)
+                    .unwrap_or("")
+                    .to_string(),
+                s.geom.data,
+            ),
+            _ => continue,
+        };
+        let lname = name.to_ascii_lowercase();
+        let egm_path = if hair_variants && lname.contains("nohat") {
+            format!("{base}nohat.egm")
+        } else if hair_variants && lname.contains("hat") {
+            format!("{base}hat.egm")
+        } else {
+            format!("{base}.egm")
+        };
+        if !egm_cache.contains_key(&egm_path) {
+            let loaded = vfs
+                .read(&egm_path)
+                .ok()
+                .and_then(|b| fo3_render::parse_geometry_morph(&b).ok())
+                .or_else(|| {
+                    if hair_variants && egm_path.ends_with("nohat.egm") {
+                        let plain = format!("{base}.egm");
+                        vfs.read(&plain)
+                            .ok()
+                            .and_then(|b| fo3_render::parse_geometry_morph(&b).ok())
+                    } else {
+                        None
+                    }
+                });
+            egm_cache.insert(egm_path.clone(), loaded);
+        }
+        let Some(morph) = egm_cache.get(&egm_path).and_then(|o| o.as_ref()) else {
+            continue;
+        };
+        if data_idx < 0 {
+            continue;
+        }
+        let common = match &mut out.blocks[data_idx as usize] {
+            NifBlock::NiTriShapeData(d) => &mut d.common,
+            NifBlock::NiTriStripsData(d) => &mut d.common,
+            _ => continue,
+        };
+        let mut positions: Vec<[f32; 3]> =
+            common.vertices.iter().map(|v| [v.x, v.y, v.z]).collect();
+        fo3_render::apply_geometry_morph(&mut positions, morph, fg_sym, fg_asym);
+        for (v, p) in common.vertices.iter_mut().zip(positions.iter()) {
+            v.x = p[0];
+            v.y = p[1];
+            v.z = p[2];
+        }
+        applied = true;
+    }
+    if applied {
+        Some(out)
+    } else {
+        None
+    }
 }

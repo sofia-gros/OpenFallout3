@@ -34,7 +34,6 @@ use crate::player_attack::PlayerAttackPhase;
 use crate::GameState;
 
 const PLAYER_FORM_ID: FormId = FormId(0x0000_0014);
-const READY_HOLD_SECS: f32 = 0.25;
 pub(crate) const POWER_HOLD_SECS: f32 = 0.3;
 
 /// `update_actors` のプレイヤー効果処理直後から毎フレーム呼ばれる。
@@ -76,6 +75,12 @@ pub fn tick_player_attack(
     observe_block_hit(game, seams);
     if !game.player.attack.initialized || game.player.attack.equipped_seen != equipped {
         handle_equip_change(game, seams, equipped);
+    }
+    if let Some((ammo, _)) = gun_info(record.as_ref(), class) {
+        let total = total_ammo(game, ammo);
+        if game.player.attack.loaded_ammo > total {
+            game.player.attack.loaded_ammo = total;
+        }
     }
     advance_phase(game, seams, input, dt, equipped, record.as_ref(), class);
 
@@ -246,11 +251,19 @@ pub(super) fn cancel_action(game: &mut GameState, seams: &mut FrameSeams<'_>) {
     game.player.attack.pending_attack = false;
 }
 
-/// 打撃を、駆動側が解決した武器の明示で解決する。
+/// 打撃を、駆動側が解決した武器と実姿勢の明示で解決する。
 pub(super) fn strike(game: &mut GameState, seams: &FrameSeams<'_>, input: &PlayerInput, weapon: Option<FormId>) {
     let eye = seams.camera.eye_position();
     let aim = seams.camera.forward_vector();
-    crate::action::perform_player_attack_with_weapon(game, eye, aim, input.sneak, weapon);
+    let moving = input.forward || input.backward || input.left || input.right || input.auto_move;
+    let posture = fo3_combat::Posture {
+        iron_sights: game.player.player_camera.is_aiming,
+        crouched: input.sneak,
+        walking: moving && !input.run,
+        running: moving && input.run,
+        drift: 0.0,
+    };
+    crate::action::perform_player_attack_with_posture(game, eye, aim, posture, weapon);
 }
 
 /// 対応銃の (弾薬, 装弾数)。クラスが銃で、レコードが弾薬を持つ場合のみ。
@@ -262,62 +275,50 @@ pub(super) fn gun_info(record: Option<&WeapRecord>, class: Option<AnimClass>) ->
     Some((rec.ammo_id?, rec.clip_size as u32))
 }
 
-/// 予備弾薬数。世界取得は両ストアへ書くが、スクリプト追加は VM のみ
-/// のため、合計ではなく大きい方を予備として読む (二重計上しない)。
+/// 弾薬の総所持数 (原典 `FUN_006ffc60`: 装填数を含めた総在庫)。
+pub(crate) fn total_ammo(game: &GameState, ammo: FormId) -> u32 {
+    game.inventory.get_count(ammo)
+}
+
+/// 予備弾薬数 (総所持数 − 現装填数)。
 pub(super) fn reserve_ammo(game: &GameState, ammo: FormId) -> u32 {
-    game.inventory
-        .get_count(ammo)
-        .max(game.vm.get_item_count(ammo))
+    total_ammo(game, ammo).saturating_sub(game.player.attack.loaded_ammo)
 }
 
-/// 両ストアから同数を引く (各ストアは自身の残量でクランプ)。
-pub(super) fn deduct_ammo(game: &mut GameState, ammo: FormId, count: u32) {
-    game.inventory.remove_item(ammo, count);
-    game.vm.remove_item(ammo, count);
+/// 1 射撃あたりの弾薬消費数 (`DNAM.ammoUse`、0 なら 1 扱い)。
+pub(crate) fn ammo_use_of(record: Option<&WeapRecord>) -> u32 {
+    record
+        .and_then(|r| r.dnam.as_ref())
+        .map(|d| d.ammo_use().max(1) as u32)
+        .unwrap_or(1)
 }
 
-/// 弾倉の残弾を両ストアへ戻す。
-fn return_loaded_rounds(game: &mut GameState) {
-    let weapon = game.player.attack.loaded_weapon;
-    let loaded = game.player.attack.loaded_ammo;
-    game.player.attack.loaded_ammo = 0;
-    game.player.attack.loaded_weapon = None;
-    let (Some(weapon), true) = (weapon, loaded > 0) else {
-        return;
-    };
-    let Some(rec) = game.master_context.weapon_map.get(&weapon) else {
-        return;
-    };
-    let Some(ammo) = rec.ammo_id else { return };
-    let name = game
-        .master_context
-        .ammo_map
-        .get(&ammo)
-        .and_then(|a| a.full_name.clone())
-        .unwrap_or_default();
-    game.inventory.add_item(ammo, loaded, &name);
-    game.vm.add_item(ammo, loaded);
+/// 発射時の弾薬消費 (原典 `vSpend`, `f3blk_004a0000_o2.cpp:51277`)。
+/// 総在庫と装填数を同時に減算し、VM 側へも同期する。
+pub(crate) fn spend_ammo(game: &mut GameState, ammo: FormId, count: u32) {
+    game.remove_player_item(ammo, count);
+    let rem = total_ammo(game, ammo);
+    game.player.attack.loaded_ammo = game.player.attack.loaded_ammo.saturating_sub(count).min(rem);
 }
 
-/// 新規装備時の初期装填 (予備から装弾数までを移す)。
-fn initial_loaded_ammo(game: &mut GameState, weapon: Option<FormId>) -> u32 {
+/// 新規装備時の初期装填数 (原典 `FUN_006ffc60`: 在庫からは先引きしない)。
+fn initial_loaded_ammo(game: &GameState, weapon: Option<FormId>) -> u32 {
     let Some(weapon) = weapon else { return 0 };
-    let record = game.master_context.weapon_map.get(&weapon).cloned();
-    let class = anim_class(Some(weapon), record.as_ref());
-    let Some((ammo, clip_size)) = gun_info(record.as_ref(), class) else {
+    let record = game.master_context.weapon_map.get(&weapon);
+    let class = anim_class(Some(weapon), record);
+    let Some((ammo, clip_size)) = gun_info(record, class) else {
         return 0;
     };
-    let take = clip_size.min(reserve_ammo(game, ammo));
-    deduct_ammo(game, ammo, take);
-    take
+    clip_size.min(total_ammo(game, ammo))
 }
 
-/// 装備変化: 旧弾倉の返却、動作取消、抜刀/納刀の開始、初期装填。
+/// 装備変化: 動作取消、抜刀/納刀の開始、初期装填数の設定。
 fn handle_equip_change(game: &mut GameState, seams: &mut FrameSeams<'_>, new_weapon: Option<FormId>) {
     let was_drawn = game.player.attack.drawn;
     let was_initialized = game.player.attack.initialized;
     let old_seen = game.player.attack.equipped_seen;
-    return_loaded_rounds(game);
+    game.player.attack.loaded_ammo = 0;
+    game.player.attack.loaded_weapon = None;
     cancel_action(game, seams);
     game.player.attack.equipped_seen = new_weapon;
     game.player.attack.initialized = true;

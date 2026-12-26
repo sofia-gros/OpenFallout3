@@ -62,6 +62,26 @@ pub enum VatsFrameDirective {
 }
 
 impl GameState {
+    /// スクリプト VM 側の所持品・装備変更をエンジン状態へ同期する (SSOT 同期層へ委譲)。
+    pub fn sync_player_weapon_from_vm(&mut self) {
+        self.sync_player_inventory_and_equipment_from_vm();
+    }
+
+    /// 装備中武器が弾薬を使う銃器 (`EWeaponType` 3..=9) の場合、(ammo_id, clip_size) を返す。
+    pub(crate) fn vats_equipped_gun_ammo(&self) -> Option<(FormId, u32)> {
+        let weap_id = self.combat.equipped_player_weapon()?;
+        let rec = self.master_context.weapon_map.get(&weap_id)?;
+        let anim_type = rec
+            .dnam
+            .as_ref()
+            .map(|d| d.animation_type)
+            .unwrap_or(rec.weapon_type);
+        if !(3..=9).contains(&anim_type) {
+            return None;
+        }
+        Some((rec.ammo_id?, rec.clip_size as u32))
+    }
+
     /// プレイヤーの現在 AP と最大 AP (AV ストア未記録なら
     /// 現在 = 最大。`hud_state::player_vitals` と同じ読み規則)。
     /// V.A.T.S. へ入場する。対象が 1 体も無ければ入場しない
@@ -71,6 +91,7 @@ impl GameState {
         if vats.is_active() {
             return false;
         }
+        self.sync_player_weapon_from_vm();
         let settings = CombatSettings::from_gmst_map(&self.master_context.gmst_map);
         // 未装備は素手解決 (命中率・費用の算出用に素手の形を使う)。
         let weapon = self
@@ -142,7 +163,8 @@ impl GameState {
                             &subject,
                             distance,
                             bound_size,
-                            ptarget.to_hit_chance as f32 / 100.0,
+                            ptarget.to_hit_chance,
+                            1.0,
                         );
                         let condition =
                             self.vats_part_condition(ref_id, max_health, &ptarget);
@@ -165,6 +187,7 @@ impl GameState {
                         &subject,
                         distance,
                         bound_size,
+                        100,
                         1.0,
                     );
                     (
@@ -300,6 +323,18 @@ impl GameState {
         let Some(part) = target.parts.get(vats.current_part).cloned() else {
             return false;
         };
+        self.sync_player_weapon_from_vm();
+        if let Some((ammo_id, _)) = self.vats_equipped_gun_ammo() {
+            let owned = self.inventory.get_count(ammo_id) as usize;
+            if vats.queue.len() >= owned {
+                println!(
+                    "[V.A.T.S.] 弾薬不足: 予約数 {} >= 所持数 {}",
+                    vats.queue.len(),
+                    owned
+                );
+                return false;
+            }
+        }
         let weapon = self
             .combat
             .player_weapon_attack(&self.inventory, &self.master_context)

@@ -154,6 +154,8 @@ pub struct PlayerAttackState {
     pub block_active: bool,
     /// 直近に観測したプレイヤー体力 AV (ブロック被弾検出用)。
     pub last_player_health: Option<f64>,
+    /// 装備中武器がアイアンサイト構え可能な銃器 (`EWeaponType` 3..=9) か。
+    pub can_iron_sights: bool,
     /// 一人称腕へ追加した武器の記録。
     pub attach_1p: Option<ArmsWeaponAttach>,
 }
@@ -179,6 +181,7 @@ impl Default for PlayerAttackState {
             pending_attack: false,
             block_active: false,
             last_player_health: None,
+            can_iron_sights: false,
             attach_1p: None,
         }
     }

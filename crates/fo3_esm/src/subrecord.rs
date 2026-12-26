@@ -24,6 +24,20 @@ impl Subrecord {
             slice = &slice[..slice.len() - 1];
         }
 
+        // 英語版 ESM の Windows-1252 スマート約物 (0x85, 0x91..=0x94, 0x96, 0x97) は
+        // Shift_JIS として読むと後続の ASCII 英字 (`you\x92re` の `\x92r`) を 2 バイト漢字として
+        // 飲み込み文字欠落 (`you e`) を起こす。非 ASCII が CP1252 約物のみの場合に限定して
+        // WINDOWS_1252 として復号し、日本語 Shift_JIS 文字列への誤判定を防ぐ。
+        let has_cp1252_punct = slice
+            .iter()
+            .any(|b| matches!(*b, 0x85 | 0x91..=0x94 | 0x96 | 0x97));
+        let only_ascii_or_cp1252_punct = slice
+            .iter()
+            .all(|b| b.is_ascii() || matches!(*b, 0x85 | 0x91..=0x94 | 0x96 | 0x97));
+        if has_cp1252_punct && only_ascii_or_cp1252_punct {
+            let (cow, _, _) = encoding_rs::WINDOWS_1252.decode(slice);
+            return cow.into_owned();
+        }
         let (cow, _, had_errors) = encoding_rs::SHIFT_JIS.decode(slice);
         if !had_errors {
             cow.into_owned()

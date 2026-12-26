@@ -16,15 +16,18 @@
 //! - Gamebryo 2.6 セル遷移 & `references/openmw/components/esm4/loadrefr.cpp:103-127`
 //! - `references/openmw/components/esm4/loaddial.hpp`, `loadinfo.hpp`
 
-mod attack;
+pub(crate) mod attack;
 mod interact;
 mod package;
 mod playgroup;
 mod teleport;
 
-pub use attack::{perform_attack, perform_player_attack, perform_player_attack_with_weapon};
+pub use attack::{
+    perform_attack, perform_player_attack, perform_player_attack_with_posture,
+    perform_player_attack_with_weapon,
+};
 pub use interact::{perform_interact, process_activation_requests, InteractRequest};
-pub(crate) use interact::build_npc_dialog_state;
+pub(crate) use interact::{build_npc_dialog_state, play_open_close_on_actor};
 pub use package::{apply_active_package_idles, process_package_requests};
 pub(crate) use package::load_first_clip;
 pub use playgroup::process_playgroup_requests;

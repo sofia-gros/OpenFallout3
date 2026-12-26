@@ -112,17 +112,19 @@ pub fn look_target_position(
     scene_positions: &HashMap<u32, Vec3>,
     target: FormId,
 ) -> Option<Vec3> {
+    if target == FormId(0x00000014) {
+        // プレイヤーの足元ではなく目線位置を注視させる (足元を見ると全員が下を向く)。
+        return Some(game.player.player_camera.current_eye);
+    }
+    const NPC_EYE_HEIGHT: f32 = 108.0;
     if let Some(p) = scene_positions.get(&target.0) {
-        return Some(*p);
+        return Some(*p + Vec3::new(0.0, 0.0, NPC_EYE_HEIGHT));
     }
     if let Some(d) = game.ai.refr_details.get(&target) {
-        return Some(d.position);
+        return Some(d.position + Vec3::new(0.0, 0.0, NPC_EYE_HEIGHT));
     }
     if let Some(p) = game.ai.refr_positions.get(&target) {
-        return Some(*p);
-    }
-    if target == FormId(0x00000014) {
-        return Some(game.player.character_controller.feet_position());
+        return Some(*p + Vec3::new(0.0, 0.0, NPC_EYE_HEIGHT));
     }
     None
 }
@@ -151,6 +153,11 @@ pub fn apply_head_tracking(
     actor: &mut fo3_render::RenderActorInstance,
     target_pos: Vec3,
 ) {
+    // 重要 (症状#2 蓄積フィードバック防止):
+    // 前フレームの post_head_override が anim_pose.overrides["Bip01 Head"] に
+    // 残ったまま head.world_rotation を読むと、毎フレーム delta が乗算蓄積されて
+    // 頭が高速回転し続ける。必ず上書きを外した素のポーズ基準で評価する。
+    actor.anim_pose.overrides.remove("Bip01 Head");
     let root = actor.world_transform;
     let Some(head) = crate::player::camera_node_pose(
         &actor.skeleton_nif,
@@ -158,6 +165,7 @@ pub fn apply_head_tracking(
         &root,
         "Bip01 Head",
     ) else {
+        actor.post_head_override = None;
         return;
     };
     let Some(neck) = crate::player::camera_node_pose(
@@ -166,6 +174,7 @@ pub fn apply_head_tracking(
         &root,
         "Bip01 Neck1",
     ) else {
+        actor.post_head_override = None;
         return;
     };
     let to_target = target_pos - head.world_position;
@@ -173,7 +182,11 @@ pub fn apply_head_tracking(
         return;
     }
     let d = to_target.normalize();
-    let f = head.world_rotation * Vec3::Y;
+    // 3ds Max Biped (`Bip01 Head`) のローカル軸はワールド Z-up と一致しないため、
+    // 頭ボーンのローカル +Y を正面と仮定すると全員が右下へ傾く。
+    // アクターのワールド正面ベクトル (world_transform.rotation * +Y) を基準に
+    // 目標方向との yaw / pitch 差分を計算し、現在の頭ワールド回転へ合成する。
+    let f = (actor.world_transform.rotation * Vec3::Y).normalize();
 
     // yaw 誤差 (Z 軸まわり、XY 投影の符号付き角度)。
     let yaw_err = {
@@ -211,11 +224,13 @@ pub fn apply_head_tracking(
     let delta = Quat::from_axis_angle(right, pitch) * Quat::from_rotation_z(yaw);
     let desired_world = Mat3::from_quat(delta) * head.world_rotation;
     let local = neck.world_rotation.inverse() * desired_world;
+    let q = Quat::from_mat3(&local);
+    actor.post_head_override = Some(q);
     actor.anim_pose.overrides.insert(
         "Bip01 Head".to_string(),
         fo3_render::animation::BoneTransformOverride {
             translation: None,
-            rotation: Some(Quat::from_mat3(&local)),
+            rotation: Some(q),
             scale: None,
         },
     );
@@ -223,5 +238,6 @@ pub fn apply_head_tracking(
 
 /// 頭部追従の上書きを取り除く (目標が消えたフレームで呼ぶ)。
 pub fn clear_head_tracking(actor: &mut fo3_render::RenderActorInstance) {
+    actor.post_head_override = None;
     actor.anim_pose.overrides.remove("Bip01 Head");
 }

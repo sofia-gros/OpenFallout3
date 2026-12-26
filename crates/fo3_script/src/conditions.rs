@@ -1338,12 +1338,24 @@ pub fn evaluate_single_condition_deferred(
 /// - `!passed && グループ外 && !deferred` で早期終了する。
 /// - 終端で未閉鎖のグループも同じ規則で畳む。最後に passed または
 ///   failed が立っていれば deferred は落とす。
-/// 原典の `limited` モード (特定関数種別だけを評価する変種) は会話経路の
-/// 呼び出し有無が未確定のため実装しない (シーム S13-5)。
+/// 原典 `FUN_005ade90` の標準呼び出し (`limited = false`)。
 pub fn evaluate_conditions_deferred(
     conditions: &[TargetCondition],
     ctx: &ConditionContext,
     vm: &crate::vm::ScriptVm,
+) -> Result<ConditionOutcome, ConditionError> {
+    evaluate_conditions_deferred_limited(conditions, ctx, vm, false)
+}
+
+/// 原典 `FUN_005ade90` (`f3blk_005a0000_o2.cpp:24285-24335`) の完全版 (`limited` 引数付き; 01節 U-2 是正)。
+///
+/// `limited == true` のとき、関数種別が `0x44..=0x48` および `0x174` 以外の条件は
+/// 評価をスキップして真 (`skip = true`) として扱う。
+pub fn evaluate_conditions_deferred_limited(
+    conditions: &[TargetCondition],
+    ctx: &ConditionContext,
+    vm: &crate::vm::ScriptVm,
+    limited: bool,
 ) -> Result<ConditionOutcome, ConditionError> {
     if conditions.is_empty() {
         return Ok(ConditionOutcome {
@@ -1361,12 +1373,19 @@ pub fn evaluate_conditions_deferred(
 
     for cond in conditions {
         let is_or = (cond.operator & 0x01) != 0;
+        let skip = limited
+            && (cond.function_index < 0x44
+                || (cond.function_index > 0x48 && cond.function_index != 0x174));
         let mut item_deferred = false;
         if !in_group {
             if !is_or {
-                let (r, d) = evaluate_single_condition_deferred(cond, ctx, vm)?;
-                result = r;
-                item_deferred = d;
+                if skip {
+                    result = true;
+                } else {
+                    let (r, d) = evaluate_single_condition_deferred(cond, ctx, vm)?;
+                    result = r;
+                    item_deferred = d;
+                }
                 passed = passed && result;
                 if item_deferred {
                     deferred = true;
@@ -1386,9 +1405,13 @@ pub fn evaluate_conditions_deferred(
             }
         } else {
             if !result {
-                let (r, d) = evaluate_single_condition_deferred(cond, ctx, vm)?;
-                result = r;
-                item_deferred = d;
+                if skip {
+                    result = true;
+                } else {
+                    let (r, d) = evaluate_single_condition_deferred(cond, ctx, vm)?;
+                    result = r;
+                    item_deferred = d;
+                }
                 group_deferred = group_deferred || item_deferred;
                 if !item_deferred && !result {
                     group_failed = true;

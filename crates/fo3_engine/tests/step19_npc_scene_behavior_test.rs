@@ -82,10 +82,17 @@ fn block_on<F: std::future::Future>(fut: F) -> F::Output {
 fn headless_device() -> Option<(wgpu::Device, wgpu::Queue)> {
     let instance = wgpu::Instance::default();
     let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-        power_preference: wgpu::PowerPreference::LowPower,
-        force_fallback_adapter: true,
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        force_fallback_adapter: false,
         compatible_surface: None,
-    }))?;
+    }))
+    .or_else(|| {
+        block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::LowPower,
+            force_fallback_adapter: true,
+            compatible_surface: None,
+        }))
+    })?;
     let features = adapter.features();
     block_on(adapter.request_device(
         &wgpu::DeviceDescriptor {
@@ -99,12 +106,35 @@ fn headless_device() -> Option<(wgpu::Device, wgpu::Queue)> {
     .ok()
 }
 
+fn resolve_data_paths() -> Option<(std::path::PathBuf, std::path::PathBuf, std::path::PathBuf, std::path::PathBuf)> {
+    if let Ok(dir) = std::env::var("FO3_DATA_DIR") {
+        let base = std::path::PathBuf::from(dir);
+        let esm = base.join("Fallout3.esm");
+        let meshes = base.join("Fallout - Meshes.bsa");
+        let textures = base.join("Fallout - Textures.bsa");
+        if esm.exists() && meshes.exists() {
+            return Some((esm, base, meshes, textures));
+        }
+    }
+    let esm = Path::new(ESM_PATH).to_path_buf();
+    let meshes = Path::new(MESHES_BSA_PATH).to_path_buf();
+    if esm.exists() && meshes.exists() {
+        return Some((
+            esm,
+            Path::new(ESM_DIR).to_path_buf(),
+            meshes,
+            Path::new(TEXTURES_BSA_PATH).to_path_buf(),
+        ));
+    }
+    None
+}
+
 fn build_vfs() -> VfsManager {
+    let (_, _, meshes_p, textures_p) = resolve_data_paths().expect("data paths");
     let mut vfs = VfsManager::new();
-    let meshes = fo3_bsa::BsaArchive::open(Path::new(MESHES_BSA_PATH)).expect("open meshes bsa");
+    let meshes = fo3_bsa::BsaArchive::open(&meshes_p).expect("open meshes bsa");
     vfs.add_bsa(meshes);
-    let textures =
-        fo3_bsa::BsaArchive::open(Path::new(TEXTURES_BSA_PATH)).expect("open textures bsa");
+    let textures = fo3_bsa::BsaArchive::open(&textures_p).expect("open textures bsa");
     vfs.add_bsa(textures);
     vfs
 }
@@ -169,17 +199,18 @@ struct Rig {
 /// 本番の初期ロードと同じ編成で Vault101d の世界を構築する
 /// (step19_cg01_dad_anim_test の build_rig と同じ)。
 fn build_rig() -> Option<Rig> {
-    if !Path::new(ESM_PATH).exists() || !Path::new(MESHES_BSA_PATH).exists() {
+    let Some((_, esm_dir_p, _, _)) = resolve_data_paths() else {
         eprintln!("実データが無いためスキップ");
         return None;
-    }
+    };
+    let esm_dir_str = esm_dir_p.to_string_lossy().into_owned();
     let (device, queue) = headless_device()?;
     let context = Arc::new(RenderContext::new(
         &device,
         wgpu::TextureFormat::Rgba8UnormSrgb,
     ));
 
-    let order = fo3_esm::LoadOrder::discover(Path::new(ESM_DIR)).expect("load order");
+    let order = fo3_esm::LoadOrder::discover(&esm_dir_p).expect("load order");
     let master = EsmMasterContext::load_from_load_order(&order).expect("load master");
     let master = Arc::new(master);
 
@@ -191,7 +222,7 @@ fn build_rig() -> Option<Rig> {
         &device,
         &queue,
         &context,
-        ESM_DIR,
+        &esm_dir_str,
         &target,
         &mut load_vfs,
         &master,
@@ -252,7 +283,7 @@ fn build_rig() -> Option<Rig> {
         dispatcher,
         master_context: master,
         vfs: build_vfs(),
-        data_dir: ESM_DIR.to_string(),
+        data_dir: esm_dir_str,
         nav_graph: fo3_navigation::NavGraph::new(),
         markers: std::mem::take(&mut loaded.markers),
         markers_by_cell: std::mem::take(&mut loaded.markers_by_cell),
@@ -605,6 +636,7 @@ impl Rig {
 
     fn set_player_feet(&mut self, feet: Vec3) {
         self.game.player.character_controller.position = feet + Vec3::new(0.0, 0.0, 64.0);
+        self.game.player.player_camera.current_eye = feet + Vec3::new(0.0, 0.0, 60.0);
     }
 
     fn player_feet(&self) -> Vec3 {
@@ -660,13 +692,33 @@ fn cg03_brotch_sits_at_his_desk_chair() {
     });
     assert!(seated, "Brotch が椅子に着席完了すること");
     let pos = rig.actor_pos(brotch).expect("brotch pos");
+    let furn = rig
+        .game
+        .ai
+        .actors
+        .get(&brotch)
+        .and_then(|s| s.furniture.as_ref())
+        .expect("brotch furniture state");
     assert!(
-        pos.distance(chair_detail.position) < 2.0,
-        "着席位置が椅子の配置と一致すること (pos={:?}, chair={:?})",
+        pos.distance(furn.seat_pos) < 2.0,
+        "着席位置が家具マーカーの算出着席点と一致すること (pos={:?}, seat={:?})",
         pos,
-        chair_detail.position
+        furn.seat_pos
     );
-    // 体の向きが椅子の heading (sinθ, cosθ) と一致すること。
+    let h_dist = Vec3::new(
+        pos.x - chair_detail.position.x,
+        pos.y - chair_detail.position.y,
+        0.0,
+    )
+    .length();
+    assert!(
+        h_dist < 40.0 && (pos.z - chair_detail.position.z).abs() < 48.0,
+        "着席位置が椅子の近傍に収まること (pos={:?}, chair={:?}, h_dist={:.2})",
+        pos,
+        chair_detail.position,
+        h_dist
+    );
+    // 体の向きが家具マーカーの算出回転 (seat_rot * +Y) と一致すること。
     let actor = rig
         .scene
         .actors
@@ -674,14 +726,10 @@ fn cg03_brotch_sits_at_his_desk_chair() {
         .find(|a| a.form_id == brotch.0)
         .unwrap();
     let facing = actor.world_transform.rotation * Vec3::Y;
-    let expected = Vec3::new(
-        chair_detail.rotation.z.sin(),
-        chair_detail.rotation.z.cos(),
-        0.0,
-    );
+    let expected = furn.seat_rot * Vec3::Y;
     assert!(
         facing.dot(expected) > 0.99,
-        "着席時の体の向きが椅子の heading と一致すること (facing={:?}, expected={:?})",
+        "着席時の体の向きが家具マーカーの heading と一致すること (facing={:?}, expected={:?})",
         facing,
         expected
     );

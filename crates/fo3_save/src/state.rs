@@ -43,12 +43,16 @@ use fo3_script::scda::Value as ScdaValue;
 use fo3_script::ScriptVm;
 
 use crate::file::{GlobalDataEntry, SaveFile};
-use crate::global_data::{PlayerWorldState, GLOBAL_DATA_TYPE_PLAYER_WORLD};
+use crate::global_data::{
+    GlobalVariablesState, PlayerWorldState, GLOBAL_DATA_TYPE_GLOBAL_VARIABLES,
+    GLOBAL_DATA_TYPE_PLAYER_WORLD,
+};
 use crate::header::SaveHeader;
 use crate::payload::{QuestBlock, QuestStageEntry, ScriptBlock, ScriptVar, ScriptVarValue};
 use crate::record::{
     form_type_for_index, register_ref_id, ChangeRecord, FORM_TYPE_QUEST, QUEST_TYPE_INDEX,
 };
+use crate::runtime_block::{EngineRuntimeState, GLOBAL_DATA_TYPE_ENGINE_RUNTIME};
 
 /// ヘッダ項目とプラグイン列 (キャプチャ時に呼び出し側が与える)。
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -102,6 +106,8 @@ pub struct EngineSaveState {
     /// `to_save_file` (配列 1 への登録) と `from_save_file`
     /// (配列から解決) が担う。
     pub player_world: Option<PlayerWorldState>,
+    /// `.fos` の `global_data_1000` (タイプ 1001) に直接格納されるランタイム状態。
+    pub runtime: Option<EngineRuntimeState>,
 }
 
 /// セーブ格納値 (セーブ名前空間の 24 ビット値) を実 FormID へ解決する。
@@ -220,6 +226,7 @@ impl EngineSaveState {
             globals,
             // プレイヤー位置は ScriptVm の面ではない (冒頭参照)。
             player_world: None,
+            runtime: Some(EngineRuntimeState::capture(vm)),
         }
     }
 
@@ -227,6 +234,9 @@ impl EngineSaveState {
     /// `player_world` は `ScriptVm` の面ではないため、ここでは触らない
     /// (呼び出し側が読み取ってプレイヤーへ適用する)。
     pub fn apply(&self, vm: &mut ScriptVm) {
+        if let Some(rt) = &self.runtime {
+            rt.apply(vm);
+        }
         vm.globals_by_id = self.globals.iter().copied().collect();
         // 変数の実ストアは SCDA インスタンス側のため、書き戻しは
         // 実行器の write_var と同じストア選択で行う
@@ -377,6 +387,25 @@ impl EngineSaveState {
                 data: stored.encode(),
             });
         }
+        // グローバルデータ タイプ 3 (グローバル変数表; 原典 FUN_006d1e80)。
+        if !self.globals.is_empty() {
+            let entries = self
+                .globals
+                .iter()
+                .map(|(id, val)| (register_ref_id(&mut file.form_id_array_1, id.0), *val as f32))
+                .collect();
+            file.global_data.push(GlobalDataEntry {
+                type_id: GLOBAL_DATA_TYPE_GLOBAL_VARIABLES,
+                data: GlobalVariablesState { entries }.encode(),
+            });
+        }
+        // グローバルデータ 1000 表 (タイプ 1001: サイドカー廃止後のネイティブ .fos 格納)。
+        if let Some(rt) = &self.runtime {
+            file.global_data_1000.push(GlobalDataEntry {
+                type_id: GLOBAL_DATA_TYPE_ENGINE_RUNTIME,
+                data: rt.encode(),
+            });
+        }
         file
     }
 
@@ -436,6 +465,25 @@ impl EngineSaveState {
                 pw.tail_form_id = resolve(pw.tail_form_id);
                 pw
             });
+        // グローバルデータ タイプ 3 (グローバル変数表; 原典 FUN_006d1e80)。
+        if let Some(gv) = file
+            .global_data
+            .iter()
+            .find(|e| e.type_id == GLOBAL_DATA_TYPE_GLOBAL_VARIABLES)
+            .and_then(|e| GlobalVariablesState::decode(&e.data).ok())
+        {
+            state.globals = gv
+                .entries
+                .into_iter()
+                .map(|(stored_id, val)| (FormId(resolve(stored_id)), val as f64))
+                .collect();
+        }
+
+        state.runtime = file
+            .global_data_1000
+            .iter()
+            .find(|e| e.type_id == GLOBAL_DATA_TYPE_ENGINE_RUNTIME)
+            .and_then(|e| EngineRuntimeState::decode(&e.data).ok());
 
         for record in &file.change_records {
             if form_type_for_index(record.form_type_index) != Some(FORM_TYPE_QUEST) {

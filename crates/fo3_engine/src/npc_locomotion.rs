@@ -49,7 +49,14 @@ pub fn load_npc_locomotion_clip(
     let key = format!("meshes\\{}", state.kf_relative_path());
     let bytes = vfs.read(&key).ok()?;
     let kf = Arc::new(fo3_nif::NifFile::read(&mut std::io::Cursor::new(bytes)).ok()?);
-    let clip = fo3_render::AnimationClip::from_kf(&kf)?;
+    let mut clip = fo3_render::AnimationClip::from_kf(&kf)?;
+    if matches!(
+        state,
+        LocomotionState::WalkForward | LocomotionState::RunForward
+    ) {
+        clip.channels.remove("Bip01");
+        clip.channels.remove("Bip01 NonAccum");
+    }
     Some((kf, Arc::new(clip)))
 }
 
@@ -60,20 +67,100 @@ pub fn apply_npc_locomotion(game: &mut GameState, scene: &mut dyn RendererBacken
     // (対象アクター, 望ましいステート) の作業収集。既にそのステートが
     // 適用済みのアクターと、パッケージクリップが体を所有している
     // アクターは含めない。
+    // 単発 (CycleType::Clamp) アニメーションが完了したアクターを特定する
+    // (例: 拍手 bdayclapcheera.kf、Pip-Boy 授与 GivePipBoy.kf 等)。
+    // 完了後は通常 Idle へ自動復帰させ、最終フレーム硬直と無限ループの両方を防ぐ。
+    let mut finished_one_shots: std::collections::HashSet<fo3_esm::FormId> =
+        std::collections::HashSet::new();
+    {
+        let (actors, meshes) = scene.actors_and_meshes_mut();
+        for actor in actors.iter_mut() {
+            if let Some(player) = &actor.anim_player {
+                let is_clamp = player.cycle_type == fo3_render::CycleType::Clamp;
+                let lower = player.clip.name.to_ascii_lowercase();
+                let edid_lower = game
+                    .ai
+                    .actors
+                    .get(&fo3_esm::FormId(actor.form_id))
+                    .and_then(|st| st.active_idle_edid.as_deref())
+                    .map(|s| s.to_ascii_lowercase())
+                    .unwrap_or_default();
+                // しゃがみ・跪き・着席・読書・もたれ掛かり等の持続姿勢クリップは、
+                // 終了後に立位 Idle へ戻すと台詞の合間に立ったりしゃがんだりを繰り返す
+                // (CG01 父が母の聖句を読むシーン等)。
+                // 実測: LooseCrouchTalkToBaby は KF 内部名が SpecialIdle_BeckoningToChildTalk
+                // で crouch を含まないため EDID も併用し、逆に立ち上がりクリップ
+                // (CrouchTalkB, Bip01 NonAccum Z: 34.3→66.3) は通常終了させる。
+                let is_stand_up_clip = lower.contains("crouchtalkb");
+                let has_sustained_key = |s: &str| {
+                    s.contains("section")
+                        || s.contains("kneel")
+                        || s.contains("crouch")
+                        || s.contains("beckoningtochild")
+                        || s.contains("sit")
+                        || s.contains("read")
+                        || s.contains("lean")
+                        || s.contains("sleep")
+                        || s.contains("bed")
+                };
+                let is_sustained_pose =
+                    !is_stand_up_clip && (has_sustained_key(&lower) || has_sustained_key(&edid_lower));
+                let speaking = game
+                    .sound_engine
+                    .current_lip_frame(fo3_esm::FormId(actor.form_id))
+                    .is_some();
+                if is_clamp && player.finished && !is_sustained_pose && !speaking {
+                    finished_one_shots.insert(fo3_esm::FormId(actor.form_id));
+                    // 単発アイドル完了時に一時装着した ANIO (aoPipBoy.NIF / aoCamera.NIF 等) を外す
+                    actor.anim_rigid_meshes.retain(|r| {
+                        if r.is_anim_object || r.bone_name.eq_ignore_ascii_case("AnimObjectA") {
+                            if let Some(m) = meshes.get_mut(r.mesh_index) {
+                                m.is_visible = false;
+                            }
+                            false
+                        } else {
+                            true
+                        }
+                    });
+                }
+            }
+        }
+    }
+
     let mut work: Vec<(fo3_esm::FormId, LocomotionState)> = Vec::new();
-    for state in game.ai.actors.values() {
-        if game.ai.is_dead(state.form_id) {
+    for state in game.ai.actors.values_mut() {
+        if state.furniture.is_some() {
             continue;
+        }
+        let has_path = state
+            .current_path
+            .as_ref()
+            .is_some_and(|p| !p.points.is_empty());
+        // 単発 (Clamp) アイドルが終端まで再生完了した場合は、package_clip_applied の有無に
+        // 関わらず (INFO.SNAM / PlayIdle 経由を含む) ロコモーションを解放して通常 Idle へ戻す。
+        if finished_one_shots.contains(&state.form_id) {
+            state.package_clip_applied = false;
+            state.active_idle_edid = None;
+            state.locomotion = None;
+        } else if has_path && state.package_clip_applied {
+            state.package_clip_applied = false;
+            state.active_idle_edid = None;
+            state.locomotion = None;
         }
         if state.package_clip_applied {
             continue;
         }
-        let desired = if state
-            .current_path
-            .as_ref()
-            .is_some_and(|p| !p.points.is_empty())
-        {
-            LocomotionState::WalkForward
+        let desired = if has_path {
+            // 02節 D5 是正: パッケージの AlwaysRun フラグ (PKDT bit 9) が立っている場合は走行クリップを使う。
+            let always_run = state
+                .current_package
+                .and_then(|pid| game.master_context.pack_map.get(&pid))
+                .is_some_and(|p| (p.flags & fo3_esm::records::pack::FLAG_ALWAYS_RUN) != 0);
+            if always_run {
+                LocomotionState::RunForward
+            } else {
+                LocomotionState::WalkForward
+            }
         } else {
             LocomotionState::Idle
         };
@@ -82,6 +169,7 @@ pub fn apply_npc_locomotion(game: &mut GameState, scene: &mut dyn RendererBacken
         }
         work.push((state.form_id, desired));
     }
+    work.retain(|(fid, _)| !game.ai.is_dead(*fid));
 
     for (fid, desired) in work {
         // クリップは AiManager のキャッシュで共有する (ステートごとに

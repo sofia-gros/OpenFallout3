@@ -213,29 +213,44 @@ impl FacePresenter {
         // 一致しない (実測: ローカル範囲で合わせると頭部が画角
         // 外になり画面が真っ黒になった)。
         let (center, half) = mesh_bounds(scene);
+        let portrait_center = Vec3::new(center.x, center.y, center.z + half.z * 0.06);
         let mut camera = OrbitCamera::new(rw / rh);
-        camera.focus(center, 100.0);
-        // 顔の向き: 人型スケルトンの正面 (+Y) 側から見る。
-        camera.yaw = std::f32::consts::FRAC_PI_2;
-        camera.pitch = 0.12;
+        // 原典 RaceSexMenu のクローズアップ 3/4 ポートレート画角 (望遠寄り 30°)。
+        camera.fov_y = 30.0_f32.to_radians();
+        camera.focus(portrait_center, 100.0);
+        camera.yaw = std::f32::consts::FRAC_PI_2 - 0.34;
+        camera.pitch = 0.03;
         {
-            // 球フィット (focus) は対角分だけ緩むため、AABB の
-            // 実寸で合わせる (ブック提示と同じ方式)。視線は +Y
-            // 方向なので画面水平 = X、垂直 = Z。
             let fov_y = camera.fov_y;
             let fov_x = 2.0 * ((fov_y * 0.5).tan() * (rw / rh)).atan();
             let fit = (half.x / (fov_x * 0.5).tan()).max(half.z / (fov_y * 0.5).tan());
-            camera.distance = fit * 1.05;
+            camera.distance = fit * 0.90;
         }
-        let lighting = LightingUniform::from_cell_lighting_with_focus(
+        // 原典 `RaceSexPreview::FUN_0069c6f0` (`f3blk_00680000_o2.cpp:37167-37173`):
+        // NiPointLight (m_kTranslate = (0, -50, 0), m_kDiff = (0.75, 0.75, 0.75), radius = 1000.0)。
+        let mut portrait_lights = scene.nif_lights.clone();
+        portrait_lights.push(fo3_render::PlacedPointLight {
+            position: portrait_center + Vec3::new(0.0, -50.0, 0.0),
+            radius: 1000.0,
+            color: [0.75, 0.75, 0.75],
+            falloff: 1.0,
+            cell_id: None,
+            flags: 0,
+        });
+        let mut lighting = LightingUniform::from_cell_lighting_with_focus(
             None,
-            &scene.nif_lights,
+            &portrait_lights,
             camera.eye_position(),
-            Some(center),
+            Some(portrait_center),
         );
+        lighting.ambient_color = [0.15, 0.15, 0.15, 1.0];
+        lighting.dir_light_color = [0.75, 0.75, 0.75, 0.0];
+        lighting.dir_light_dir = [-0.42, -0.78, -0.46, 0.0];
         let post_params = fo3_render::ImageSpaceState::new().evaluate();
         {
             let view = self.view.as_mut().expect("view");
+            // 顔 RTT 背景は完全な黒 (0.0, 0.0, 0.0, 1.0) でクリアし、
+            // 髪・眉の半透明アルファからの緑滲みと、Screen:0 への灰矩形はみ出しを防ぐ。
             view.render(
                 device,
                 queue,

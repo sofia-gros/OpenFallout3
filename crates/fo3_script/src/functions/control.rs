@@ -78,6 +78,19 @@ pub fn execute(
             }
             Ok(Some(0.0))
         }
+        // ResetPipboyManager (CG02 ステージ 10 で Pip-Boy 付与直後に呼ばれる)
+        "resetpipboymanager" => {
+            vm.locals.insert("pipboy.reset".to_string(), 1.0);
+            Ok(Some(0.0))
+        }
+        // AddAchievement (実績解除通知、CG02 ステージ 10 等)
+        "addachievement" => {
+            if !args.is_empty() {
+                let id = vm.eval_ast_expr(&args[0], None)? as i32;
+                vm.locals.insert(format!("achievement.{id}"), 1.0);
+            }
+            Ok(Some(0.0))
+        }
         // GetButtonPressed
         "getbuttonpressed" => {
             let btn = vm.last_button_pressed.take().unwrap_or(-1) as f32;

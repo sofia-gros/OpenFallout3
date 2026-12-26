@@ -16,7 +16,7 @@ struct LightingUniform {
     dir_light_dir: vec4<f32>,
     fog_color_near: vec4<f32>,
     fog_far_power: vec4<f32>,
-    point_lights: array<PointLight, 16>,
+    point_lights: array<PointLight, 32>,
 };
 
 struct ModelUniform {
@@ -179,15 +179,24 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // 参照元: references/nifxml/nif.xml: NiAmbientLight, XCLL
     var diffuse_light = lighting.ambient_color.rgb;
     var specular_light = vec3<f32>(0.0);
+    let is_skin = model.has_glow_map == 2u;
+    let n_dot_v = clamp(dot(N, V), 0.0, 1.0);
+    let skin_rim_base = (1.0 - n_dot_v) * (1.0 - n_dot_v) * 0.5;
 
     // 2. 指向性光 (Directional Light)
-    // 参照元: Gamebryo 2.6 NiDirectionalLight
+    // 参照元: Gamebryo 2.6 NiDirectionalLight, shaderpackage017.sdp SKIN2000.pso
     let dir_len = length(lighting.dir_light_dir.xyz);
     if (dir_len > 0.001) {
         let L = normalize(lighting.dir_light_dir.xyz);
-        let n_dot_l = max(dot(N, L), 0.0);
+        let raw_ndotl = dot(N, L);
+        let n_dot_l = max(raw_ndotl, 0.0);
         let shadow = shadow_factor(in.world_pos);
         diffuse_light += lighting.dir_light_color.rgb * n_dot_l * shadow;
+        if (is_skin) {
+            // 原典 SKIN2000.pso: 0.5 * saturate(dot(V, -L)) * (1.0 - saturate(dot(N, V)))^2
+            let v_dot_neg_l = clamp(dot(V, -L), 0.0, 1.0);
+            diffuse_light += lighting.dir_light_color.rgb * (v_dot_neg_l * skin_rim_base * shadow);
+        }
 
         // Blinn-Phong スペキュラ反射 (NiMaterialProperty::glossiness & specular_color)
         // 参照元: Gamebryo 2.6 NiMaterialProperty, references/nifxml/nif.xml:L4363
@@ -200,10 +209,10 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
-    // 3. 配置点光源 (Point Lights, 最大 16 灯)
+    // 3. 配置点光源 (Point Lights, 最大 32 灯)
     // 参照元: Gamebryo 2.6 NiPointLight, references/openmw/files/shaders/lib/light/util.glsl:L45-97
     // 減衰式: (1.0 - (dist / radius))^falloff
-    let num_lights = min(u32(lighting.fog_far_power.z), 16u);
+    let num_lights = min(u32(lighting.fog_far_power.z), 32u);
     for (var i = 0u; i < num_lights; i = i + 1u) {
         let pl = lighting.point_lights[i];
         let to_light = pl.pos_radius.xyz - in.world_pos;
@@ -211,12 +220,24 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let radius = pl.pos_radius.w;
         if (dist < radius && radius > 0.001) {
             let L = to_light / dist;
-            let n_dot_l = max(dot(N, L), 0.0);
-            let falloff = max(pl.color_falloff.w, 0.0);
+            let raw_ndotl = dot(N, L);
+            let n_dot_l = max(raw_ndotl, 0.0);
+            let raw_falloff = pl.color_falloff.w;
+            let falloff = abs(raw_falloff);
             let norm_dist = clamp(dist / radius, 0.0, 1.0);
-            let atten = pow(1.0 - norm_dist, falloff);
+            var atten = pow(1.0 - norm_dist, falloff);
+            // LIGH SpotLight フラグ (0x0200): 負の falloff 符号でスポット減衰を適用
+            if (raw_falloff < 0.0) {
+                let spot_cos = max(dot(-L, vec3<f32>(0.0, 0.0, -1.0)), 0.0);
+                atten = atten * smoothstep(0.45, 0.92, spot_cos);
+            }
             let light_intensity = pl.color_falloff.rgb * (atten * n_dot_l);
             diffuse_light += light_intensity;
+            if (is_skin) {
+                // 原典 SKIN2000.pso: 0.5 * saturate(dot(V, -L)) * (1.0 - saturate(dot(N, V)))^2
+                let v_dot_neg_l = clamp(dot(V, -L), 0.0, 1.0);
+                diffuse_light += pl.color_falloff.rgb * (atten * v_dot_neg_l * skin_rim_base);
+            }
 
             // 点光源の Blinn-Phong スペキュラ反射
             if (n_dot_l > 0.0 && gloss > 0.01) {
@@ -229,18 +250,30 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
-    // 4. 自己発光 (Emissive & Glow Map Slot 2)
+    // 4. 自己発光 (Emissive & Glow Map Slot 2; has_glow_map == 1u のみグロー)
+    // 11節 B11 是正: emissive_color.rgb が黒のマテリアルでもグローマップ単体で発光させる。
     // 参照元: references/nifxml/nif.xml:L6307, Gamebryo 2.6 NiMaterialProperty
     var emissive_light = model.emissive_color.rgb * model.emissive_color.w;
-    if (model.has_glow_map != 0u) {
+    if (model.has_glow_map == 1u) {
         let glow_sample = textureSample(t_glow, s_diffuse, in.uv);
-        emissive_light = glow_sample.rgb * emissive_light;
+        let emissive_base = select(emissive_light, vec3<f32>(model.emissive_color.w), dot(emissive_light, emissive_light) < 1e-6);
+        emissive_light = glow_sample.rgb * emissive_base;
     }
 
-    // 拡散光、鏡面反射光、および自己発光を合成 (自己発光は Unlit)
+    // 拡散光、鏡面反射光、および自己発光を合成
+    // has_glow_map: 3u=NoLighting/Tile(Unlit), 4u=Water(Fresnel+Specular), 5u=Sky(Unlit+NoFog)
     var lit_rgb = base_color.rgb * diffuse_light + specular_light + emissive_light;
+    if (model.has_glow_map == 3u || model.has_glow_map == 5u) {
+        lit_rgb = base_color.rgb + emissive_light;
+    } else if (model.has_glow_map == 4u) {
+        let ndotv = max(dot(N, V), 0.0);
+        let fresnel = 0.02 + 0.98 * pow(1.0 - ndotv, 5.0);
+        let water_deep = base_color.rgb * diffuse_light * 0.45 + vec3<f32>(0.02, 0.06, 0.05);
+        let sky_refl = max(lighting.fog_color_near.rgb, lighting.ambient_color.rgb);
+        lit_rgb = mix(water_deep, sky_refl, clamp(fresnel * 0.85, 0.0, 0.92)) + specular_light * 1.5;
+    }
 
-    // 4. フォグ計算
+    // 4. フォグ計算 (SkyShaderProperty = 5u はフォグ減衰対象外)
     // 参照元: Gamebryo 2.6 NiFogProperty, references/nifxml/nif.xml: NiFogProperty
     // 計算式: factor = clamp((dist - near) / (far - near), 0.0, 1.0)^power
     let fog_near = lighting.fog_color_near.w;
@@ -248,7 +281,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let fog_power = lighting.fog_far_power.y;
     let fog_color = lighting.fog_color_near.rgb;
 
-    if (fog_far > fog_near && fog_far > 0.0) {
+    if (model.has_glow_map != 5u && fog_far > fog_near && fog_far > 0.0) {
         let cam_dist = length(camera.camera_pos.xyz - in.world_pos);
         let fog_factor = clamp((cam_dist - fog_near) / (fog_far - fog_near), 0.0, 1.0);
         let fog_blend = pow(fog_factor, fog_power);

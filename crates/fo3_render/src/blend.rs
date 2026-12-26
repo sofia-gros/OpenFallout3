@@ -89,6 +89,10 @@ pub struct BlendVariantKey {
     pub depth_write: bool,
     pub src_func: u8,
     pub dst_func: u8,
+    /// `NiStencilProperty::is_double_sided()` が偽の片面半透明メッシュは
+    /// 背面カリングを有効化し、Vault 101 ドアの「101」等の片面デカールが
+    /// 裏側から鏡像反転して透けて見える現象を防ぐ。
+    pub cull_back: bool,
 }
 
 #[cfg(test)]

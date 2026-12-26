@@ -89,6 +89,7 @@ pub const REC_INFO: FourCC = FourCC(*b"INFO");
 pub const REC_QUST: FourCC = FourCC(*b"QUST");
 pub const REC_PACK: FourCC = FourCC(*b"PACK");
 pub const REC_IDLE: FourCC = FourCC(*b"IDLE");
+pub const REC_ANIO: FourCC = FourCC(*b"ANIO");
 pub const REC_MESG: FourCC = FourCC(*b"MESG");
 pub const REC_SOUN: FourCC = FourCC(*b"SOUN");
 pub const REC_PROJ: FourCC = FourCC(*b"PROJ");

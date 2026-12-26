@@ -52,6 +52,20 @@ pub struct WeapRecord {
     pub sound_level: Option<u32>,
     /// 発射体の上書き (NNAM)
     pub projectile_override: Option<FormId>,
+    /// 発射音 3D (SNAM)
+    pub attack_sound_3d: Option<FormId>,
+    /// 発射音 2D (XNAM)
+    pub attack_sound_2d: Option<FormId>,
+    /// 遠距離発射音 (NAM7)
+    pub attack_sound_dist: Option<FormId>,
+    /// 空撃ち/不発音 (TNAM)
+    pub attack_fail_sound: Option<FormId>,
+    /// リロード音 (UNAM)
+    pub reload_sound: Option<FormId>,
+    /// 抜刀音 (NAM9)
+    pub equip_sound: Option<FormId>,
+    /// 納刀音 (NAM8)
+    pub unequip_sound: Option<FormId>,
     /// 全サブレコードをロスレス保持
     pub unknown_subrecords: Vec<Subrecord>,
 }
@@ -99,6 +113,85 @@ pub struct WeapDnam {
     pub tail: Vec<u8>,
 }
 
+impl WeapDnam {
+    /// `weaponFlags1` (DNAM @12 下位 1 バイト、bit1 = オートマチック)。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:298` (`+0x100`)
+    pub fn weapon_flags1(&self) -> u8 {
+        (self.flags & 0xFF) as u8
+    }
+
+    /// 1 射撃あたりの発射体数 `numProjectiles` (DNAM @42 = `field_40` の第 2 バイト)。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:312` (`+0x11E`)
+    pub fn num_projectiles(&self) -> u8 {
+        ((self.field_40 >> 16) & 0xFF) as u8
+    }
+
+    /// 1 射撃あたりの弾薬消費数 `ammoUse` (DNAM @14 = `flags` の第 2 バイト)。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:300` (`+0x102`)
+    pub fn ammo_use(&self) -> u8 {
+        ((self.flags >> 16) & 0xFF) as u8
+    }
+
+    /// 構え時 FOV `sightFOV` (DNAM @28 = `field_28` を f32 復号)。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:305` (`+0x110`)
+    pub fn sight_fov(&self) -> f32 {
+        f32::from_bits(self.field_28)
+    }
+
+    /// 発射反動左モーター強度 `rumbleLeftMotor` (DNAM @72 = `tail[0..4]`)。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:320` (`+0x13C`)
+    pub fn rumble_left_motor(&self) -> f32 {
+        if self.tail.len() >= 4 {
+            f32_at(&self.tail, 0)
+        } else {
+            0.0
+        }
+    }
+
+    /// 発射反動右モーター強度 `rumbleRightMotor` (DNAM @76 = `tail[4..8]`)。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:321` (`+0x140`)
+    pub fn rumble_right_motor(&self) -> f32 {
+        if self.tail.len() >= 8 {
+            f32_at(&self.tail, 4)
+        } else {
+            0.0
+        }
+    }
+
+    /// 発射反動持続時間 `rumbleDuration` (DNAM @80 = `tail[8..12]`)。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:322` (`+0x144`)
+    pub fn rumble_duration(&self) -> f32 {
+        if self.tail.len() >= 12 {
+            f32_at(&self.tail, 8)
+        } else {
+            0.0
+        }
+    }
+
+    /// 武器フラグ2 `weaponFlags2` (DNAM @56 = `field_52_67[4..8]`)。
+    /// bit7 (0x80) = `OverrideDamageToWeaponMult`, bit5 (0x20) = `NotUsedInNormalCombat`。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:317` (`+0x12C`)
+    pub fn weapon_flags2(&self) -> u32 {
+        u32::from_le_bytes([
+            self.field_52_67[4],
+            self.field_52_67[5],
+            self.field_52_67[6],
+            self.field_52_67[7],
+        ])
+    }
+
+    /// 武器摩耗倍率 `damageToWeaponMult` (DNAM @84 = `tail[12..16]`)。
+    /// `weaponFlags2 & 0x80` が立っているときに `FUN_00582640` が使用する。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:324` (`+0x148`)
+    pub fn damage_to_weapon_mult(&self) -> f32 {
+        if self.tail.len() >= 16 {
+            f32_at(&self.tail, 12)
+        } else {
+            1.0
+        }
+    }
+}
+
 /// WEAP `CRDT` (16 バイト固定): クリティカル関連データ。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct WeapCrdt {
@@ -130,6 +223,16 @@ fn form_at(d: &[u8], o: usize) -> FormId {
 }
 
 impl WeapRecord {
+    /// 修理対象アイテムリスト (`REPL`, `BGSRepairItemList`) の FormID を返す。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:289` (`+0x0BC`)
+    pub fn repair_list(&self) -> Option<FormId> {
+        self.unknown_subrecords
+            .iter()
+            .find(|s| &s.type_id.0 == b"REPL" && s.data.len() >= 4)
+            .map(|s| form_at(&s.data, 0))
+            .filter(|id| id.0 != 0)
+    }
+
     /// レコードヘッダーとサブレコード列から WeapRecord をパースする。
     pub fn parse(header: &RecordHeader, subrecords: &[Subrecord]) -> io::Result<Self> {
         let mut rec = WeapRecord {
@@ -169,6 +272,41 @@ impl WeapRecord {
                 b"ZNAM" => {
                     if sub.data.len() >= 4 {
                         rec.drop_sound = Some(form_at(&sub.data, 0));
+                    }
+                }
+                b"SNAM" => {
+                    if sub.data.len() >= 4 {
+                        rec.attack_sound_3d = Some(form_at(&sub.data, 0));
+                    }
+                }
+                b"XNAM" => {
+                    if sub.data.len() >= 4 {
+                        rec.attack_sound_2d = Some(form_at(&sub.data, 0));
+                    }
+                }
+                b"NAM7" => {
+                    if sub.data.len() >= 4 {
+                        rec.attack_sound_dist = Some(form_at(&sub.data, 0));
+                    }
+                }
+                b"TNAM" => {
+                    if sub.data.len() >= 4 {
+                        rec.attack_fail_sound = Some(form_at(&sub.data, 0));
+                    }
+                }
+                b"UNAM" => {
+                    if sub.data.len() >= 4 {
+                        rec.reload_sound = Some(form_at(&sub.data, 0));
+                    }
+                }
+                b"NAM9" => {
+                    if sub.data.len() >= 4 {
+                        rec.equip_sound = Some(form_at(&sub.data, 0));
+                    }
+                }
+                b"NAM8" => {
+                    if sub.data.len() >= 4 {
+                        rec.unequip_sound = Some(form_at(&sub.data, 0));
                     }
                 }
                 b"NAM0" | b"AMMO" => {
@@ -281,6 +419,20 @@ pub struct AmmoRecord {
     pub damage: u16,
     /// DATA @12 の末尾バイト (意味未確定: 実測分布 1/2/5/12/20/24/100)
     pub data_tail_byte: u8,
+    /// 発射音 3D (SNAM)
+    pub attack_sound_3d: Option<FormId>,
+    /// 発射音 2D (XNAM)
+    pub attack_sound_2d: Option<FormId>,
+    /// 遠距離発射音 (NAM7)
+    pub attack_sound_dist: Option<FormId>,
+    /// 空撃ち/不発音 (TNAM)
+    pub attack_fail_sound: Option<FormId>,
+    /// リロード音 (UNAM)
+    pub reload_sound: Option<FormId>,
+    /// 抜刀音 (NAM9)
+    pub equip_sound: Option<FormId>,
+    /// 納刀音 (NAM8)
+    pub unequip_sound: Option<FormId>,
     /// 全サブレコードをロスレス保持
     pub unknown_subrecords: Vec<Subrecord>,
 }

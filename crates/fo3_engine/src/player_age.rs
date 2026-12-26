@@ -277,9 +277,9 @@ pub fn resolve_player_first_person_parts(
     let mut parts = Vec::new();
     match equipped_outfit {
         Some(outfit) => parts.push(outfit.to_string()),
-        None if use_race_body => {
-            parts.push(format!("meshes\\{}", upper.as_deref().unwrap_or("")));
-        }
+        // 幼児・子供形態で無装備の一人称は手のみ（上半身 NIF を入れると
+        // 裸の胴体が視界下に表示され続けてしまうため除外）。
+        None if use_race_body => {}
         None => {
             parts.push("meshes\\armor\\vaultsuit\\m\\1stpersonoutfit.nif".to_string());
             parts.push("meshes\\armor\\vaultsuit\\m\\outfit.nif".to_string());
@@ -431,6 +431,65 @@ impl GameState {
         if let Some(old) = self.player.player_actor.as_ref() {
             new_actor.inherit_age_state_from(old);
             old.retire(seams.scene.meshes_mut());
+        }
+        // RaceSexMenu で確定した目の色 (vm.player_face.eyes -> EYES ICON テクスチャ) を
+        // 再構築されたプレイヤーの目メッシュへ永続適用する (03節 UM-12 是正)。
+        if let Some(eye_tex_path) = self
+            .vm
+            .player_face
+            .as_ref()
+            .and_then(|f| f.eyes)
+            .and_then(|id| self.master_context.eyes_map.get(&id))
+            .and_then(|e| e.icon.as_deref())
+            .filter(|s| !s.is_empty())
+            .map(fo3_render::scene::mesh::normalize_texture_path)
+        {
+            let eye_opt = Some(eye_tex_path.clone());
+            fo3_render::scene::mesh::ensure_texture_cached(
+                &eye_opt,
+                &mut self.vfs,
+                seams.device,
+                seams.queue,
+                seams.texture_cache,
+            );
+            if let Some(eye_tex) = seams.texture_cache.get(&eye_tex_path) {
+                let default_normal =
+                    fo3_render::GpuTexture::create_default_normal(seams.device, seams.queue);
+                let default_black =
+                    fo3_render::GpuTexture::create_default_black(seams.device, seams.queue);
+                let meshes = seams.scene.meshes_mut();
+                for m in meshes.iter_mut() {
+                    if m.name.to_ascii_lowercase().contains("eye") {
+                        m.texture_bind_group =
+                            seams.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                                label: Some("Player Eye Override BindGroup"),
+                                layout: &seams.render_context.texture_bind_group_layout,
+                                entries: &[
+                                    wgpu::BindGroupEntry {
+                                        binding: 0,
+                                        resource: wgpu::BindingResource::TextureView(&eye_tex.view),
+                                    },
+                                    wgpu::BindGroupEntry {
+                                        binding: 1,
+                                        resource: wgpu::BindingResource::Sampler(&eye_tex.sampler),
+                                    },
+                                    wgpu::BindGroupEntry {
+                                        binding: 2,
+                                        resource: wgpu::BindingResource::TextureView(
+                                            &default_normal.view,
+                                        ),
+                                    },
+                                    wgpu::BindGroupEntry {
+                                        binding: 3,
+                                        resource: wgpu::BindingResource::TextureView(
+                                            &default_black.view,
+                                        ),
+                                    },
+                                ],
+                            });
+                    }
+                }
+            }
         }
         new_actor.set_view_mode(view_mode, seams.scene.meshes_mut());
         self.player.player_actor = Some(new_actor);

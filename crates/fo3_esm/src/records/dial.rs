@@ -503,11 +503,14 @@ impl InfoRecord {
         for sub in subrecords {
             match &sub.type_id.0 {
                 b"DATA" => {
-                    if sub.data.len() >= 2 {
-                        flags = u16::from_le_bytes(sub.data[..2].try_into().unwrap());
-                    }
+                    // 原典 TopicInfoData (`decomp/include/TopicInfoData.h:7-11`):
+                    // byte0 = type, byte1 = nextSpeaker, byte2 = flags, byte3 = DialogueMetadata。
+                    // 旧実装は先頭 2 バイト (type+nextSpeaker) を flags として誤読していた (04-esm B-1)。
                     for (i, b) in sub.data.iter().take(4).enumerate() {
                         data_raw[i] = *b;
+                    }
+                    if sub.data.len() >= 3 {
+                        flags = sub.data[2] as u16;
                     }
                 }
                 b"QSTI" => {

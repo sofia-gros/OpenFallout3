@@ -11,8 +11,8 @@ mod physics;
 mod plugin_resolve;
 
 pub use actor::{
-    build_scene_actors, resolve_eye_texture_path, try_resolve_actor, CellCreatureSpawn,
-    CellNpcSpawn, DEFAULT_EYE_TEXTURE_PATH,
+    build_scene_actors, resolve_eye_texture_path, try_resolve_actor, try_resolve_creature,
+    CellCreatureSpawn, CellNpcSpawn, DEFAULT_EYE_TEXTURE_PATH,
 };
 pub use cell::{finish_cell_physics, load_cell_targets, prepare_cell_targets, register_marker};
 pub use cell_index::{plugin_file_of, resolve_cell, resolve_exterior_cell, resolve_worldspace};
@@ -162,6 +162,8 @@ pub struct ScriptRegistration {
     pub enable_parent: Option<(u32, bool)>,
     /// XLKR (リンク先参照)。GetLinkedRef の解決用 (F-23)。
     pub linked_ref: Option<u32>,
+    /// 所有者 (`XOWN` / `XRNK`: (所有者 FormID, 必要ファクションランク))。
+    pub owner: Option<(u32, i32)>,
 }
 
 impl ScriptRegistration {
@@ -180,6 +182,9 @@ impl ScriptRegistration {
                 .enable_parent
                 .map(|x| (x.parent.0, x.flags & 0x01 != 0)),
             linked_ref: refr.linked_ref.map(|x| x.0),
+            owner: refr
+                .owner
+                .map(|o| (o.0, refr.faction_rank.unwrap_or(0))),
         }
     }
 }

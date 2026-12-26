@@ -285,6 +285,9 @@ pub struct ScriptVm {
     pub locals: HashMap<String, f32>,
     /// プレイヤー所持品マップ (ItemFormID -> Count)
     pub inventory: HashMap<FormId, u32>,
+    /// 配置参照別コンテナ所持品ストア (REFR FormID -> Vec<(ItemFormID, Count, Name)>)。
+    /// 開閉後も中身を維持し、クイックセーブ／ロードで永続化する。
+    pub container_inventories: HashMap<u32, Vec<(FormId, u32, String)>>,
     /// 有効化されたオブジェクト FormID 群
     pub enabled_objects: HashSet<FormId>,
     /// 無効化されたオブジェクト FormID 群
@@ -341,6 +344,8 @@ pub struct ScriptVm {
     /// ゲーム時計の GLOB 束縛 (Step 13)。原典 GameClock (FUN_006e28b0) が
     /// 保持する 6 つの GLOB へのポインタの対応物。
     pub clock_binding: Option<crate::clock::ClockBinding>,
+    /// GameClock の日跨ぎロールオーバーカウンタ (原典 `FUN_006e28b0`; 01節 U-3 是正)。
+    pub clock_rollover_count: u32,
     /// 実機 ESM スクリプトレコード群 (FormId -> ScptRecord)
     pub scripts: HashMap<FormId, ScptRecord>,
     pub attached_scripts: HashMap<FormId, FormId>,
@@ -514,6 +519,8 @@ pub struct ScriptVm {
     /// セルの所有者上書き (SetCellOwnership, idx 281): セル -> 所有者。
     /// 原典本体 FUN_0052b2e0 (引数省略時はプレイヤーベース)。
     pub cell_ownership: HashMap<FormId, FormId>,
+    /// ワールド・アクター・派閥・スペル・パーク・統計状態ストア (01節 M-1 是正)。
+    pub world_state: crate::world_state::VmWorldState,
     /// 商人コンテナの結び付け (SetMerchantContainer, idx 439):
     /// 商人参照 -> コンテナ参照。原典本体 FUN_0052e1f0。
     pub merchant_containers: HashMap<FormId, FormId>,
@@ -683,6 +690,7 @@ impl Default for ScriptVm {
             xesp_parents: HashMap::new(),
             locals: HashMap::new(),
             inventory: HashMap::new(),
+            container_inventories: HashMap::new(),
             enabled_objects: HashSet::new(),
             persistent_refs_seeded: false,
             disabled_objects: HashSet::new(),
@@ -734,6 +742,7 @@ impl Default for ScriptVm {
             all_map_markers_shown: false,
             terminal_back_requests: 0,
             clock_binding: None,
+            clock_rollover_count: 0,
             globals_by_id: HashMap::new(),
             scda_vars: HashMap::new(),
             scda_programs: HashMap::new(),
@@ -751,6 +760,7 @@ impl Default for ScriptVm {
             amount_sold_stolen: 0,
             ownership: HashMap::new(),
             cell_ownership: HashMap::new(),
+            world_state: crate::world_state::VmWorldState::default(),
             merchant_containers: HashMap::new(),
             actor_name_overrides: HashMap::new(),
             cell_name_overrides: HashMap::new(),
@@ -968,7 +978,9 @@ impl ScriptVm {
     /// 参照元: Fallout 3 実機ゲームループ仕様 — SetStage 遅延実行
     pub fn set_stage(&mut self, quest_id: FormId, stage: u32) {
         println!("[EVENT:QUEST] Quest 0x{:08X} -> Stage {}", quest_id.0, stage);
-        let scripts = self.quest_manager.set_stage(quest_id, stage as u16, None);
+        let entries = self
+            .quest_manager
+            .set_stage_entries(quest_id, stage as u16, None);
         // S-CG01DAD-4 修正: ステージの実体は原典でも 1 箇所だけ
         // (SetStage 本体 FUN_0055c9c0 は現在ステージ +0x60 を
         // max(現在, 指定) で更新し後退させず、GetStage 本体
@@ -979,14 +991,30 @@ impl ScriptVm {
         // 読み戻して鏡像を同期する。
         let current = self.quest_manager.get_stage(quest_id) as u32;
         self.quest_stages.insert(quest_id, current);
-        // ステージ項目の全ログエントリをファイル順に実行する
-        // (原典 FUN_0055e8a0 が各エントリの FUN_0055e690 を
-        // 順に呼ぶ形)。エントリは個別のスクリプトとして扱い、
-        // 1 件のエラーで後続エントリを止めない (F-15)。
-        for script in &scripts {
-            let lines: Vec<String> = script.lines().map(|s| s.to_string()).collect();
-            if let Err(e) = self.execute_block(&lines, Some(quest_id)) {
-                eprintln!("[Script] SetStage {} ResultScript エラー: {:?}", stage, e);
+        // ステージ項目のログエントリをファイル順に評価・実行する
+        // (原典 FUN_0055e8a0 は各エントリの CTDA 条件を満たした場合のみ
+        // FUN_0055e690 で結果スクリプトを実行する。CG02 Stage 20/21/23 の
+        // 「全プレゼント取得時のみ setstage CG02 34」等を正確に再現)。
+        let cond_ctx = crate::conditions::ConditionContext {
+            target: Some(FormId(0x0000_0014)),
+            ..Default::default()
+        };
+        for entry in &entries {
+            if !entry.conditions.is_empty()
+                && !crate::conditions::evaluate_conditions(&entry.conditions, &cond_ctx, self)
+            {
+                continue;
+            }
+            if let Some(script) = &entry.script_source {
+                println!(
+                    "  - ステージ {} Result Script 自動実行: \"{}\"",
+                    stage,
+                    script.trim()
+                );
+                let lines: Vec<String> = script.lines().map(|s| s.to_string()).collect();
+                if let Err(e) = self.execute_block(&lines, Some(quest_id)) {
+                    eprintln!("[Script] SetStage {} ResultScript エラー: {:?}", stage, e);
+                }
             }
         }
     }
@@ -1231,20 +1259,91 @@ impl ScriptVm {
             .map(|instance| instance.get(index as u16).as_num())
     }
 
-    /// アイテムを追加。
+    /// アイテムを追加 (ジャーナル積載あり: スクリプト実行経路用)。
+    /// 根拠: `OpenFallout3-source` `FUN_00530c50` (`AddItem`)。
     pub fn add_item(&mut self, item_id: FormId, count: u32) {
+        if count == 0 {
+            return;
+        }
+        self.add_item_quiet(item_id, count);
+        self.world_state
+            .pending_player_inventory_ops
+            .push(crate::world_state::PlayerInventoryOp::Add {
+                item: item_id,
+                count,
+                health_percent: None,
+            });
+    }
+
+    /// 耐久度割合指定付きでアイテムを追加 (ジャーナル積載あり: `AddItemHealthPercent` 用)。
+    /// `health_percent` が 1.0 を超える場合は百分率 (0..=100) として 0.0..=1.0 へ正規化する。
+    /// 根拠: `OpenFallout3-source/src/f3staging/f3blk_00520000_o2.cpp` (`AddItemHealthPercent`)。
+    pub fn add_item_with_health(&mut self, item_id: FormId, count: u32, health_percent: f32) {
+        if count == 0 {
+            return;
+        }
+        let cond = if health_percent > 1.0 {
+            (health_percent / 100.0).clamp(0.0, 1.0)
+        } else {
+            health_percent.clamp(0.0, 1.0)
+        };
+        self.add_item_quiet(item_id, count);
+        self.world_state
+            .pending_player_inventory_ops
+            .push(crate::world_state::PlayerInventoryOp::Add {
+                item: item_id,
+                count,
+                health_percent: Some(cond),
+            });
+    }
+
+    /// アイテムを追加 (ジャーナル積載なし: エンジン側からの同期書戻し用)。
+    pub fn add_item_quiet(&mut self, item_id: FormId, count: u32) {
+        if count == 0 {
+            return;
+        }
         *self.inventory.entry(item_id).or_insert(0) += count;
     }
 
-    /// アイテムを除去。
+    /// アイテムを除去 (ジャーナル積載あり: スクリプト実行経路用)。
     pub fn remove_item(&mut self, item_id: FormId, count: u32) -> u32 {
+        if count == 0 {
+            return 0;
+        }
+        let removed = self.remove_item_quiet(item_id, count);
+        if removed > 0 {
+            self.world_state
+                .pending_player_inventory_ops
+                .push(crate::world_state::PlayerInventoryOp::Remove {
+                    item: item_id,
+                    count: removed,
+                });
+        }
+        removed
+    }
+
+    /// アイテムを除去 (ジャーナル積載なし: エンジン側からの同期書戻し用)。
+    /// 残数が 0 になったエントリはキーごと削除する。
+    pub fn remove_item_quiet(&mut self, item_id: FormId, count: u32) -> u32 {
         if let Some(c) = self.inventory.get_mut(&item_id) {
             let removed = (*c).min(count);
             *c -= removed;
+            if *c == 0 {
+                self.inventory.remove(&item_id);
+            }
             removed
         } else {
             0
         }
+    }
+
+    /// プレイヤー所持品を全消去し、エンジン同期ジャーナルへ記録する。
+    /// 根拠: `RemoveAllItems` (idx 173)。
+    pub fn clear_inventory(&mut self) {
+        self.inventory.clear();
+        self.world_state
+            .pending_player_inventory_ops
+            .push(crate::world_state::PlayerInventoryOp::Clear);
     }
 
     /// 発話リクエストを聞き手と対でキューへ積む
@@ -1348,16 +1447,40 @@ impl ScriptVm {
         );
     }
 
+    /// 装備状態を直接更新する (ジャーナル積載なし: エンジン側からの同期書戻し用)。
+    /// 根拠: `OpenFallout3-source` `FUN_007198e0` (`Actor::EquipObject`)。
+    pub fn set_equipped_quiet(&mut self, actor: FormId, item: FormId, equipped: bool) {
+        if equipped {
+            self.equipped_items.entry(actor).or_default().insert(item);
+        } else {
+            if let Some(set) = self.equipped_items.get_mut(&actor) {
+                set.remove(&item);
+            }
+            if let Some(set) = self.world_state.equipped_items.get_mut(&actor) {
+                set.remove(&item);
+            }
+        }
+    }
+
     /// アイテムを装備状態にする (EquipItem, ハンドラ FUN_0053cf40、
-    /// 正典表 idx 238)。
+    /// 正典表 idx 238)。プレイヤー対象時はエンジン同期ジャーナルへ積む。
     pub fn equip_item(&mut self, actor: FormId, item: FormId) {
-        self.equipped_items.entry(actor).or_default().insert(item);
+        self.set_equipped_quiet(actor, item, true);
+        if actor == FormId(0x0000_0014) {
+            self.world_state
+                .pending_player_equip_ops
+                .push(crate::world_state::PlayerEquipOp { item, equip: true });
+        }
     }
 
     /// アイテムの装備を外す (UnequipItem, 正典表 idx 239)。
+    /// プレイヤー対象時はエンジン同期ジャーナルへ積む。
     pub fn unequip_item(&mut self, actor: FormId, item: FormId) {
-        if let Some(set) = self.equipped_items.get_mut(&actor) {
-            set.remove(&item);
+        self.set_equipped_quiet(actor, item, false);
+        if actor == FormId(0x0000_0014) {
+            self.world_state
+                .pending_player_equip_ops
+                .push(crate::world_state::PlayerEquipOp { item, equip: false });
         }
     }
 
@@ -1366,6 +1489,11 @@ impl ScriptVm {
         self.equipped_items
             .get(&actor)
             .is_some_and(|set| set.contains(&item))
+            || self
+                .world_state
+                .equipped_items
+                .get(&actor)
+                .is_some_and(|set| set.contains(&item))
     }
 
     /// アイテム所持数を取得。
@@ -1467,12 +1595,23 @@ impl ScriptVm {
         }
     }
 
-    /// Lock コマンドのレベル書き込み (FUN_00527e70: レベル引数が
-    /// 0 でない場合のみ既存レベルを上書きする)。
+    /// Lock コマンドのレベル書き込み (原典 `FUN_00527e70`; 01節 U-5 是正):
+    /// レベル引数が 0 でない場合、既存錠のレベルを上書きし、未登録参照へは
+    /// 新規のロックエクストラ (`VmLockData`) を作成する。
     pub fn apply_lock_level(&mut self, form_id: FormId, level_arg: i32) {
         if level_arg != 0 {
+            let level = level_arg.clamp(0, 255) as u8;
             if let Some(l) = self.lock_data.get_mut(&form_id) {
-                l.level = level_arg.clamp(0, 255) as u8;
+                l.level = level;
+            } else {
+                self.lock_data.insert(
+                    form_id,
+                    VmLockData {
+                        level,
+                        key: None,
+                        flags: 0,
+                    },
+                );
             }
         }
     }
@@ -2057,7 +2196,13 @@ impl ScriptVm {
                 if parts.len() >= 2 {
                     let msg_id = parts[1];
                     println!("[Script] ShowMessage: {}", msg_id);
-                    self.show_messages.push(msg_id.to_string());
+                    if !self
+                        .show_messages
+                        .iter()
+                        .any(|m| m.eq_ignore_ascii_case(msg_id))
+                    {
+                        self.show_messages.push(msg_id.to_string());
+                    }
                 }
             }
             "playgroup" => {
@@ -2792,10 +2937,12 @@ mod tests {
             script_sources: vec![
                 "player.additem 0x0000000F 25\nSetObjectiveDisplayed MQ01 20 1".to_string(),
             ],
+            entries: Vec::new(),
         });
         test_quest.objectives.push(fo3_esm::QuestObjective {
             index: 20,
             text: "Speak to Colin Moriarty".to_string(),
+            targets: Vec::new(),
         });
         vm.quest_manager.register_quest(test_quest);
         vm.edid_map.insert("MQ01".to_string(), q_mq01);

@@ -48,24 +48,116 @@ pub fn handle_container_key(state: &mut GameSession, key: KeyCode) {
     match key {
         KeyCode::KeyW | KeyCode::ArrowUp => c.select_up(&game.inventory),
         KeyCode::KeyS | KeyCode::ArrowDown => c.select_down(&game.inventory),
-        KeyCode::Tab | KeyCode::ArrowLeft | KeyCode::ArrowRight => {
+        KeyCode::Tab | KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::KeyD => {
             c.pane = match c.pane {
                 ContainerPane::Player => ContainerPane::Container,
                 ContainerPane::Container => ContainerPane::Player,
             };
         }
-        KeyCode::Enter | KeyCode::Space => {
+        KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => {
             let ctx = game.master_context.clone();
             c.activate_selected(&mut game.inventory, &mut game.vm, &ctx);
         }
-        // XML の _PCButton_A = 全取り。
-        KeyCode::KeyA => {
+        // 原典 XML _PCButton_A (A) および標準操作の R の両方で全取りを受け付ける。
+        KeyCode::KeyA | KeyCode::KeyR => {
             let total = c.take_all(&mut game.inventory, &mut game.vm);
             println!("[コンテナ] 全取り: {total} 個を所持品へ移動しました");
         }
         // XML の _PCButton_E = 終了。
         KeyCode::Escape | KeyCode::KeyE => c.close(),
         _ => {}
+    }
+}
+
+/// コンテナメニュー表示中のマウスホイール入力を処理する。
+pub fn handle_container_wheel(state: &mut GameSession, delta: f32) -> bool {
+    let PlayMode::Container(ref mut c) = state.mode else {
+        return false;
+    };
+    let game = &mut state.game;
+    if c.pending.is_some() {
+        if delta > 0.0 {
+            c.adjust_quantity(1);
+        } else if delta < 0.0 {
+            c.adjust_quantity(-1);
+        }
+    } else if delta > 0.0 {
+        c.select_up(&game.inventory);
+    } else if delta < 0.0 {
+        c.select_down(&game.inventory);
+    }
+    true
+}
+
+/// コンテナメニュー表示中のマウスホバー (カーソル下のペインと行へフォーカスを合わせる)。
+pub fn handle_container_mouse_move(state: &mut GameSession, x: f32, y: f32) {
+    let PlayMode::Container(ref c) = state.mode else {
+        return;
+    };
+    let feed = crate::container_presenter::build_feed(c, &state.game);
+    let size = state.window.inner_size();
+    let hit = state
+        .container_presenter
+        .as_mut()
+        .and_then(|p| p.hit_test(&feed, x, y, size.width as f32, size.height as f32));
+    if let PlayMode::Container(ref mut c) = state.mode {
+        match hit {
+            Some(crate::container_presenter::ContainerHit::PlayerRow(i)) => {
+                c.pane = ContainerPane::Player;
+                c.player_sel = i;
+            }
+            Some(crate::container_presenter::ContainerHit::ContainerRow(i)) => {
+                c.pane = ContainerPane::Container;
+                c.container_sel = i;
+            }
+            _ => {}
+        }
+    }
+}
+
+/// コンテナメニュー表示中の左クリック (行の受け渡し・全取り・終了・個数指定ボタン)。
+pub fn handle_container_mouse_click(state: &mut GameSession, x: f32, y: f32) {
+    let PlayMode::Container(ref c) = state.mode else {
+        return;
+    };
+    let feed = crate::container_presenter::build_feed(c, &state.game);
+    let size = state.window.inner_size();
+    let hit = state
+        .container_presenter
+        .as_mut()
+        .and_then(|p| p.hit_test(&feed, x, y, size.width as f32, size.height as f32));
+    let Some(hit) = hit else {
+        return;
+    };
+    let PlayMode::Container(ref mut c) = state.mode else {
+        return;
+    };
+    let game = &mut state.game;
+    use crate::container_presenter::ContainerHit;
+    match hit {
+        ContainerHit::PlayerRow(i) => {
+            c.pane = ContainerPane::Player;
+            c.player_sel = i;
+            let ctx = game.master_context.clone();
+            c.activate_selected(&mut game.inventory, &mut game.vm, &ctx);
+        }
+        ContainerHit::ContainerRow(i) => {
+            c.pane = ContainerPane::Container;
+            c.container_sel = i;
+            let ctx = game.master_context.clone();
+            c.activate_selected(&mut game.inventory, &mut game.vm, &ctx);
+        }
+        ContainerHit::TakeAll => {
+            let total = c.take_all(&mut game.inventory, &mut game.vm);
+            println!("[コンテナ] 全取り (クリック): {total} 個を所持品へ移動しました");
+        }
+        ContainerHit::Exit => c.close(),
+        ContainerHit::QuantityDecrease => c.adjust_quantity(-1),
+        ContainerHit::QuantityIncrease => c.adjust_quantity(1),
+        ContainerHit::QuantityOk => {
+            c.confirm_quantity(&mut game.inventory, &mut game.vm);
+        }
+        ContainerHit::QuantityCancel => c.cancel_quantity(),
     }
 }
 
@@ -77,7 +169,16 @@ pub fn settle_container_close(state: &mut GameSession) {
         return;
     }
     if let PlayMode::Container(c) = std::mem::take(&mut state.mode) {
-        state.container_stash.insert(c.refr_id, c.items);
+        let entries = c
+            .items
+            .into_iter()
+            .map(|s| (s.form_id, s.count, s.name))
+            .collect();
+        state
+            .game
+            .vm
+            .container_inventories
+            .insert(c.refr_id, entries);
         println!("[コンテナ] メニューを閉じました");
     }
 }

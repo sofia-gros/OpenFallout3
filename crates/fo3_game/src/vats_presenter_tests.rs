@@ -18,11 +18,10 @@ use glam::Vec3;
 
 use crate::vats_presenter::{VatsPresenter, VatsView};
 
-const DATA_DIR: &str = "/home/hatch/workspace/openfallout3/game-data";
-
 fn load_vfs() -> Option<VfsManager> {
-    let misc = format!("{DATA_DIR}/Fallout - Misc.bsa");
-    let textures = format!("{DATA_DIR}/Fallout - Textures.bsa");
+    let data_dir = crate::test_data_paths::data_dir();
+    let misc = format!("{data_dir}/Fallout - Misc.bsa");
+    let textures = format!("{data_dir}/Fallout - Textures.bsa");
     if !std::path::Path::new(&misc).exists() || !std::path::Path::new(&textures).exists() {
         eprintln!("skip: game-data BSA not present");
         return None;

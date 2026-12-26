@@ -64,6 +64,9 @@ fn fake_refr(form_id: u32, base: FormId) -> RefrRecord {
         primitive: None,
         lod_data: None,
         linked_ref: None,
+        encounter_zone: None,
+        leveled_seed: None,
+        unknown_subrecords: Vec::new(),
     }
 }
 

@@ -223,13 +223,28 @@ impl LocomotionState {
     /// クラス共通。jumpstart 相当は一人称にも存在せず、
     /// JumpStart は jumploop を使う (三人称表と同じ規則)。
     pub fn kf_relative_path_first_person(&self, weapon_class: u32) -> String {
+        // 原典 EWeaponType (modelloader_weapon_declarations.h:107-122):
+        // 0=h2h, 1=1hm, 2=2hm, 3/4=1hp, 5/7=2hr, 6=2ha, 8=2hh, 9=2hl。
         let prefix = match weapon_class {
             1 => "1hm",
-            3 => "1hp",
+            3 | 4 => "1hp",
             _ => "mt",
         };
+        // 原典 _1stperson: 武器構え時の待機姿勢は武器種別ごとの aim クリップを使用
+        // (BB ガン = 2hr (5/7) -> 2hraim.kf、ピストル = 1hp (3/4) -> 1hpaim.kf 等)。
+        // mtidle.kf のままだと素手の腕が画面下へ下がり指先しか映らない。
+        let idle_kf = match weapon_class {
+            1 => "1hmaim.kf",
+            2 => "2hmaim.kf",
+            3 | 4 => "1hpaim.kf",
+            5 | 7 => "2hraim.kf",
+            6 => "2haaim.kf",
+            8 => "2hhaim.kf",
+            9 => "2hlaim.kf",
+            _ => "mtidle.kf",
+        };
         let rel = match self {
-            LocomotionState::Idle => "mtidle.kf".to_string(),
+            LocomotionState::Idle => idle_kf.to_string(),
             LocomotionState::WalkForward => format!("locomotion\\{prefix}forward.kf"),
             LocomotionState::RunForward => format!("locomotion\\{prefix}fastforward.kf"),
             LocomotionState::WalkBackward => format!("locomotion\\{prefix}backward.kf"),

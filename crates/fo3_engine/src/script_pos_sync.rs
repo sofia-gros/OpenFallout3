@@ -107,16 +107,20 @@ impl GameState {
 }
 
 /// 位置キーを書く (movement.rs の読み手と同じキー規約)。
+/// `world_state.ref_positions` へも同期し、`GetHeadingAngle` 等と整合させる。
 fn write_pos(vm: &mut fo3_script::ScriptVm, id: FormId, p: Vec3) {
     vm.locals.insert(format!("{:08X}.pos.x", id.0), p.x);
     vm.locals.insert(format!("{:08X}.pos.y", id.0), p.y);
     vm.locals.insert(format!("{:08X}.pos.z", id.0), p.z);
+    vm.world_state.ref_positions.insert(id, [p.x, p.y, p.z]);
 }
 
 /// 向きキーを書く (北基準・時計回りの度数)。
+/// `world_state.ref_angles` へも同期し、`GetHeadingAngle` (idx 99) が実向きを読む。
 fn write_angle(vm: &mut fo3_script::ScriptVm, id: FormId, fwd: Vec3) {
     let deg = fwd.x.atan2(fwd.y).to_degrees();
     vm.locals.insert(format!("{:08X}.angle.z", id.0), deg);
+    vm.world_state.ref_angles.insert(id, [0.0, 0.0, deg]);
 }
 
 /// 所属セルキーを書く。

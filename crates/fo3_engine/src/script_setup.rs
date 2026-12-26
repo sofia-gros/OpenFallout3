@@ -218,6 +218,13 @@ impl GameState {
                         if let Some(linked) = refr.linked_ref {
                             self.vm.register_linked_ref(refr.form_id, linked);
                         }
+                        // 所有情報 (XOWN / XRNK) を AI 管理へ登録する
+                        // (NPC の所有ドア・派閥ドア開閉判定用)。
+                        if let Some(owner) = refr.owner {
+                            self.ai
+                                .refr_owners
+                                .insert(refr.form_id, (owner, refr.faction_rank.unwrap_or(0)));
+                        }
                     }
                 }
             }
@@ -338,6 +345,9 @@ impl GameState {
             }
             if let Some(linked) = reg.linked_ref {
                 self.vm.register_linked_ref(obj_id, FormId(linked));
+            }
+            if let Some((owner, rank)) = reg.owner {
+                self.ai.refr_owners.insert(obj_id, (FormId(owner), rank));
             }
         }
     }

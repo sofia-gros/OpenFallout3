@@ -26,7 +26,7 @@
 
 use fo3_esm::{EsmMasterContext, FormId, InfoRecord};
 use fo3_render::{LipFrame, LipSync};
-use fo3_script::conditions::{evaluate_conditions, ConditionContext};
+use fo3_script::conditions::ConditionContext;
 use fo3_script::ScriptVm;
 use fo3_vfs::VfsManager;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -123,9 +123,15 @@ pub struct SoundEngine {
     last_processed_stages: HashMap<FormId, u32>,
     /// 発話済み INFO レコードの FormID (実機 Say Once フラグ対応)
     pub spoken_infos: HashSet<FormId>,
+    /// 話者別の発話済み INFO レコード (原典 `FUN_00564650` / `FUN_00767530`; 01節 U-6 是正)
+    pub spoken_infos_by_speaker: HashMap<FormId, HashSet<FormId>>,
     /// 複数応答 INFO の未再生応答キュー
     /// (話者 → (INFO, 次応答インデックス, 話者名, Topic EDID))
     pending_responses: HashMap<FormId, VecDeque<(InfoRecord, usize, String, Option<String>)>>,
+    /// NPC 間会話の次ターン連鎖 (`TCLT`): 話者 → (聞き手, 候補トピック FormID 群, 直前 INFO FormID)
+    pending_npc_chains: HashMap<FormId, (FormId, Vec<FormId>, FormId)>,
+    /// 直近 NPC 間連鎖で発話済み INFO (同一 INFO の自己ループ防止)
+    npc_chain_last_info: HashMap<FormId, FormId>,
 }
 
 impl SoundEngine {
@@ -137,7 +143,10 @@ impl SoundEngine {
             active_sounds: Vec::new(),
             last_processed_stages: HashMap::new(),
             spoken_infos: HashSet::new(),
+            spoken_infos_by_speaker: HashMap::new(),
             pending_responses: HashMap::new(),
+            pending_npc_chains: HashMap::new(),
+            npc_chain_last_info: HashMap::new(),
         }
     }
 
@@ -298,12 +307,30 @@ impl SoundEngine {
 
         // 複数応答 INFO: 前の応答が終わったら次の応答を続けて開始する (Phase 11a)
         let mut to_start: Vec<(FormId, InfoRecord, usize, String, Option<String>)> = Vec::new();
+        let mut npc_chains_to_push: Vec<(FormId, FormId, String)> = Vec::new();
         for speaker_id in &finished_speakers {
             if let Some(queue) = self.pending_responses.get_mut(speaker_id) {
                 if let Some((info, idx, name, topic)) = queue.pop_front() {
                     to_start.push((*speaker_id, info, idx, name, topic));
+                    continue;
                 }
             }
+            if let Some((listener, choices, prev_info)) = self.pending_npc_chains.remove(speaker_id) {
+                self.npc_chain_last_info.insert(listener, prev_info);
+                if let Some(next_topic) = choices.iter().find_map(|tid| {
+                    master
+                        .topic_map
+                        .values()
+                        .find(|(d, _)| d.form_id == *tid)
+                        .map(|(d, _)| d.edid.clone())
+                }) {
+                    npc_chains_to_push.push((listener, *speaker_id, next_topic));
+                }
+            }
+        }
+        for (next_speaker, next_listener, next_topic) in npc_chains_to_push {
+            vm.say_queue.push((Some(next_speaker), next_topic));
+            vm.say_listeners.push(Some(next_listener));
         }
         for (speaker_id, info, idx, name, topic) in to_start {
             self.start_response_line(speaker_id, &info, &name, idx, topic, vfs, output);
@@ -485,18 +512,94 @@ impl SoundEngine {
             //   走査を打ち切る (FUN_00564650 の stop)。
             // 旧実装の「未発言 INFO を優先する二段探索」は原典に無い
             // (Say Once でない INFO は発言済みでも再選択され得る)。
+            let chain_guard = speaker_id.and_then(|s| self.npc_chain_last_info.remove(&s));
+            let quest_rank = |info: &InfoRecord| -> (u8, u8, u8) {
+                let Some(qid) = info.quest_id else {
+                    return (0, 0, 0);
+                };
+                let prio = master
+                    .quest_map
+                    .get(&qid)
+                    .map(|q| q.priority)
+                    .unwrap_or(0);
+                let running = if vm.quest_manager.get_stage(qid) > 0
+                    || master
+                        .quest_map
+                        .get(&qid)
+                        .map(|q| (q.flags & 0x01) != 0)
+                        .unwrap_or(false)
+                {
+                    1u8
+                } else {
+                    0u8
+                };
+                let has_specific_cond = if info.conditions.is_empty() { 0u8 } else { 1u8 };
+                (running, prio, has_specific_cond)
+            };
             let matched_info: Option<&InfoRecord> = {
+                let mut passing_non_random: Vec<&InfoRecord> = Vec::new();
                 let mut random_pool: Vec<&InfoRecord> = Vec::new();
-                let mut picked: Option<&InfoRecord> = None;
+                let mut deferred_fallback: Option<&InfoRecord> = None;
                 for info in infos.iter() {
+                    if chain_guard == Some(info.form_id) {
+                        continue;
+                    }
+                    // 原典 TESTopic::GetDialogResponse 準拠: 所属クエストの QUST.CTDA が
+                    // 通らない INFO (WaterBeggars 等の別クエスト誤混入) を除外する。
+                    if let Some(qid) = info.quest_id {
+                        if let Some(q) = master.quest_map.get(&qid) {
+                            if !q.conditions.is_empty() {
+                                let q_ok = fo3_script::conditions::evaluate_conditions_deferred(
+                                    &q.conditions,
+                                    &cond_ctx,
+                                    vm,
+                                )
+                                .map(|o| o.passed)
+                                .unwrap_or(false);
+                                if !q_ok {
+                                    continue;
+                                }
+                            }
+                        }
+                    }
                     let info_flags = info.data_raw[2];
                     let is_say_once = (info_flags & 0x04) != 0;
                     if is_say_once && self.spoken_infos.contains(&info.form_id) {
                         continue;
                     }
-                    let eligible = info.conditions.is_empty()
-                        || evaluate_conditions(&info.conditions, &cond_ctx, vm);
-                    if !eligible {
+                    // 01節 U-6 是正: 話者別既発言チェック (DATA bit3 / FUN_00767530 相当)
+                    if (info_flags & 0x08) != 0 {
+                        if let Some(spk) = speaker_id {
+                            if self
+                                .spoken_infos_by_speaker
+                                .get(&spk)
+                                .is_some_and(|set| set.contains(&info.form_id))
+                            {
+                                continue;
+                            }
+                        }
+                    }
+                    // 01節 U-2 是正: 原典 FUN_00564650 に準拠し deferred 候補を退避する
+                    let outcome = if info.conditions.is_empty() {
+                        fo3_script::conditions::ConditionOutcome {
+                            passed: true,
+                            deferred: false,
+                        }
+                    } else {
+                        fo3_script::conditions::evaluate_conditions_deferred(
+                            &info.conditions,
+                            &cond_ctx,
+                            vm,
+                        )
+                        .unwrap_or(fo3_script::conditions::ConditionOutcome {
+                            passed: false,
+                            deferred: false,
+                        })
+                    };
+                    if !outcome.passed {
+                        if outcome.deferred && deferred_fallback.is_none() {
+                            deferred_fallback = Some(info);
+                        }
                         continue;
                     }
                     if (info_flags & 0x02) != 0 {
@@ -508,20 +611,34 @@ impl SoundEngine {
                         }
                         continue;
                     }
-                    if random_pool.is_empty() {
-                        picked = Some(info);
+                    passing_non_random.push(info);
+                    if (info_flags & 0x20) != 0 {
+                        break;
                     }
-                    break;
                 }
-                picked.or_else(|| {
-                    if random_pool.is_empty() {
-                        None
-                    } else {
-                        let idx =
-                            fo3_script::functions::math::canon_random_index(random_pool.len());
-                        Some(random_pool[idx])
-                    }
-                })
+                let picked = if !passing_non_random.is_empty() {
+                    let best = passing_non_random
+                        .iter()
+                        .map(|i| quest_rank(i))
+                        .max()
+                        .unwrap_or((0, 0, 0));
+                    passing_non_random
+                        .into_iter()
+                        .find(|i| quest_rank(i) == best)
+                } else {
+                    None
+                };
+                picked
+                    .or_else(|| {
+                        if random_pool.is_empty() {
+                            None
+                        } else {
+                            let idx =
+                                fo3_script::functions::math::canon_random_index(random_pool.len());
+                            Some(random_pool[idx])
+                        }
+                    })
+                    .or(deferred_fallback)
             };
 
             if let Some(info) = matched_info {
@@ -532,6 +649,12 @@ impl SoundEngine {
                 // ため、その場合のみ spoken_infos への登録を省く。
                 if (info.data_raw[2] & 0x10) == 0 {
                     self.spoken_infos.insert(info.form_id);
+                    if let Some(spk) = speaker_id {
+                        self.spoken_infos_by_speaker
+                            .entry(spk)
+                            .or_default()
+                            .insert(info.form_id);
+                    }
                 }
 
                 // 話者名の特定 (NPC レコードの FULL 名、または EDID)
@@ -557,6 +680,18 @@ impl SoundEngine {
                 }
 
                 let speaker_key = speaker_id.unwrap_or(FormId(0));
+                // 原典 INFO.SNAM (speaker_idle): 話者アイドル (CG01 Dad の
+                // LooseCrouchTalkToBaby / LooseCrouchTalkA / LooseCrouchTalkB 等) を
+                // アイドル再生キューへ投入する。
+                if let Some(idle_fid) = info.speaker_idle {
+                    if let Some(idle_rec) = master.idle_map.get(&idle_fid) {
+                        if let Some(edid) = idle_rec.editor_id.as_deref() {
+                            if !edid.is_empty() && speaker_key.0 != 0 {
+                                vm.request_play_idle(speaker_key, edid);
+                            }
+                        }
+                    }
+                }
                 // 2 件目以降の応答はキューへ入れ、順次再生する (Phase 11a)。
                 // 終了時スクリプト (end ブロック) と SayToDone は最終応答に載る。
                 if info.responses.len() > 1 {
@@ -569,6 +704,21 @@ impl SoundEngine {
                             Some(dial.edid.clone()),
                         ));
                     }
+                }
+                if let Some(listener) = listener_id {
+                    let is_goodbye = (info.data_raw[2] & 0x01) != 0;
+                    if listener.0 != 0
+                        && listener.0 != 0x0000_0014
+                        && !is_goodbye
+                        && !info.choices.is_empty()
+                    {
+                        self.pending_npc_chains
+                            .insert(speaker_key, (listener, info.choices.clone(), info.form_id));
+                    } else {
+                        self.pending_npc_chains.remove(&speaker_key);
+                    }
+                } else {
+                    self.pending_npc_chains.remove(&speaker_key);
                 }
                 self.start_response_line(
                     speaker_key,

@@ -7,7 +7,12 @@
 //! - `knowledge/worldspace_cells.md`
 
 use crate::subrecord::Subrecord;
-use crate::types::{FormId, SUB_CNAM, SUB_DATA, SUB_EDID, SUB_FULL, SUB_NAM2, SUB_WNAM};
+use crate::types::{
+    FormId, FourCC, SUB_CNAM, SUB_DATA, SUB_EDID, SUB_FULL, SUB_ICON, SUB_NAM0, SUB_NAM2, SUB_WNAM,
+};
+
+const SUB_NAM9: FourCC = FourCC(*b"NAM9");
+const SUB_OFST: FourCC = FourCC(*b"OFST");
 
 /// ワールドスペースレコード。
 #[derive(Clone, Debug, PartialEq)]
@@ -19,6 +24,14 @@ pub struct WorldRecord {
     pub parent_world: Option<FormId>,
     pub climate: Option<FormId>,
     pub water: Option<FormId>,
+    /// ワールドマップアイコンパス (`ICON`)
+    pub icon: Option<String>,
+    /// オブジェクト境界最小座標 [X, Y] (`NAM0`)
+    pub bounds_min: Option<[f32; 2]>,
+    /// オブジェクト境界最大座標 [X, Y] (`NAM9`)
+    pub bounds_max: Option<[f32; 2]>,
+    /// セルオフセットテーブル (`OFST`, u32 列)
+    pub offset_table: Vec<u32>,
 }
 
 impl WorldRecord {
@@ -30,6 +43,10 @@ impl WorldRecord {
         let mut parent_world = None;
         let mut climate = None;
         let mut water = None;
+        let mut icon = None;
+        let mut bounds_min = None;
+        let mut bounds_max = None;
+        let mut offset_table = Vec::new();
 
         for sub in subrecords {
             match sub.type_id {
@@ -65,6 +82,28 @@ impl WorldRecord {
                         )));
                     }
                 }
+                SUB_ICON => {
+                    icon = Some(sub.as_string());
+                }
+                SUB_NAM0 => {
+                    if sub.data.len() >= 8 {
+                        let x = f32::from_le_bytes(sub.data[0..4].try_into().unwrap());
+                        let y = f32::from_le_bytes(sub.data[4..8].try_into().unwrap());
+                        bounds_min = Some([x, y]);
+                    }
+                }
+                SUB_NAM9 => {
+                    if sub.data.len() >= 8 {
+                        let x = f32::from_le_bytes(sub.data[0..4].try_into().unwrap());
+                        let y = f32::from_le_bytes(sub.data[4..8].try_into().unwrap());
+                        bounds_max = Some([x, y]);
+                    }
+                }
+                SUB_OFST => {
+                    for chunk in sub.data.chunks_exact(4) {
+                        offset_table.push(u32::from_le_bytes(chunk.try_into().unwrap()));
+                    }
+                }
                 _ => {}
             }
         }
@@ -77,6 +116,10 @@ impl WorldRecord {
             parent_world,
             climate,
             water,
+            icon,
+            bounds_min,
+            bounds_max,
+            offset_table,
         }
     }
 }

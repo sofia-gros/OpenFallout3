@@ -50,6 +50,80 @@ pub struct AnimatedSkinMesh {
     pub face: Option<crate::face_binding::FaceMeshBinding>,
 }
 
+/// `NiGeomMorpherController` + `NiMorphData` による剛体メッシュの頂点モーフ状態。
+/// 実例: `BirthdayCake01FX.NIF` の `Morph_UnExplode:0` / `BirthdayCake02:0`。
+#[derive(Clone, Debug)]
+pub struct MorphMeshBinding {
+    /// 基底頂点バッファテンプレート (UV / 法線 / 色を保持)
+    pub base_vertices: Vec<crate::vertex::Vertex>,
+    /// `morph[0]` に対する相対デルタか (`NiMorphData::relative_targets != 0`)
+    pub relative_targets: bool,
+    /// `(モーフ名, 頂点オフセット配列)`。先頭 (0) が基底 `Base`。
+    pub morphs: Vec<(String, Vec<[f32; 3]>)>,
+    /// 直近アップロード時の重みキャッシュ (変化が無いフレームは GPU 書込を省略)
+    pub last_weights: Vec<f32>,
+}
+
+impl MorphMeshBinding {
+    /// 指定時刻のモーフ重みをサンプリングし、変化があれば頂点バッファを更新する。
+    pub fn evaluate_and_upload(
+        &mut self,
+        queue: &wgpu::Queue,
+        mesh: &crate::mesh::GpuMesh,
+        node_name: &str,
+        clip: &crate::animation::AnimationClip,
+        time: f32,
+    ) {
+        if self.morphs.len() < 2 {
+            return;
+        }
+        let mut changed = false;
+        let mut weights = vec![0.0f32; self.morphs.len()];
+        for (i, (mname, _)) in self.morphs.iter().enumerate().skip(1) {
+            let w = clip.sample_morph_weight(node_name, mname, time).unwrap_or(0.0);
+            weights[i] = w;
+            if (w - self.last_weights.get(i).copied().unwrap_or(0.0)).abs() > 1e-3 {
+                changed = true;
+            }
+        }
+        if !changed {
+            return;
+        }
+        let mut verts = self.base_vertices.clone();
+        if self.relative_targets {
+            let base_pos = &self.morphs[0].1;
+            for (v, bp) in verts.iter_mut().zip(base_pos.iter()) {
+                v.position = *bp;
+            }
+            for (i, (_, deltas)) in self.morphs.iter().enumerate().skip(1) {
+                let w = weights[i];
+                if w.abs() < 1e-5 {
+                    continue;
+                }
+                for (v, d) in verts.iter_mut().zip(deltas.iter()) {
+                    v.position[0] += d[0] * w;
+                    v.position[1] += d[1] * w;
+                    v.position[2] += d[2] * w;
+                }
+            }
+        } else {
+            for (i, (_, targets)) in self.morphs.iter().enumerate().skip(1) {
+                let w = weights[i];
+                if w.abs() < 1e-5 {
+                    continue;
+                }
+                for (v, tp) in verts.iter_mut().zip(targets.iter()) {
+                    v.position[0] += (tp[0] - v.position[0]) * w;
+                    v.position[1] += (tp[1] - v.position[1]) * w;
+                    v.position[2] += (tp[2] - v.position[2]) * w;
+                }
+            }
+        }
+        queue.write_buffer(&mesh.vertex_buffer, 0, bytemuck::cast_slice(&verts));
+        self.last_weights = weights;
+    }
+}
+
 /// アニメーションによるボーン追従を行う剛体アタッチメントメッシュ情報。
 ///
 /// スキンメッシュを持たず、スケルトンの特定ボーンノード (例: "Bip01 Head") にアタッチされる
@@ -67,6 +141,13 @@ pub struct AnimatedRigidMesh {
     /// 顔モーフ適用バインディング (Step 18 / S18-LIP-GEOM)。
     /// 目・口・歯・舌など TRI を持つ剛体頭部パーツでのみ設定される。
     pub face: Option<crate::face_binding::FaceMeshBinding>,
+    /// `NiVisController` の可視性判定に用いる祖先ノード名＋シェイプ名の列。
+    pub vis_nodes: Vec<String>,
+    /// `NiGeomMorpherController` + `NiMorphData` による頂点モーフバインディング。
+    pub morph_binding: Option<MorphMeshBinding>,
+    /// 一時装着した ANIO (AnimObject) メッシュか。
+    /// 単発アイドル完了時に `Prn` 先ボーン (`Bip01 L Hand` 等) に関係なく安全に取り外すため保持する。
+    pub is_anim_object: bool,
 }
 
 /// セルまたはワールド内に配置された独立アクターインスタンス。
@@ -104,6 +185,9 @@ pub struct RenderActorInstance {
     pub blend_total: f32,
     /// 現在のボーンアニメーション姿勢
     pub anim_pose: SkeletonPose,
+    /// アニメーション評価後に合成する頭部視線追従回転 (`Bip01 Head`、原典 S-NPC-1)。
+    /// KF クリップが `Bip01 Head` を上書きしても視線追従が消えないように保持する。
+    pub post_head_override: Option<glam::Quat>,
     /// このアクターに属するスキンメッシュ更新情報リスト
     pub anim_skin_meshes: Vec<AnimatedSkinMesh>,
     /// このアクターに属する剛体アタッチメントメッシュ更新情報リスト (目・歯・舌など)
@@ -148,7 +232,7 @@ impl RenderActorInstance {
                 let mut old_pose = SkeletonPose::default();
                 let old_kf = old_kf_opt;
                 old_player.update(old_kf, dt, &mut old_pose);
-                let mut new_pose = self.anim_pose.clone();
+                let mut new_pose = SkeletonPose::default();
                 player.update(target_kf, dt, &mut new_pose);
                 self.anim_pose = crate::blend_poses(&old_pose, 1.0 - alpha, &new_pose, alpha);
                 *blend_remaining -= dt;
@@ -158,6 +242,18 @@ impl RenderActorInstance {
             } else {
                 player.update(target_kf, dt, &mut self.anim_pose);
             }
+        }
+
+        // 原典どおりアニメーション更新の後に頭部視線追従 (Bip01 Head) を合成する。
+        if let Some(rot) = self.post_head_override {
+            self.anim_pose.overrides.insert(
+                "Bip01 Head".to_string(),
+                crate::animation::BoneTransformOverride {
+                    translation: None,
+                    rotation: Some(rot),
+                    scale: None,
+                },
+            );
         }
 
         let mut skel_bone_world_map = HashMap::new();
@@ -251,22 +347,106 @@ impl RenderActorInstance {
                     bone_refs,
                     base_positions.as_deref(),
                 ) {
-                    meshes[mesh_index]
-                        .mesh
+                    let m = &mut meshes[mesh_index];
+                    m.mesh
                         .update_skinned_vertices(queue, geo_data, &positions, &normals);
+                    // CPU スキニング済みメッシュ (headhuman.nif 等) は bone_palette が None のため、
+                    // 移動後の実頂点から world_bound / world_center を毎フレーム更新して誤カリングを防ぐ。
+                    if !positions.is_empty() {
+                        let mut min_p = glam::Vec3::splat(f32::INFINITY);
+                        let mut max_p = glam::Vec3::splat(f32::NEG_INFINITY);
+                        for p in &positions {
+                            let wp = actor_world_mat.transform_point3(glam::Vec3::from_array(*p));
+                            min_p = min_p.min(wp);
+                            max_p = max_p.max(wp);
+                        }
+                        let center = (min_p + max_p) * 0.5;
+                        let radius = ((max_p - min_p).length() * 0.5).max(16.0);
+                        m.world_bound = fo3_gamebryo_core::NiBound { center, radius };
+                        m.world_center = center;
+                    }
                 }
             }
         }
 
-        // 2. 剛体アタッチメントパーツ (目・歯・舌) のモデル Uniform 更新
+        // 2. 剛体アタッチメントパーツ (目・歯・舌・ケーキ破片・光コーン等) のモデル Uniform / 可視性 / 透明度更新
+        let active_vis = self
+            .anim_player
+            .as_ref()
+            .filter(|p| !p.clip.vis_channels.is_empty())
+            .map(|p| (&p.clip, p.current_time));
+        let active_alpha = self
+            .anim_player
+            .as_ref()
+            .filter(|p| !p.clip.alpha_channels.is_empty())
+            .map(|p| (&p.clip, p.current_time));
+        let active_morph = self
+            .anim_player
+            .as_ref()
+            .filter(|p| !p.clip.morph_channels.is_empty())
+            .map(|p| (&p.clip, p.current_time));
         for rigid in &mut self.anim_rigid_meshes {
             if rigid.mesh_index >= meshes.len() {
                 continue;
+            }
+            if let Some((clip, time)) = active_vis {
+                let mut has_vis = false;
+                let mut visible = true;
+                for name in rigid
+                    .vis_nodes
+                    .iter()
+                    .map(|s| s.as_str())
+                    .chain(std::iter::once(rigid.bone_name.as_str()))
+                {
+                    if let Some(v) = clip.sample_visibility(name, time) {
+                        has_vis = true;
+                        if !v {
+                            visible = false;
+                            break;
+                        }
+                    }
+                }
+                if has_vis {
+                    meshes[rigid.mesh_index].is_visible = visible;
+                }
+            }
+            if let Some((clip, time)) = active_alpha {
+                for name in rigid
+                    .vis_nodes
+                    .iter()
+                    .map(|s| s.as_str())
+                    .chain(std::iter::once(rigid.bone_name.as_str()))
+                {
+                    if let Some(a) = clip.sample_alpha(name, time) {
+                        let mesh = &mut meshes[rigid.mesh_index];
+                        if (mesh.fade_alpha - a).abs() > 0.005 {
+                            mesh.fade_alpha = a;
+                            queue.write_buffer(
+                                &mesh.model_uniform_buffer,
+                                std::mem::offset_of!(crate::pipeline::ModelUniform, fade_alpha)
+                                    as u64,
+                                bytemuck::bytes_of(&a),
+                            );
+                        }
+                        break;
+                    }
+                }
             }
             // 顔モーフ (剛体): 目・口・歯・舌の頂点を評価結果で差し替える。
             if let Some(face) = &mut rigid.face {
                 let weights = self.face_weights;
                 face.upload_plain(queue, &meshes[rigid.mesh_index].mesh, &weights);
+            }
+            // ジオメトリモーフ (`NiGeomMorpherController`): ケーキ膨張・爆発等。
+            if let (Some(morph), Some((clip, time))) = (&mut rigid.morph_binding, active_morph) {
+                let shape_name = meshes[rigid.mesh_index].name.as_str();
+                morph.evaluate_and_upload(
+                    queue,
+                    &meshes[rigid.mesh_index].mesh,
+                    shape_name,
+                    clip,
+                    time,
+                );
             }
             if let Some(bone_world) = skel_bone_name_world_map.get(&rigid.bone_name) {
                 let current_world = actor_world_mat * (*bone_world * rigid.local_transform);
@@ -275,6 +455,11 @@ impl RenderActorInstance {
                     0,
                     bytemuck::cast_slice(&[current_world.to_cols_array_2d()]),
                 );
+                let m = &mut meshes[rigid.mesh_index];
+                let local_bound = m.mesh.bound;
+                m.world_bound =
+                    local_bound.transform(&NiTransform::from_mat4(current_world));
+                m.world_center = m.world_bound.center;
             }
         }
     }
@@ -473,6 +658,9 @@ pub fn collect_anim_rigid_meshes_for_part(
                 bone_name: bone_name.to_string(),
                 local_transform,
                 face: None,
+                vis_nodes: Vec::new(),
+                morph_binding: None,
+                is_anim_object: false,
             });
         }
     }
@@ -490,6 +678,9 @@ pub fn collect_anim_rigid_meshes_for_part(
                 bone_name: bone_name.to_string(),
                 local_transform: fallback_transform,
                 face: None,
+                vis_nodes: Vec::new(),
+                morph_binding: None,
+                is_anim_object: false,
             });
         }
     }
@@ -730,6 +921,45 @@ impl RenderScene {
 
         let anim_player =
             anim_clip.map(|clip| crate::animation::AnimationPlayer::new((*clip).clone()));
+        // 内蔵 NiControllerSequence を持つ配置物 (例: BirthdayCake01FX.NIF) は
+        // 再生開始前に先頭シーケンスの t=0 可視性 (NiVisController) を反映し、
+        // 破損後パーツ (Icing1/2, Morph_UnExplode 等) がフレーム 0 で露出するのを防ぐ。
+        if anim_player.is_none() {
+            if let Some(init_clip) = nif.blocks.iter().find_map(|b| match b {
+                NifBlock::NiControllerSequence(seq) => {
+                    crate::animation::AnimationClip::from_controller_sequence(&nif, seq)
+                }
+                _ => None,
+            }) {
+                if !init_clip.vis_channels.is_empty() {
+                    let t0 = init_clip.start_time;
+                    for rigid in &sub_scene.anim_rigid_meshes {
+                        if rigid.mesh_index >= self.meshes.len() {
+                            continue;
+                        }
+                        let mut has_vis = false;
+                        let mut visible = true;
+                        for n in rigid
+                            .vis_nodes
+                            .iter()
+                            .map(|s| s.as_str())
+                            .chain(std::iter::once(rigid.bone_name.as_str()))
+                        {
+                            if let Some(v) = init_clip.sample_visibility(n, t0) {
+                                has_vis = true;
+                                if !v {
+                                    visible = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if has_vis {
+                            self.meshes[rigid.mesh_index].is_visible = visible;
+                        }
+                    }
+                }
+            }
+        }
 
         let actor = RenderActorInstance {
             form_id,
@@ -748,6 +978,7 @@ impl RenderScene {
             blend_from: None,
             blend_total: 0.0,
             anim_pose: crate::animation::SkeletonPose::default(),
+            post_head_override: None,
         };
 
         let actor_idx = self.actors.len();
@@ -785,13 +1016,12 @@ impl RenderScene {
         let default_normal_texture = GpuTexture::create_default_normal(device, queue);
         let default_glow_texture = GpuTexture::create_default_black(device, queue);
 
+        // 原典 Fallout3.esm の HCLR (髪色バイト列) は sRGB 格納値。
+        // 本レンダラはリニア空間でライティングし最終 Bgra8UnormSrgb へガンマ符号化するため、
+        // sRGB -> リニア変換 (pow 2.2) を行わないと暗褐色の髪が約 3.5 倍の白飛び銀髪になる。
         let hair_tint = hair_color.map(|c| {
-            [
-                c[0] as f32 / 255.0,
-                c[1] as f32 / 255.0,
-                c[2] as f32 / 255.0,
-                1.0,
-            ]
+            let srgb_to_lin = |b: u8| -> f32 { (b as f32 / 255.0).powf(2.2) };
+            [srgb_to_lin(c[0]), srgb_to_lin(c[1]), srgb_to_lin(c[2]), 1.0]
         });
 
         // 1. スケルトンの初期姿勢（T-Pose）におけるボーン名ワールド変換マップを構築
@@ -863,15 +1093,47 @@ impl RenderScene {
 
             collect_bone_world_transforms(0, &root_transform, part_nif, &mut part_bone_world_map);
 
-            // 髪の毛パーツの判定: 剛体アタッチメントが "Bip01 Head" であり、かつ内部に "Hair" や "NoHat" / "Hat" シェイプを持つか
+            // 髪の毛・髭・眉パーツの判定:
+            // 原典 BSShaderPPLightingProperty (SF_Hair) / characters\hair\ テクスチャパス、
+            // またはシェイプ名 (hair / nohat / hat / eyebrow / beard 等) で判定し、
+            // NPC の HCLR 髪色ティントが漏れなく適用されるようにする。
             let is_hair = part_nif.blocks.iter().any(|b| match b {
                 NifBlock::NiTriShape(s) => {
-                    let name = part_nif
+                    let lower = part_nif
                         .get_string(s.geom.av.net.name_index)
                         .unwrap_or("")
                         .to_ascii_lowercase();
-                    name.contains("hair") || name.contains("nohat") || name.contains("hat")
+                    // 帽子防具 NIF (PartyHat:0 等) や眉 (EyebrowM:0、頭部透過メッシュ) を
+                    // 誤って髪と判定しないよう限定する。
+                    lower.contains("hair")
+                        || lower.contains("nohat")
+                        || lower == "hat"
+                        || lower.starts_with("hat:")
+                        || lower.contains("beard")
+                        || lower.contains("mustache")
+                        || lower.contains("goatee")
+                        || lower.contains("sideburn")
+                        || lower.contains("stubble")
                 }
+                NifBlock::NiTriStrips(s) => {
+                    let lower = part_nif
+                        .get_string(s.geom.av.net.name_index)
+                        .unwrap_or("")
+                        .to_ascii_lowercase();
+                    lower.contains("hair")
+                        || lower.contains("nohat")
+                        || lower == "hat"
+                        || lower.starts_with("hat:")
+                        || lower.contains("beard")
+                        || lower.contains("mustache")
+                        || lower.contains("goatee")
+                        || lower.contains("sideburn")
+                        || lower.contains("stubble")
+                }
+                NifBlock::BSShaderTextureSet(ts) => ts.textures.iter().any(|t| {
+                    let tl = t.replace('/', "\\").to_ascii_lowercase();
+                    tl.contains("characters\\hair\\")
+                }),
                 _ => false,
             });
             let tint_to_apply = if is_hair { hair_tint } else { None };
@@ -1024,6 +1286,7 @@ impl RenderScene {
             blend_from: None,
             blend_total: 0.3,
             anim_pose: initial_pose,
+            post_head_override: None,
             anim_skin_meshes: actor_anim_skins,
             anim_rigid_meshes: actor_anim_rigids,
             face_weights: crate::tri::FaceMorphWeights::default(),

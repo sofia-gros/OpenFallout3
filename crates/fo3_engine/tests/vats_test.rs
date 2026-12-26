@@ -11,7 +11,6 @@
 //! 実 ESM が無い環境ではスキップする (既存テストと同じ方式)。
 
 use std::collections::HashMap;
-use std::path::Path;
 use std::sync::Arc;
 
 use fo3_combat::{CombatRng, CombatSettings, GlobalRng};
@@ -25,6 +24,23 @@ use fo3_engine::vats::{VatsPhase, VatsState};
 use fo3_engine::GameState;
 
 const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
+
+fn find_esm_path() -> Option<std::path::PathBuf> {
+    if let Ok(dir) = std::env::var("FO3_DATA_DIR") {
+        let p = std::path::PathBuf::from(dir).join("Fallout3.esm");
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    [
+        r"A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data\Fallout3.esm",
+        ESM_PATH,
+    ]
+    .iter()
+    .map(std::path::PathBuf::from)
+    .find(|p| p.exists())
+}
+
 const PLAYER: FormId = FormId(0x0000_0014);
 /// テスト用の配置参照 FormID (実在の配置と衝突しない値)。
 const ROACH_REF: u32 = 0x00F0_0D01;
@@ -32,12 +48,8 @@ const ROACH_REF: u32 = 0x00F0_0D01;
 const SEED: u32 = 0x00C0_FFEE;
 
 fn build_game() -> Option<GameState> {
-    let path = Path::new(ESM_PATH);
-    if !path.exists() {
-        eprintln!("Fallout3.esm が無いためスキップ: {:?}", path);
-        return None;
-    }
-    let mut reader = EsmReader::open(path).expect("open esm");
+    let path = find_esm_path()?;
+    let mut reader = EsmReader::open(&path).expect("open esm");
     let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
     let mut vm = fo3_script::ScriptVm::new();
     vm.initialize_from_master(&master);
@@ -170,8 +182,15 @@ fn vats_bb_gun_vs_radroach_full_cycle() {
     });
     seed_player_avs(&mut game);
 
-    // BB 銃を所持して装備する。
-    game.inventory.add_item(bb_gun, 1, "BB Gun");
+    // BB 銃と弾薬を所持して装備する (原典 V.A.T.S. 弾薬消費検証用)。
+    game.add_player_item(bb_gun, 1);
+    let bb_ammo = game
+        .master_context
+        .weapon_map
+        .get(&bb_gun)
+        .and_then(|w| w.ammo_id)
+        .expect("BB 銃に ammo_id が必要");
+    game.add_player_item(bb_ammo, 50);
     let equipped = game
         .combat
         .equip_player_weapon(&game.inventory, &game.master_context, bb_gun);
@@ -313,6 +332,9 @@ fn vats_bb_gun_vs_radroach_full_cycle() {
         "再生後の AP {ap_after} (期待 {})",
         75.0 - 2.0 * cost
     );
+    // V.A.T.S. 発射ごとに弾薬が両ストアで消費された (50 -> 48)。
+    assert_eq!(game.inventory.get_count(bb_ammo), 48, "V.A.T.S. 2 発後の inventory 残弾");
+    assert_eq!(game.vm.get_item_count(bb_ammo), 48, "V.A.T.S. 2 発後の VM 残弾");
     // 体力は解決ダメージの合計だけ減っている (全弾外れなら
     // 戦闘状態に体力は未記録 = 最大のまま)。
     let health_after = game
@@ -320,10 +342,10 @@ fn vats_bb_gun_vs_radroach_full_cycle() {
         .actor_state_mut(ROACH_REF)
         .health
         .unwrap_or(roach_max_health);
+    let expected_health = (roach_max_health - total_damage).max(0.0);
     assert!(
-        (health_after - (roach_max_health - total_damage)).abs() < 0.01,
-        "ローチ体力 {health_after} (期待 {})",
-        roach_max_health - total_damage
+        (health_after - expected_health).abs() < 0.01,
+        "ローチ体力 {health_after} (期待 {expected_health})"
     );
     eprintln!(
         "resolved: {:?}, AP 75 -> {ap_after}, health {roach_max_health} -> {health_after}",

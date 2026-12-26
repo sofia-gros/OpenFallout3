@@ -13,7 +13,7 @@ use std::path::Path;
 use crate::header::{GroupHeader, RecordHeader};
 use crate::records::{
     misc_items::AlchRecord, misc_items::BookRecord, misc_items::KeymRecord, ActorValueRecord,
-    ArmorRecord, BodyPartDataRecord, ClassRecord, CombatStyleRecord, ContRecord, CreatureRecord,
+    ArmorRecord, BodyPartDataRecord, ClassRecord, CombatStyleRecord, ContRecord, CreatureRecord, FurnRecord,
     DialRecord, EffectShaderRecord, EnchantmentRecord, ExplosionRecord, EyesRecord, FactionRecord,
     GlobRecord, GmstRecord, HairRecord, HeadPartRecord, IdleRecord, ImpactDatasetRecord,
     ImpactRecord, InfoRecord, IngredientRecord, LeveledCreatureRecord, LightRecord, LtexRecord,
@@ -29,7 +29,7 @@ use crate::subrecord::{parse_subrecords, Subrecord};
 use crate::types::{
     FormId, FourCC, REC_ACTI, REC_ALCH, REC_AMMO, REC_ARMO, REC_AVIF, REC_BOOK, REC_BPTD,
     REC_CLAS, REC_CONT, REC_CREA, REC_CSTY, REC_DIAL, REC_DOOR, REC_EFSH, REC_ENCH, REC_EXPL,
-    REC_EYES, REC_FACT, REC_FURN, REC_GLOB, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_INGR,
+    REC_ANIO, REC_EYES, REC_FACT, REC_FURN, REC_GLOB, REC_GMST, REC_HAIR, REC_HDPT, REC_IDLE, REC_INFO, REC_INGR,
     REC_IPCT, REC_IPDS, REC_KEYM, REC_LIGH, REC_LTEX, REC_LVLC, REC_LVLI, REC_MESG, REC_MGEF,
     REC_MISC, REC_MSTT, REC_NPC_, REC_OTFT, REC_PACK, REC_PERK, REC_PROJ, REC_QUST, REC_RACE,
     REC_RGDL, REC_SCOL, REC_SCPT, REC_SOUN, REC_SPEL, REC_STAT, REC_TACT, REC_TERM, REC_TES4,
@@ -500,7 +500,7 @@ impl<R: Read + Seek> EsmReader<R> {
         let target_types = [
             REC_STAT, REC_SCOL, REC_DOOR, REC_ACTI, REC_FURN, REC_CONT, REC_MSTT, REC_TERM,
             REC_LIGH, REC_MISC, REC_BOOK, REC_ALCH, REC_KEYM, REC_WEAP, REC_AMMO, REC_ARMO,
-            REC_TACT,
+            REC_TACT, REC_NOTE,
         ];
 
         let mut map = HashMap::new();
@@ -1137,6 +1137,30 @@ impl<R: Read + Seek> EsmReader<R> {
         Ok((weapons, ammos))
     }
 
+    /// ESM 内の FLST (`BGSListForm`) を収集し、`LNAM` 要素の FormID 列を返す。
+    /// 参照: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:289` (`REPL` -> `FLST`)
+    pub fn read_form_list_map(&mut self) -> io::Result<HashMap<FormId, Vec<FormId>>> {
+        let mut lists = HashMap::new();
+        for (header, subs) in self.collect_typed_records(&[FourCC(*b"FLST")])? {
+            let mut entries = Vec::new();
+            for sub in subs {
+                if &sub.type_id.0 == b"LNAM" && sub.data.len() >= 4 {
+                    let id = FormId(u32::from_le_bytes([
+                        sub.data[0],
+                        sub.data[1],
+                        sub.data[2],
+                        sub.data[3],
+                    ]));
+                    if id.0 != 0 {
+                        entries.push(id);
+                    }
+                }
+            }
+            lists.insert(header.form_id, entries);
+        }
+        Ok(lists)
+    }
+
 
     /// ESM 内の IMGS / IMAD を一括収集する (Phase 10c)。
     pub fn read_image_space_maps(
@@ -1386,6 +1410,65 @@ impl<R: Read + Seek> EsmReader<R> {
 
     /// 全ての Idle アニメーションレコード (IDLE) を一括走査して FormID -> IdleRecord マップを構築する。
     /// PACK の `IDLA` (Idle Collection) から参照されるレコード群。
+    /// ESM 内の全 ANIO (AnimObject) レコードを走査し、`IDLE FormID (DATA) -> MODL パス一覧` の辞書を返す。
+    /// 同一 IDLE に複数の ANIO (例: `LooseTakePhotoA` 0x00059C6F の `aoCamera.NIF` と `CameraFlash.NIF`) が
+    /// 紐づくため 1 対多で保持する。
+    pub fn read_all_anios_map(&mut self) -> io::Result<HashMap<FormId, Vec<String>>> {
+        let mut out: HashMap<FormId, Vec<String>> = HashMap::new();
+        let start_pos = 24 + self.header_record.data_size as u64;
+        self.reader.seek(SeekFrom::Start(start_pos))?;
+
+        while let Some(entry) = self.read_next_entry()? {
+            match entry {
+                EsmEntry::Group(group) => {
+                    if group.target_record_type() == Some(REC_ANIO) {
+                        let group_end = self.reader.stream_position()?
+                            + (group.group_size as u64 - GroupHeader::SIZE as u64);
+                        while self.reader.stream_position()? < group_end {
+                            if let Some(inner) = self.read_next_entry()? {
+                                if let EsmEntry::Record(header, subs) = inner {
+                                    if header.type_id == REC_ANIO {
+                                        let mut modl = String::new();
+                                        let mut idle_fid = None;
+                                        for sub in &subs {
+                                            if sub.type_id == SUB_MODL {
+                                                modl = sub.as_string().trim_end_matches('\0').to_string();
+                                            } else if sub.type_id == crate::types::SUB_DATA && sub.data.len() >= 4 {
+                                                let id = u32::from_le_bytes([
+                                                    sub.data[0],
+                                                    sub.data[1],
+                                                    sub.data[2],
+                                                    sub.data[3],
+                                                ]);
+                                                if id != 0 {
+                                                    idle_fid = Some(FormId(id));
+                                                }
+                                            }
+                                        }
+                                        if let Some(fid) = idle_fid {
+                                            if !modl.is_empty() {
+                                                let entry = out.entry(fid).or_default();
+                                                if !entry.iter().any(|p| p.eq_ignore_ascii_case(&modl)) {
+                                                    entry.push(modl);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        self.reader.seek(SeekFrom::Current(
+                            group.group_size as i64 - GroupHeader::SIZE as i64,
+                        ))?;
+                    }
+                }
+                EsmEntry::Record(_, _) => {}
+            }
+        }
+        Ok(out)
+    }
+
     pub fn read_all_idles_map(&mut self) -> io::Result<HashMap<FormId, IdleRecord>> {
         let mut idles = HashMap::new();
         let start_pos = 24 + self.header_record.data_size as u64;
@@ -1528,6 +1611,53 @@ impl<R: Read + Seek> EsmReader<R> {
         }
 
         Ok(containers)
+    }
+
+    /// 全ての家具レコード (FURN) を一括走査して FormID -> FurnRecord マップを構築する。
+    /// 原典 `FUN_004add50` (`MNAM` 有効マーカービットマスク) の供給源。
+    pub fn read_furniture_map(&mut self) -> io::Result<HashMap<FormId, FurnRecord>> {
+        let mut furniture = HashMap::new();
+        let start_pos = 24 + self.header_record.data_size as u64;
+        self.reader.seek(SeekFrom::Start(start_pos))?;
+
+        while let Some(entry) = self.read_next_entry()? {
+            match entry {
+                EsmEntry::Group(group) => {
+                    if group.target_record_type() == Some(REC_FURN) {
+                        let group_end = self.reader.stream_position()?
+                            + (group.group_size as u64 - GroupHeader::SIZE as u64);
+                        while self.reader.stream_position()? < group_end {
+                            if let Some(inner) = self.read_next_entry()? {
+                                match inner {
+                                    EsmEntry::Record(header, subs) => {
+                                        if header.type_id == REC_FURN {
+                                            if let Ok(furn) = FurnRecord::parse(&header, &subs) {
+                                                furniture.insert(header.form_id, furn);
+                                            }
+                                        }
+                                    }
+                                    EsmEntry::Group(child_group) => {
+                                        let skip = child_group.group_size as u64
+                                            - GroupHeader::SIZE as u64;
+                                        self.skip(skip)?;
+                                    }
+                                }
+                            } else {
+                                break;
+                            }
+                        }
+                        continue;
+                    }
+                    let remaining = group.group_size as u64 - GroupHeader::SIZE as u64;
+                    self.skip(remaining)?;
+                }
+                EsmEntry::Record(rec, _) => {
+                    self.skip(rec.data_size as u64)?;
+                }
+            }
+        }
+
+        Ok(furniture)
     }
 
     /// アイテム詳細レコード (MISC / BOOK / KEYM) を一括走査する。

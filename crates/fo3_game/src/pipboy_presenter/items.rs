@@ -101,7 +101,14 @@ impl PipBoyPresenter {
             palette,
             io,
         } = assets;
-        let env = eval_env(fonts, strings, palette, io, screen_w, screen_h);
+        let env = eval_env(
+            fonts,
+            strings,
+            palette,
+            io,
+            super::PIPBOY_LOGICAL_W,
+            super::PIPBOY_LOGICAL_H,
+        );
 
         if !ensure_instances(
             menu,
@@ -215,7 +222,20 @@ impl PipBoyPresenter {
                 menu.set_dynamic("AmmoInfo", "visible", Value::Num(1.0));
                 menu.set_dynamic("AmmoInfo", "_Title", Value::Text(ammo.clone()));
             }
+            if let Some(cond) = feed.selected_item.condition {
+                menu.set_dynamic("ConditionInfo", "visible", Value::Num(1.0));
+                menu.set_dynamic("ConditionInfo", "user5", Value::Num(cond.clamp(0.0, 1.0)));
+            }
         }
+        menu.set_dynamic(
+            "IM_RepairButton",
+            "target",
+            Value::Num(if feed.selected_item.can_repair {
+                1.0
+            } else {
+                0.0
+            }),
+        );
 
         // タブライン。
         let labels: Vec<String> = TAB_LABELS.iter().map(|s| s.to_string()).collect();
@@ -230,7 +250,7 @@ impl PipBoyPresenter {
         );
 
         let items = menu.draw(&env, atlas.as_ref(), 1.0);
-        fo3_render::menu_tile::emit_batch(&items, batch);
+        super::emit_pipboy_items(&items, batch, screen_w, screen_h);
         self.last_items = items;
         true
     }

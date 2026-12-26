@@ -194,7 +194,10 @@ fn shell_boot_to_cg02() {
     };
     // テストスレッド (メインスレッド以外) でもイベントループを
     // 作れるよう X11 の any_thread を有効化する。
+    #[cfg(unix)]
     use winit::platform::x11::EventLoopBuilderExtX11;
+    #[cfg(windows)]
+    use winit::platform::windows::EventLoopBuilderExtWindows;
     let mut builder = EventLoop::builder();
     builder.with_any_thread(true);
     let event_loop = builder.build().expect("イベントループ生成");

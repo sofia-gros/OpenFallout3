@@ -37,14 +37,17 @@ impl GameState {
 
     /// 対象の部位一覧を実レコードから解決する。
     ///
-    /// CREA は PNAM → BPTD (gunshot の `body_parts_for_base` と
-    /// 同じ経路だが、表示名とノード名を保持するため本モジュールで
-    /// BPTD レコードを直接読む)。NPC_ は種族側 BPTD の解決が
-    /// 既存シーム S-gunhit-npc-bptd のため None (全体対象になる)。
+    /// CREA は PNAM (`body_part_data`)、NPC は原典既定 `0x1D`
+    /// (`DEFAULT_NPC_BODY_PART_DATA`) から `BPTD` を引く。
     pub(crate) fn vats_resolve_parts(&self, base_id: FormId) -> Option<Vec<(String, String, String, BodyPartTarget)>> {
         let master = &self.master_context;
-        let creature = master.creature_map.get(&base_id)?;
-        let bptd_id = creature.body_part_data?;
+        let bptd_id = if let Some(creature) = master.creature_map.get(&base_id) {
+            creature.body_part_data?
+        } else if master.npc_map.contains_key(&base_id) {
+            crate::combat::gunshot::DEFAULT_NPC_BODY_PART_DATA
+        } else {
+            return None;
+        };
         let bptd = master.body_part_map.get(&bptd_id)?;
         let parts: Vec<(String, String, String, BodyPartTarget)> = bptd
             .parts
@@ -123,11 +126,15 @@ impl GameState {
     }
 
     /// 部位別命中率を原典の合成 (`fo3_combat::vats_hit_chance`)
-    /// で算出する。入力の対応はモジュール冒頭 (FUN_0068f570 の
-    /// 呼び出し形) 参照: bound は対象アクターのバウンド、
-    /// weapon_condition の席には部位の Chance.weight
-    /// (BPTD 被弾率 / 100) が入る。拡散ボーナス引数
-    /// (FUN_00701c60(3)) の対応は未同定のため 0 (S-PLR-7 残件)。
+    /// で算出する。入力の対応は原典 `Menu::FUN_0068f570`
+    /// (`f3blk_00680000_o2.cpp:14454-14461`) および `FUN_005830a0`
+    /// (`f3blk_00580000_o2.cpp:21097-21141`) に従う:
+    /// - `ammo_count`: BPTD 部位の `to_hit_chance` (0..=100 の整数)。
+    ///   原典では `FUN_005830a0` 第 7 引数へ部位エントリが渡り、
+    ///   `ammo->count` 相当として `odds` に乗算される。
+    /// - `weapon_condition`: 画面上の部位可視率 (`Chance::weight`,
+    ///   0..=1)。可視部位では `1.0`。
+    /// 拡散ボーナス引数 (`FUN_00701c60(3)`) は未同定のため `0.0`。
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn vats_part_chance(
         &self,
@@ -136,6 +143,7 @@ impl GameState {
         target_subject: &fo3_script::conditions::ConditionSubject,
         distance: f32,
         bound_size: f32,
+        part_to_hit: u8,
         part_weight: f32,
     ) -> f32 {
         let empty = AvSet::new();
@@ -170,7 +178,7 @@ impl GameState {
             target: Some(&target),
             weapon: Some(&vats_weapon),
             spread_bonus: 0.0,
-            ammo_count: None,
+            ammo_count: Some(part_to_hit),
             mod_ammo_count: None,
             weapon_condition: part_weight,
             distance,

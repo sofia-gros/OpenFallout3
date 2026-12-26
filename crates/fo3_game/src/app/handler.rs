@@ -328,6 +328,10 @@ impl PlatformApp for GameApp {
                     && !state.mode.is_ui_active()
                     && !state.vats.is_active()
                     && state.bink_player.is_none()
+                    && !state.game.chargen_menu.is_active()
+                    && state.game.vm.show_messages.is_empty()
+                    && !state.pipboy.open
+                    && !state.pause_menu.open
                     && state.game.vm.player_controls.looking
                 {
                     const MOUSE_SENSITIVITY: f32 = 0.0018;

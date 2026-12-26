@@ -40,7 +40,11 @@ pub struct PostParams {
     pub fade: [f32; 4],
     /// 全画面ブラー半径 (0 = 無効)
     pub fullscreen_blur: f32,
-    pub _pad: [f32; 3],
+    /// コントラストピボット (IMGS colour[1] / DNAM[26]、既定 0.5)
+    pub contrast_pivot: f32,
+    /// ラジアルブラー強度 (IMAD RNAM; 0 = 無効, 07節 U2/U3 是正)
+    pub radial_blur: f32,
+    pub _pad: f32,
 }
 
 impl Default for PostParams {
@@ -57,7 +61,9 @@ impl Default for PostParams {
             tint: [0.0, 0.0, 0.0, 0.0],
             fade: [0.0, 0.0, 0.0, 0.0],
             fullscreen_blur: 0.0,
-            _pad: [0.0; 3],
+            contrast_pivot: 0.5,
+            radial_blur: 0.0,
+            _pad: 0.0,
         }
     }
 }
@@ -130,56 +136,86 @@ impl ImageSpaceState {
         // 初期値 1.0 のまま順応を適用しない (fail-closed)。
     }
 
-    /// 現在の PostParams を評価する。
+    /// 現在の PostParams を `ImageSpaceManager` 経由で評価する。
+    ///
+    /// 原典 `ImageSpaceModifierInstanceForm::FUN_004c1da0` -> `FUN_004c46e0`
+    /// (`f3blk_004c0000_o2.cpp:9408-9413`): `animatable` が真かつ `duration > 0`
+    /// で `elapsed > duration` を超過した IMAD は期限切れとなり適用しない
+    /// (B6 恒久黒化防止)。非アニメ IMAD は `rimod` まで保持する。
     pub fn evaluate(&self) -> PostParams {
         let mut p = PostParams {
             exposure: self.exposure,
             ..Default::default()
         };
+        let mut mgr = crate::image_space_manager::ImageSpaceManager::new();
         if let Some(imgs) = &self.base {
             p.bloom_threshold = imgs.bloom_threshold();
             p.bloom_scale = imgs.bloom_scale();
             p.bloom_blur_radius = imgs.bloom_blur_radius();
             p.white = imgs.white();
             p.saturation = imgs.saturation();
+            p.contrast_pivot = imgs.contrast_pivot();
             p.brightness = imgs.brightness();
             p.contrast = imgs.contrast();
             let t = imgs.tint();
-            p.tint = [t.0, t.1, t.2, t.3];
+            mgr.blended_parameter_data.color_and_alpha[4] = t.0;
+            mgr.blended_parameter_data.color_and_alpha[5] = t.1;
+            mgr.blended_parameter_data.color_and_alpha[6] = t.2;
+            mgr.blended_parameter_data.color_and_alpha[7] = t.3;
         }
+        mgr.begin_param_modifiers();
         for a in &self.active {
+            // 原典 FUN_004c46e0: animatable かつ duration 超過で期限切れ
+            if a.record.animatable && a.record.duration > 0.0 && a.elapsed > a.record.duration {
+                continue;
+            }
             let dur = if a.record.duration > 0.0 {
                 a.record.duration
             } else {
                 1.0
             };
             let u = (a.elapsed / dur).clamp(0.0, 1.0);
-            // BNAM = ブラー半径 (全画面ブラー)
             if let Some(v) = a.record.sample_blur(u) {
-                p.fullscreen_blur = v.max(0.0);
+                mgr.blur_radius = mgr.blur_radius.max(v.max(0.0));
             }
-            // TNAM = ティント
             if let Some(c) = a.record.sample_tint(u) {
-                p.tint = c;
+                let mut rgba = crate::image_space_manager::RgbaColor {
+                    r: c[0],
+                    g: c[1],
+                    b: c[2],
+                    a: c[3],
+                };
+                mgr.apply_tint_color_param_modifier(&mut rgba);
             }
-            // NAM3 = フェード
             if let Some(c) = a.record.sample_fade(u) {
-                p.fade = c;
+                let mut rgba = crate::image_space_manager::RgbaColor {
+                    r: c[0],
+                    g: c[1],
+                    b: c[2],
+                    a: c[3],
+                };
+                mgr.apply_fade_color_param_modifier(&mut rgba);
             }
-            // IAD スロットは適用しない (シーム: スロット ↔ IMGS フィールドの
-            // 対応付けは未同定の仮説であり、実データが絶対値代入を否定する)。
-            // 旧実装は「スロット番号 = IMGS DNAM フィールド番号」と仮定して
-            // 2/3/4/11/12/13 を絶対値で上書きしていたが、Fallout3.esm の
-            // 全 IMAD 112 件ではスロット 2 は全件 0 トラック、11/12/13 も
-            // CG00 系を含む大半が 0 トラックであり、絶対値として適用すると
-            // 彩度・明度・コントラストが 0 に潰れ、合成シェーダが全画素を
-            // 一様な 0.5 グレーに帰着させる (CG00 出産シーンで画面が白/灰色に
-            // 固まった不具合の原因。フェード量 1 の間は黒/白に隠れて見えない)。
-            // 非ゼロトラックを持つのは天候系 ISFX のみで、その値域
-            // (例: スロット 11 に 2.5〜3.0) も絶対値の彩度としては原典の
-            // 表示と両立しない。名前付きスカラープロパティ (scalar_props) と
-            // 同じく、対応付けが同定されるまで評価へ混ぜない。
+            if let Some(rb) = a.record.sample_radial_blur(u) {
+                mgr.radial_blur_strength = mgr.radial_blur_strength.max(rb.max(0.0));
+            }
         }
+        let mut globals = crate::image_space_manager::ImageSpaceGlobals::default();
+        mgr.finalize_param_modifiers(&mut globals);
+        p.tint = [
+            mgr.blended_parameter_data.color_and_alpha[4],
+            mgr.blended_parameter_data.color_and_alpha[5],
+            mgr.blended_parameter_data.color_and_alpha[6],
+            mgr.blended_parameter_data.color_and_alpha[7],
+        ];
+        p.fade = [
+            mgr.blended_parameter_data.color_and_alpha[8],
+            mgr.blended_parameter_data.color_and_alpha[9],
+            mgr.blended_parameter_data.color_and_alpha[10],
+            mgr.blended_parameter_data.color_and_alpha[11],
+        ];
+        p.fullscreen_blur = mgr.depth_radial_blur_effect.strength;
+        p.radial_blur = mgr.radial_blur_effect.strength;
         p
     }
 }
@@ -256,11 +292,23 @@ const COMPOSITE_FS: &str = r#"
 @group(0) @binding(3) var bloom_tex: texture_2d<f32>;
 struct P { exposure: f32, bloom_threshold: f32, bloom_scale: f32, bloom_blur_radius: f32,
            white: f32, saturation: f32, brightness: f32, contrast: f32,
-           tint: vec4<f32>, fade: vec4<f32>, fullscreen_blur: f32, _p0: f32, _p1: f32, _p2: f32 }
+           tint: vec4<f32>, fade: vec4<f32>, fullscreen_blur: f32, _p0: f32, radial_blur: f32, _p2: f32 }
 @group(0) @binding(2) var<uniform> params: P;
 @fragment
 fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
-    var c = textureSample(tex, samp, uv).rgb;
+    let hdr_sample = textureSample(tex, samp, uv);
+    var c = hdr_sample.rgb;
+    // ラジアルブラー (IMAD RNAM; 07節 U2/U3 是正, 6 タップ展開 + textureSampleLevel)
+    if (params.radial_blur > 0.005) {
+        let dir = (uv - vec2<f32>(0.5, 0.5)) * clamp(params.radial_blur, 0.0, 2.0) * 0.04;
+        var acc = c;
+        acc += textureSampleLevel(tex, samp, clamp(uv - dir * 0.2, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+        acc += textureSampleLevel(tex, samp, clamp(uv - dir * 0.4, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+        acc += textureSampleLevel(tex, samp, clamp(uv - dir * 0.6, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+        acc += textureSampleLevel(tex, samp, clamp(uv - dir * 0.8, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+        acc += textureSampleLevel(tex, samp, clamp(uv - dir * 1.0, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+        c = acc / 6.0;
+    }
     // 全画面ブラー (IMAD BNAM): 中心サンプルとの混合で近似する
     if (params.fullscreen_blur > 0.01) {
         let b = textureSample(bloom_tex, samp, uv).rgb;
@@ -269,52 +317,45 @@ fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     }
     c = c * params.exposure;
     let bloom = textureSample(bloom_tex, samp, uv).rgb;
-    c += bloom * params.bloom_scale;
-    // シネマティック項 (彩度・ティント・明度/コントラスト) は HDR 空間の
-    // ままトーンマップ前に適用する (Step 18D、ティントは 2026-12-17 是正)。
-    // 根拠: 実シェーダ ISHDRBLENDINSHADERCIN.pso (shaderpackage002.sdp)
-    // の命令列 (evidence/shaders/cinematic-decode-notes.md 手順 4〜7):
-    // ブルーム加算後の HDR 値について NTSC 輝度 (def c3 = 0.299/0.587/
-    // 0.114) を取り、彩度 lerp → ティント lerp → Cz·(Cw·c − Cy) + Cy
-    // の順に適用する。ISCinematic.pso (Cinematic は c0) も同一構造で、
-    // 逆コンパイルの CinematicShader ディスクリプタ
-    // (decomp src/staging/blk_00b80000_o2.cpp FUN_00b8ee90) も入力順
-    // TINT / SATURATION / BRIGHT / CONTRAST を宣言する。
-    // 旧実装はトーンマップ後の LDR で明度を掛けていたため、Reinhard
-    // 通過後に 0.667 を超えた画素が全て 1.0 に潰れた (出産シーンの
-    // 白飛ばし: 実測 p95 = 1.000、6.8% が 240 超)。
-    // ピボット Cy = 0.5 は従来のパラメータ化を踏襲するシーム
-    // (S18D-1: Cy の供給源 — HLSL 定数か DNAM[14] か — は未同定。
-    // コントラスト 1.0 のレコードでは Cy は結果に影響しない)。
+    // 原典 shaderpackage002.sdp ISHDRBLENDINSHADERCIN.pso (ps_2_x, 18 命令) 準拠:
+    //   r0.w = 1.0 / max(lum, HDRParam.x)
+    //   r1.w = r0.w * 0.5
+    //   r0.w = r0.w * HDRParam.x
+    //   r0.xyz = r0.xyz * r0.w + max(r1.xyz * r1.w, 0.0)
+    // 高輝度ライト（CG00 手術灯等）が [0, 1] を突き抜けて白クリップし
+    // VaultImageSpace01 の緑ティントが消失する現象を防ぐため、Cinematic 前に
+    // 原典の white (HDRParam.x) スケールで HDR 輝度を圧縮する。
+    let white = max(params.white, 0.5);
+    let scene_lum = dot(c, vec3<f32>(0.299, 0.587, 0.114));
+    let inv_lum = 1.0 / max(scene_lum, white);
+    let scene_scale = inv_lum * white;
+    let bloom_factor = inv_lum * 0.5 * params.bloom_scale;
+    c = c * scene_scale + max(bloom * bloom_factor, vec3<f32>(0.0));
+    // シネマティック項 (彩度・ティント・明度/コントラスト) は原典
+    // ISHDRBLENDINSHADERCIN.pso の 6 命令をそのまま実行する:
+    //   dp3 r0.w, r0, c3 (0.299, 0.587, 0.114)
+    //   lrp r1, c19.x (sat), r0, r0.w
+    //   lrp r0, c20.w (tint.a), r0.w * c20.rgb, r1
+    //   mad r0, c19.w (bright), r0, -c19.y (Cy)
+    //   mad r0, c19.z (contrast), r0, c19.y (Cy)
+    //   lrp r1, c22.w (fade.a), c22.rgb, r0
+    // 原典 Direct3D 9 (ISHDRBLENDINSHADERCIN.pso) は非 sRGB バックバッファ上で
+    // シネマティック 6 命令 (彩度・ティント・明度/コントラスト・フェード) を適用する。
+    // wgpu は Bgra8UnormSrgb スワップチェーンへ自動ガンマ符号化するため、
+    // シネマティック 6 命令を sRGB 表示空間で実行してからリニアへ戻すことで、
+    // VaultImageSpace01 (tint = 0.416, 0.557, 0.569, amount = 0.65) の緑色調が
+    // ガンマ符号化で薄いグレーへ退色する問題を解消する。
+    c = pow(max(c, vec3<f32>(0.0)), vec3<f32>(1.0 / 2.2));
     let luma = dot(c, vec3<f32>(0.299, 0.587, 0.114));
     c = mix(vec3<f32>(luma), c, params.saturation);
-    // ティント (シーム S18D-2 解消): 目標は Tint.rgb そのものではなく
-    // 「シネマティック適用前の NTSC 輝度 × Tint.rgb」で、適用位置は
-    // HDR 空間 (ブルーム加算後・明度/コントラスト変換前)。両シェーダ
-    // とも mad 対で lerp(色, 輝度×Tint.rgb, Tint.w) を構成する
-    // (decode-notes ISCinematic 手順 4 / ISHDRBLEND 手順 6。輝度は
-    // 手順 4 で取った彩度適用前の値)。
-    // 旧実装はトーンマップ後に mix(c, Tint.rgb, 量) としており、暗い
-    // 画素が Tint 色の床に張り付いた (VaultImageSpace01 の量 0.65 では
-    // 輝度 0.05 の画素が ≈0.63 まで浮く。LOOK 棚卸し §0 の実測:
-    // CG02 会場の HDR 入力平均 0.052 → 本番合成 0.634 に対し、原典
-    // 構造レプリカは 0.053)。
     c = mix(c, vec3<f32>(luma) * params.tint.rgb, clamp(params.tint.a, 0.0, 1.0));
-    c = (c * params.brightness - 0.5) * params.contrast + 0.5;
-    // 彩度のオーバーシュートで生じた負値はここで 0 に戻す (原典の
-    // ブレンドパスは負値を LDR ターゲットへの書込時にクランプする。
-    // 本作の Reinhard は負値域で分母が反転するため、その前段で揃える)。
+    let cy = params._p0;
+    c = (c * params.brightness - cy) * params.contrast + cy;
     c = max(c, vec3<f32>(0.0));
-    // トーンマップ (Reinhard 拡張: white で頭打ち)
-    let w = params.white;
-    c = c * (1.0 + c / (w * w)) / (1.0 + c);
-    // フェードは原典では変換の後 (HDR 空間、書込クランプ前) だが、
-    // 本作の暫定トーンマップ基盤 (シーム S18D-6) がある間は変換後の
-    // 位置に残す: HDR 空間へ移すと量 1.0 のフェードが Reinhard を
-    // 通って目標色に到達しなくなる (CG00 の白フェードが白くならない)。
-    // 基盤を原典の露出スケール+クランプへ置換する際に一緒に移す。
     c = mix(c, params.fade.rgb, clamp(params.fade.a, 0.0, 1.0));
-    return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+    c = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
+    c = pow(c, vec3<f32>(2.2));
+    return vec4<f32>(c, 1.0);
 }
 "#;
 
@@ -347,7 +388,10 @@ pub struct PostChain {
     movie_pipeline: wgpu::RenderPipeline,
     bind_layout: wgpu::BindGroupLayout,
     params_buffer: wgpu::Buffer,
-    blur_buffer: wgpu::Buffer,
+    /// 11節 B3 是正: H / V 分離ブラーで同一エンコーダ内の queue.write_buffer
+    /// 上書き競合を防ぐため方向ごとに専用バッファを分離する。
+    blur_h_buffer: wgpu::Buffer,
+    blur_v_buffer: wgpu::Buffer,
     surface_format: wgpu::TextureFormat,
 }
 
@@ -476,8 +520,14 @@ impl PostChain {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let blur_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("Post Blur Params"),
+        let blur_h_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Post Blur H Params"),
+            size: 16,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let blur_v_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Post Blur V Params"),
             size: 16,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
@@ -498,7 +548,8 @@ impl PostChain {
             movie_pipeline,
             bind_layout,
             params_buffer,
-            blur_buffer,
+            blur_h_buffer,
+            blur_v_buffer,
             surface_format,
         }
     }
@@ -573,13 +624,13 @@ impl PostChain {
             pass.set_bind_group(0, &bg, &[]);
             pass.draw(0..3, 0..1);
         }
-        // 2) 分離ブラー H: A -> B, V: B -> A
-        for (src, dst, dir) in [
-            (&self.bloom_a_view, &self.bloom_b_view, [1.0 / bw, 0.0]),
-            (&self.bloom_b_view, &self.bloom_a_view, [0.0, 1.0 / bh]),
+        // 2) 分離ブラー H: A -> B, V: B -> A (方向ごとに独立バッファを使用)
+        for (src, dst, dir, blur_buf) in [
+            (&self.bloom_a_view, &self.bloom_b_view, [1.0 / bw, 0.0], &self.blur_h_buffer),
+            (&self.bloom_b_view, &self.bloom_a_view, [0.0, 1.0 / bh], &self.blur_v_buffer),
         ] {
             let blur_data: [f32; 4] = [dir[0], dir[1], params.bloom_blur_radius, 0.0];
-            queue.write_buffer(&self.blur_buffer, 0, bytemuck::cast_slice(&[blur_data]));
+            queue.write_buffer(blur_buf, 0, bytemuck::cast_slice(&[blur_data]));
             // blur パイプラインは binding 2 を blur パラメータとして読むため、
             // params バッファの代わりに blur バッファを結ぶ専用グループを作る
             let bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -596,7 +647,7 @@ impl PostChain {
                     },
                     wgpu::BindGroupEntry {
                         binding: 2,
-                        resource: self.blur_buffer.as_entire_binding(),
+                        resource: blur_buf.as_entire_binding(),
                     },
                     wgpu::BindGroupEntry {
                         binding: 3,
@@ -698,14 +749,30 @@ mod tests {
         fields[3] = 1.5; // bloom threshold
         fields[4] = 0.8; // bloom scale
         fields[6] = 1.4; // white
-        fields[11] = 1.1; // saturation
-        fields[12] = 1.0; // brightness
-        fields[13] = 1.0; // contrast
+        fields[25] = 1.1; // saturation (colour[0])
+        fields[26] = 0.5; // contrast pivot (colour[1])
+        fields[27] = 1.0; // contrast (colour[2])
+        fields[28] = 1.0; // brightness (colour[3])
         ImgsRecord {
             form_id: fo3_esm::FormId(1),
             edid: "test".to_string(),
             fields,
             dnam_tail: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn embedded_post_wgsl_shaders_parse_cleanly() {
+        // 11節 B9 是正: 埋め込みポスト WGSL 5 本の構文を naga で検証する。
+        for (name, src) in [
+            ("FULLSCREEN_VS", FULLSCREEN_VS),
+            ("BRIGHT_FS", BRIGHT_FS),
+            ("BLUR_FS", BLUR_FS),
+            ("COMPOSITE_FS", COMPOSITE_FS),
+            ("PASSTHROUGH_FS", PASSTHROUGH_FS),
+        ] {
+            let res = wgpu::naga::front::wgsl::parse_str(src);
+            assert!(res.is_ok(), "{name} の WGSL 構文エラー: {:?}", res.err());
         }
     }
 
@@ -799,11 +866,12 @@ mod tests {
         };
         st.push_imad(rec);
         st.update(5.0); // duration (1.0) を大きく超過
-        assert_eq!(st.active.len(), 1, "IMAD が期限切れで除去されないこと");
+        assert_eq!(st.active.len(), 1, "active_imods 同期の再適用ループ防止のため要素自体は残る");
         let p = st.evaluate();
+        // 原典 FUN_004c46e0: animatable=true かつ duration 超過で期限切れ (フェード解放)
         assert!(
-            (p.fade[3] - 1.0).abs() < 0.01,
-            "最終キーの値を保持すること: {:?}",
+            p.fade[3] < 0.01,
+            "animatable IMAD は duration 超過後に黒フェードを保持しないこと: {:?}",
             p.fade
         );
     }

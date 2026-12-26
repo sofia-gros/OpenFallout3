@@ -38,6 +38,10 @@ pub struct SelectedItemFeed {
     pub armor_dr: Option<f32>,
     /// 武器の使用弾薬の表示名。
     pub ammo_name: Option<String>,
+    /// アイテムの耐久度割合 (`0.0..=1.0`。武器・防具のみ `Some`)。
+    pub condition: Option<f32>,
+    /// 現在の所持品と Repair スキルで修理可能か。
+    pub can_repair: bool,
 }
 
 /// 選択中ノートのデータ面への供給値。
@@ -111,9 +115,19 @@ pub fn build_feed(state: &PipBoyState, game: &GameState) -> PipBoyFeed {
                         .and_then(|rec| rec.full_name.clone())
                         .filter(|n| !n.is_empty())
                 });
+                selected_item.condition = Some(game.inventory.get_condition(fid));
+                selected_item.can_repair = game.can_repair_item(fid);
             } else if let Some(a) = ctx.armor_map.get(&fid) {
-                selected_item.armor_dr =
-                    Some(fo3_engine::combat::armor_data::armor_rating(a));
+                let cond = game.inventory.get_condition(fid);
+                selected_item.armor_dr = Some(
+                    fo3_engine::combat::armor_data::armor_rating_at_condition(
+                        a,
+                        cond,
+                        game.combat.settings(),
+                    ),
+                );
+                selected_item.condition = Some(cond);
+                selected_item.can_repair = game.can_repair_item(fid);
             } else if let Some(a) = ctx.alch_map.get(&fid) {
                 selected_item.icon = a.icon.clone();
             } else if let Some(a) = ctx.ammo_map.get(&fid) {

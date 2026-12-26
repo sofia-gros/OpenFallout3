@@ -141,12 +141,20 @@ impl GameSession {
         };
         self.game.update(&input, &mut seams);
 
-        // Dialogue パッケージの強制挨拶 (S-NPC-12): 中核が会話状態を
-        // 構築していたら、プレイヤー作動の会話と同じ適用で開く。
-        if let Some(dialog) = self.game.take_pending_dialog() {
-            self.apply_interact_request(
-                fo3_engine::action::InteractRequest::OpenDialog(dialog),
-            );
+        // Dialogue パッケージの強制挨拶 (S-NPC-12): 既に会話 UI が開いている間は
+        // 上書きしない（例: CG02 ステージ 10 で Dad の会話終了・EnablePlayerControls の
+        // 実行前に Amata の強制挨拶が割り込んで上書きし、移動不能になるのを防止）。
+        if !matches!(self.mode, crate::ui::PlayMode::Dialog(_)) {
+            if let Some(dialog) = self.game.take_pending_dialog() {
+                self.apply_interact_request(
+                    fo3_engine::action::InteractRequest::OpenDialog(dialog),
+                );
+            }
+        }
+        // スクリプトの Activate 要求から生じた遷移要求 (例: Vault101ExitDoor
+        // 脱出遷移 `DoorTransition`) を適用する。
+        if let Some(req) = self.game.take_pending_interact_request() {
+            self.apply_interact_request(req);
         }
 
         // ボタン無しメッセージの TNAM 自動消去 (S16-TUTORIAL-HEAL

@@ -28,12 +28,10 @@ pub fn execute(
 
     match cmd {
         // FUN_GetActorValue = 14
-        // 正典: ハンドラ FUN_00521760@0x00521760 [Actor Value:type5:必須]
-        // → worker FUN_0050ef90 はアクターの実 AV 値 (ベース参照時は
-        // flags>>11 でベース側 values) を返す。GetAV という短縮名は
-        // 正典表に無い。
-        // 未同定・シーム (値の出所): 実 AV データ未接続のため locals の
-        // 既定値 50.0 は仮値 (範囲外・要別レーン)。
+        // 正典: ハンドラ FUN_00521760@0x00521760 → worker FUN_0050ef90。
+        // 01節 I-5 是正: SCDA (`actor_values_by_index`)・CTDA と同じ既定値規則
+        // (未設定時は AV 25..=31 のみ 100.0、それ以外は 0.0) に統一し、
+        // 独自の仮値 50.0 を廃止する。
         "getactorvalue" | "getav" => {
             if !args.is_empty() {
                 let av_name = match &args[0] {
@@ -41,11 +39,27 @@ pub fn execute(
                     Expr::Number(n) => format!("av_{}", *n as u32),
                     _ => "unknown".to_string(),
                 };
+                if let Some(av_idx) = fo3_esm::actor_values::av_index_of(&av_name) {
+                    let av_u16 = av_idx as u16;
+                    if let Some(&v) = vm
+                        .actor_values_by_index
+                        .get(&target)
+                        .and_then(|m| m.get(&av_u16))
+                    {
+                        return Ok(Some(v as f32));
+                    }
+                    let key = format!("{:08X}.av.{}", target.0, av_name);
+                    if let Some(&v) = vm.locals.get(&key) {
+                        return Ok(Some(v));
+                    }
+                    let default_val = if (25..=31).contains(&av_u16) { 100.0 } else { 0.0 };
+                    return Ok(Some(default_val));
+                }
                 let key = format!("{:08X}.av.{}", target.0, av_name);
-                let val = vm.locals.get(&key).copied().unwrap_or(50.0); // デフォルト標準値 50
+                let val = vm.locals.get(&key).copied().unwrap_or(0.0);
                 return Ok(Some(val));
             }
-            Ok(Some(50.0))
+            Ok(Some(0.0))
         }
         // FUN_GetBaseActorValue = 277
         "getbaseactorvalue" | "getbaseav" => {
@@ -56,10 +70,13 @@ pub fn execute(
                     _ => "unknown".to_string(),
                 };
                 let key = format!("{:08X}.baseav.{}", target.0, av_name);
-                let val = vm.locals.get(&key).copied().unwrap_or(50.0);
+                let default_val = fo3_esm::actor_values::av_index_of(&av_name)
+                    .map(|idx| if (25..=31).contains(&(idx as u16)) { 100.0 } else { 0.0 })
+                    .unwrap_or(0.0);
+                let val = vm.locals.get(&key).copied().unwrap_or(default_val);
                 return Ok(Some(val));
             }
-            Ok(Some(50.0))
+            Ok(Some(0.0))
         }
         // FUN_GetPermanentActorValue = 495
         // 正典: ハンドラ FUN_005217c0@0x005217c0 → worker FUN_0050f0a0 は

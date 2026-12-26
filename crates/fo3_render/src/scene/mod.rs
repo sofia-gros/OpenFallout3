@@ -99,6 +99,45 @@ pub struct RenderScene {
     pub nif_ambient: Vec<[f32; 3]>,
 }
 
+/// WebGPU NDC (`z ∈ [0, 1]`) 向けの視錐 6 平面 (Gribb-Hartmann 抽出)。
+/// 07節 U5 是正: Gamebryo `NiCullingProcess` / `NiFrustumPlanes` 相当の境界球カリング。
+struct FrustumPlanes {
+    planes: [glam::Vec4; 6],
+}
+
+impl FrustumPlanes {
+    fn from_view_proj(vp: Mat4) -> Self {
+        let r0 = vp.row(0);
+        let r1 = vp.row(1);
+        let r2 = vp.row(2);
+        let r3 = vp.row(3);
+        let raw = [
+            r3 + r0, // Left
+            r3 - r0, // Right
+            r3 + r1, // Bottom
+            r3 - r1, // Top
+            r2,      // Near (WebGPU z >= 0)
+            r3 - r2, // Far  (WebGPU z <= w)
+        ];
+        let mut planes = [glam::Vec4::ZERO; 6];
+        for (i, p) in raw.iter().enumerate() {
+            let len = p.truncate().length();
+            planes[i] = if len > 1e-6 { *p / len } else { *p };
+        }
+        Self { planes }
+    }
+
+    fn intersects_sphere(&self, center: Vec3, radius: f32) -> bool {
+        for p in &self.planes {
+            let dist = p.x * center.x + p.y * center.y + p.z * center.z + p.w;
+            if dist < -radius {
+                return false;
+            }
+        }
+        true
+    }
+}
+
 impl RenderScene {
     /// NIF ファイルと VFS から RenderScene を構築。
     pub fn from_nif(
@@ -480,24 +519,58 @@ impl RenderScene {
         context: &RenderContext,
         camera_pos: Option<Vec3>,
     ) {
+        self.render_with_camera_and_frustum(render_pass, context, camera_pos, None);
+    }
+
+    /// カメラ位置と視錐台 (View-Projection 行列) を用いてシーンを描画する。
+    /// 静的メッシュは `world_bound` の境界球で視錐 6 平面カリングを行う (07節 U5 是正)。
+    pub fn render_with_camera_and_frustum(
+        &self,
+        render_pass: &mut wgpu::RenderPass,
+        context: &RenderContext,
+        camera_pos: Option<Vec3>,
+        view_proj: Option<Mat4>,
+    ) {
+        let frustum = view_proj.map(FrustumPlanes::from_view_proj);
+        let in_frustum = |m: &RenderMesh| -> bool {
+            if let Some(ref f) = frustum {
+                if m.bone_palette.is_none() && m.world_bound.radius > 0.0 {
+                    // 近距離メッシュ (ドア・フェンス・アクター剛体パーツ等) は安全側でカリングしない
+                    if let Some(cam) = camera_pos {
+                        if cam.distance(m.world_bound.center) <= m.world_bound.radius * 1.5 + 384.0 {
+                            return true;
+                        }
+                    }
+                    return f.intersects_sphere(
+                        m.world_bound.center,
+                        m.world_bound.radius * 1.5 + 128.0,
+                    );
+                }
+            }
+            true
+        };
+
         // 1. 不透明メッシュ群の描画 (深度書き込み有効)
-        let mut current_skinned: Option<bool> = None;
+        let mut current_opaque_key: Option<(bool, bool)> = None;
         for mesh_node in self
             .meshes
             .iter()
-            .filter(|m| m.is_visible && !m.is_transparent)
+            .filter(|m| m.is_visible && !m.is_transparent && in_frustum(m))
         {
             let is_skinned = mesh_node.bone_palette.is_some();
-            if current_skinned != Some(is_skinned) {
-                render_pass.set_pipeline(if is_skinned {
-                    &context.skinned_pipeline
-                } else {
-                    &context.pipeline
+            let cull_back = !mesh_node.double_sided;
+            let key = (is_skinned, cull_back);
+            if current_opaque_key != Some(key) {
+                render_pass.set_pipeline(match (is_skinned, cull_back) {
+                    (true, true) => &context.skinned_pipeline_cull_back,
+                    (true, false) => &context.skinned_pipeline,
+                    (false, true) => &context.pipeline_cull_back,
+                    (false, false) => &context.pipeline,
                 });
                 // Phase 10c FINISHER: シャドウサンプリングは group 0
                 // (カメラ&ライティング, binding 2-4) に畳み込み済み。
                 // group 0 は呼び出し側がセットするため、ここでの個別セットは不要。
-                current_skinned = Some(is_skinned);
+                current_opaque_key = Some(key);
             }
 
             render_pass.set_bind_group(1, &mesh_node.model_bind_group, &[]);
@@ -517,7 +590,7 @@ impl RenderScene {
         let mut transparent_meshes: Vec<&RenderMesh> = self
             .meshes
             .iter()
-            .filter(|m| m.is_visible && m.is_transparent)
+            .filter(|m| m.is_visible && m.is_transparent && in_frustum(m))
             .collect();
 
         // ソートが要求されている（!is_no_sorter()）かつカメラ座標が与えられている場合、カメラから遠い順（降順）にソート
@@ -556,11 +629,12 @@ impl RenderScene {
         // 行う (S-RND-2)。バリアントはメッシュ構築時に生成済みで、
         // ここではキャッシュ参照のみ。未生成 (手組みメッシュ等) の
         // 場合は既定の透明パイプラインへフォールバックする。
-        let mut current_trans_key: Option<(bool, Option<(u8, u8)>)> = None;
+        let mut current_trans_key: Option<(bool, Option<(u8, u8)>, bool)> = None;
         let mut current_variant: Option<std::sync::Arc<wgpu::RenderPipeline>> = None;
         for mesh_node in transparent_meshes {
             let is_skinned = mesh_node.bone_palette.is_some();
-            let key = (is_skinned, mesh_node.blend_funcs);
+            let cull_back = !mesh_node.double_sided;
+            let key = (is_skinned, mesh_node.blend_funcs, cull_back);
             if current_trans_key != Some(key) {
                 current_variant = mesh_node.blend_funcs.and_then(|(src_func, dst_func)| {
                     context.blend_variant_cached(crate::blend::BlendVariantKey {
@@ -568,6 +642,7 @@ impl RenderScene {
                         depth_write: false,
                         src_func,
                         dst_func,
+                        cull_back,
                     })
                 });
                 match &current_variant {

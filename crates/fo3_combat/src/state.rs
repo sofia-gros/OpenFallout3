@@ -153,7 +153,9 @@ impl WeaponAttack {
             has_ammo: ammo.is_some(),
             crit_damage: rec.crdt.map(|c| c.damage as f32).unwrap_or(0.0),
             crit_chance_mult: rec.crdt.map(|c| c.chance_percent_mult).unwrap_or(0.0),
-            projectiles_per_shot: 1,
+            projectiles_per_shot: dnam
+                .map(|d| (d.num_projectiles() as u32).max(1))
+                .unwrap_or(1),
             vats_ap_cost: dnam.map(|d| d.vats_ap_cost).unwrap_or(0.0),
             min_spread: dnam.map(|d| d.min_spread).unwrap_or(0.0),
             max_spread: dnam.map(|d| d.max_spread).unwrap_or(0.0),
@@ -163,7 +165,7 @@ impl WeaponAttack {
             is_fists_form: false,
             // GetRating() は WEAP DATA のダメージ値を返す (シーム既定値)。
             rating: rec.damage as f32,
-            flags: 0,
+            flags: dnam.map(|d| d.weapon_flags1()).unwrap_or(0),
             is_current_weapon: false,
             effect_scale: None,
         }

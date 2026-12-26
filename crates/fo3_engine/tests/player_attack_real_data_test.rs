@@ -46,14 +46,53 @@ const MESHES_BSA: &str = "/home/hatch/workspace/openfallout3/game-data/Fallout -
 const TEXTURES_BSA: &str = "/home/hatch/workspace/openfallout3/game-data/Fallout - Textures.bsa";
 const DT: f32 = 0.01;
 
-fn build_vfs() -> Option<VfsManager> {
-    if !Path::new(MESHES_BSA).exists() {
-        return None;
+fn find_data_dir() -> Option<std::path::PathBuf> {
+    if let Ok(dir) = std::env::var("FO3_DATA_DIR") {
+        let p = std::path::PathBuf::from(dir);
+        if p.join("Fallout3.esm").exists() && p.join("Fallout - Meshes.bsa").exists() {
+            return Some(p);
+        }
     }
+    let win = std::path::PathBuf::from(r"A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data");
+    if win.join("Fallout3.esm").exists() && win.join("Fallout - Meshes.bsa").exists() {
+        return Some(win);
+    }
+    if Path::new(ESM_PATH).exists() && Path::new(MESHES_BSA).exists() {
+        return Some(std::path::PathBuf::from(ESM_DIR));
+    }
+    None
+}
+
+fn find_meshes_bsa() -> Option<std::path::PathBuf> {
+    if let Some(dir) = find_data_dir() {
+        let p = dir.join("Fallout - Meshes.bsa");
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    let p = std::path::PathBuf::from(MESHES_BSA);
+    p.exists().then_some(p)
+}
+
+fn find_textures_bsa() -> Option<std::path::PathBuf> {
+    if let Some(dir) = find_data_dir() {
+        let p = dir.join("Fallout - Textures.bsa");
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    let p = std::path::PathBuf::from(TEXTURES_BSA);
+    p.exists().then_some(p)
+}
+
+fn build_vfs() -> Option<VfsManager> {
+    let meshes = find_meshes_bsa()?;
     let mut vfs = VfsManager::new();
-    vfs.add_bsa(fo3_bsa::BsaArchive::open(Path::new(MESHES_BSA)).ok()?);
-    if Path::new(TEXTURES_BSA).exists() {
-        vfs.add_bsa(fo3_bsa::BsaArchive::open(Path::new(TEXTURES_BSA)).ok()?);
+    vfs.add_bsa(fo3_bsa::BsaArchive::open(&meshes).ok()?);
+    if let Some(tex) = find_textures_bsa() {
+        if let Ok(bsa) = fo3_bsa::BsaArchive::open(&tex) {
+            vfs.add_bsa(bsa);
+        }
     }
     Some(vfs)
 }
@@ -267,10 +306,10 @@ fn arms_clip_name(rig: &Rig) -> Option<String> {
 
 #[test]
 fn bb_gun_attack_timing_and_reload_real_data() {
-    if !Path::new(ESM_PATH).exists() || !Path::new(MESHES_BSA).exists() {
+    let Some(data_dir) = find_data_dir() else {
         eprintln!("実データが無いためスキップ");
         return;
-    }
+    };
     let Some((device, queue)) = headless_device() else {
         eprintln!("ヘッドレス GPU が無いためスキップ");
         return;
@@ -279,7 +318,7 @@ fn bb_gun_attack_timing_and_reload_real_data() {
         &device,
         wgpu::TextureFormat::Rgba8UnormSrgb,
     ));
-    let order = fo3_esm::LoadOrder::discover(Path::new(ESM_DIR)).expect("load order");
+    let order = fo3_esm::LoadOrder::discover(&data_dir).expect("load order");
     let master = Arc::new(EsmMasterContext::load_from_load_order(&order).expect("load master"));
 
     // BB ガンとラッドローチを実レコードから引く。
@@ -327,7 +366,7 @@ fn bb_gun_attack_timing_and_reload_real_data() {
             dispatcher,
             master_context: master.clone(),
             vfs: build_vfs().expect("vfs"),
-            data_dir: ESM_DIR.to_string(),
+            data_dir: data_dir.to_string_lossy().into_owned(),
             nav_graph: fo3_navigation::NavGraph::new(),
             markers: HashMap::new(),
             markers_by_cell: HashMap::new(),
@@ -428,11 +467,9 @@ fn bb_gun_attack_timing_and_reload_real_data() {
         unbind: Box::new(|_scene: &mut dyn fo3_engine::renderer_backend::RendererBackend| {}),
     };
 
-    // 所持と装備 (両ストアへ書く: 世界取得と同じ形)。
-    rig.game.inventory.add_item(bb_id, 1, "BB Gun");
-    rig.game.vm.add_item(bb_id, 1);
-    rig.game.inventory.add_item(ammo_id, 150, "BB");
-    rig.game.vm.add_item(ammo_id, 150);
+    // 所持と装備 (SSOT 同期ヘルパ経由で両ストアへ書く)。
+    rig.game.add_player_item(bb_id, 1);
+    rig.game.add_player_item(ammo_id, 150);
     assert!(rig
         .game
         .combat
@@ -458,7 +495,9 @@ fn bb_gun_attack_timing_and_reload_real_data() {
         clip_size,
         "装備時に装弾数まで装填されること"
     );
-    assert_eq!(rig.game.inventory.get_count(ammo_id), 150 - clip_size);
+    // 原典 FUN_006ffc60: 装填では総在庫を先引きしない。
+    assert_eq!(rig.game.inventory.get_count(ammo_id), 150);
+    assert_eq!(rig.game.vm.get_item_count(ammo_id), 150);
 
     // R 短押しで抜刀する。
     let ready = PlayerInput {
@@ -573,15 +612,18 @@ fn bb_gun_attack_timing_and_reload_real_data() {
     );
     rig.tick(&idle);
 
-    // R 長押しでリロード: 完了時に装弾数まで戻り、予備が減る。
-    let reserve_before = rig.game.inventory.get_count(ammo_id);
-    rig.tick_n(&ready, 30);
+    // R 短押し (抜刀中) でリロード: 完了時に装弾数まで戻り、総在庫は発射分のみ減ったまま両ストア一致。
+    let total_after_fire = rig.game.inventory.get_count(ammo_id);
+    assert_eq!(total_after_fire, 150 - shots);
+    assert_eq!(rig.game.vm.get_item_count(ammo_id), total_after_fire);
+    rig.tick(&ready);
+    rig.tick(&idle);
     assert!(
         matches!(
             rig.game.player.attack.phase,
             PlayerAttackPhase::Reloading { .. }
         ) || rig.game.player.attack.loaded_ammo() == clip_size,
-        "R 長押しでリロードが始まること"
+        "抜刀中の R 短押しでリロードが始まること"
     );
     if matches!(rig.game.player.attack.phase, PlayerAttackPhase::Reloading { .. }) {
         let name = arms_clip_name(&rig).expect("腕にリロードクリップが適用されること");
@@ -606,12 +648,13 @@ fn bb_gun_attack_timing_and_reload_real_data() {
     );
     assert_eq!(
         rig.game.inventory.get_count(ammo_id),
-        reserve_before - shots,
-        "リロードで予備弾薬が消費されること"
+        total_after_fire,
+        "リロード自体は総在庫を減らさないこと (原典 FUN_006ffc60)"
     );
+    assert_eq!(rig.game.vm.get_item_count(ammo_id), total_after_fire);
 
-    // R 短押しで納刀し、武器が隠れる。
-    rig.tick(&ready);
+    // R 長押しで納刀し、武器が隠れる。
+    rig.tick_n(&ready, 30);
     rig.tick(&idle);
     for _ in 0..300 {
         rig.tick(&idle);
@@ -621,7 +664,7 @@ fn bb_gun_attack_timing_and_reload_real_data() {
             break;
         }
     }
-    assert!(!rig.game.player.attack.is_drawn(), "R 短押しで納刀すること");
+    assert!(!rig.game.player.attack.is_drawn(), "R 長押しで納刀すること");
     let vis = weapon_mesh_visibility(&rig);
     assert!(
         vis.iter().all(|v| !*v),

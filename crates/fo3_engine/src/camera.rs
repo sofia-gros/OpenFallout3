@@ -110,6 +110,14 @@ pub struct PlayerCamera {
     pub is_sneaking: bool,
     /// しゃがみ補間率 (0.0: 直立, 1.0: しゃがみ完了)
     pub crouch_factor: f32,
+    /// 右クリック構え (Iron Sights / Aim) 状態フラグ
+    pub is_aiming: bool,
+    /// 構えズーム補間率 (0.0: 腰だめ FOV 75°, 1.0: 構え FOV)
+    pub aim_factor: f32,
+    /// 装備武器の構え目標 FOV (度、WEAP `DNAM.sightFOV`)。既定 50°。
+    pub aim_target_fov_deg: f32,
+    /// 発射反動による一時ピッチ加算量 (ラジアン、減衰回復用)。
+    pub recoil_pitch: f32,
 }
 
 impl PlayerCamera {
@@ -131,6 +139,10 @@ impl PlayerCamera {
             vanity_pitch: 0.0,
             is_sneaking: false,
             crouch_factor: 0.0,
+            is_aiming: false,
+            aim_factor: 0.0,
+            aim_target_fov_deg: 50.0,
+            recoil_pitch: 0.0,
         }
     }
 
@@ -139,6 +151,48 @@ impl PlayerCamera {
         self.is_sneaking = sneaking;
         let target = if sneaking { 1.0 } else { 0.0 };
         self.crouch_factor += (target - self.crouch_factor) * (10.0 * dt).min(1.0);
+    }
+
+    /// 右クリック構え (Iron Sights / Aim) 状態を更新し、FOV を滑らかに補間する。
+    /// 原典 Fallout 3: fDefaultFOV (75°) から武器固有 `sightFOV` (未指定時は 50°) へズーム。
+    pub fn update_aim(&mut self, aiming: bool, dt: f32) {
+        self.is_aiming = aiming;
+        let target = if aiming { 1.0 } else { 0.0 };
+        self.aim_factor += (target - self.aim_factor) * (12.0 * dt).min(1.0);
+        let target_fov = self.aim_target_fov_deg.clamp(10.0, 74.0);
+        let fov_deg = 75.0 - (75.0 - target_fov) * self.aim_factor;
+        self.fov_y = fov_deg.to_radians();
+    }
+
+    /// 発射反動をカメラピッチへ適用する (上限 0.25 rad)。
+    pub fn apply_recoil(&mut self, kick_rad: f32) {
+        if kick_rad <= 0.0 {
+            return;
+        }
+        let max_recoil = 0.25_f32;
+        let add = kick_rad.min((max_recoil - self.recoil_pitch).max(0.0));
+        if add <= 0.0 {
+            return;
+        }
+        let limit = 89.0_f32.to_radians();
+        let next_pitch = (self.pitch + add).clamp(-limit, limit);
+        let applied = next_pitch - self.pitch;
+        self.pitch = next_pitch;
+        self.recoil_pitch = (self.recoil_pitch + applied).clamp(0.0, max_recoil);
+    }
+
+    /// 発射反動のピッチを指数減衰で元へ戻す。
+    pub fn update_recoil(&mut self, dt: f32) {
+        if self.recoil_pitch <= 0.0 {
+            return;
+        }
+        let recover = self.recoil_pitch * (10.0 * dt.max(0.0)).min(1.0);
+        let limit = 89.0_f32.to_radians();
+        self.pitch = (self.pitch - recover).clamp(-limit, limit);
+        self.recoil_pitch = (self.recoil_pitch - recover).max(0.0);
+        if self.recoil_pitch < 1e-5 {
+            self.recoil_pitch = 0.0;
+        }
     }
     /// マウス移動による視線回転を適用する。
     pub fn rotate(&mut self, delta_yaw: f32, delta_pitch: f32) {

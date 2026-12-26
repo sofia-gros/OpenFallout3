@@ -46,7 +46,8 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use fo3_engine::hud_state::{
-    HudCompass, HudEnemyHealth, HudInfoPrompt, HudNotification, HudSneak, PlayerVitals,
+    HudCompass, HudEnemyHealth, HudInfoPrompt, HudNotification, HudSneak, HudWeaponStatus,
+    PlayerVitals,
 };
 use fo3_render::menu_tile::Value;
 use fo3_render::TextBatch;
@@ -57,6 +58,7 @@ mod ensure;
 mod messages;
 mod reticle;
 mod subtitles;
+mod weapon;
 
 use crate::hud_message_state::HudMessageDisplay;
 use crate::hud_meters::{
@@ -105,6 +107,8 @@ pub struct HudFrame<'a> {
     pub branches_visible: bool,
     /// Info 分岐の `_PCButtonText` (起動キーの表示名)。
     pub activate_key_label: &'a str,
+    /// 装備武器の残弾・耐久度 (CND) スナップショット (未装備時は None)。
+    pub weapon: Option<&'a HudWeaponStatus>,
 }
 
 /// HUD のタイル提示器。初回表示時に VFS から読み込む。
@@ -132,6 +136,8 @@ pub struct HudPresenter {
     hp_instances: Option<MeterInstances>,
     /// ActionPoints 側の実体 (同上)。
     ap_instances: Option<MeterInstances>,
+    /// 装備武器の残弾・CND 実体 (`ActionPoints` 分岐内)。
+    weapon_hud: Option<weapon::WeaponHudInstances>,
     /// 分岐群の実体 (Compass / Info / EnemyHealth / SneakMeter)。
     branches: branches::BranchInstances,
     /// 直近の描画リストのタイル名列。検証・診断用
@@ -161,6 +167,7 @@ impl HudPresenter {
             message_icon_instance: None,
             hp_instances: None,
             ap_instances: None,
+            weapon_hud: None,
             branches: branches::BranchInstances::default(),
             last_draw_tiles: Vec::new(),
         }
@@ -241,6 +248,7 @@ impl HudPresenter {
             &mut self.message_text_instances,
             &mut self.hp_instances,
             &mut self.ap_instances,
+            &mut self.weapon_hud,
             &mut self.branches,
             frame.subtitles.len(),
             self.display.active().len(),
@@ -356,13 +364,25 @@ impl HudPresenter {
             }
         }
         if let Some(m) = &self.ap_instances {
+            let bw = menu.tile_trait_num(&env, "ActionPoints", "width").unwrap_or(0.0);
+            let bh = menu.tile_trait_num(&env, "ActionPoints", "height").unwrap_or(0.0);
+            let origin = (screen_w - bw - METER_MARGIN_X, screen_h - bh - METER_MARGIN_Y);
             if frame.meters_visible {
-                let bw = menu.tile_trait_num(&env, "ActionPoints", "width").unwrap_or(0.0);
-                let bh = menu.tile_trait_num(&env, "ActionPoints", "height").unwrap_or(0.0);
-                let origin = (screen_w - bw - METER_MARGIN_X, screen_h - bh - METER_MARGIN_Y);
                 drive_meter(menu, &env, m, origin, bw, bh, frame.vitals.ap_fraction());
             } else {
                 hide_meter(menu, m);
+            }
+            if let Some(w) = &self.weapon_hud {
+                weapon::drive_weapon_hud(
+                    menu,
+                    &env,
+                    w,
+                    origin,
+                    bw,
+                    bh,
+                    frame.weapon,
+                    frame.meters_visible,
+                );
             }
         }
 

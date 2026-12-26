@@ -26,6 +26,8 @@ pub struct RenderMesh {
     pub texture_bind_group: wgpu::BindGroup,
     /// 半透明合成（Alpha Blending）を行うか
     pub is_transparent: bool,
+    /// `NiStencilProperty` による両面描画（背面カリング無効）指定
+    pub double_sided: bool,
     /// NiAlphaProperty のブレンド係数番号 (src, dst)。ブレンド有効時のみ
     /// Some で、描画側はこの組に対応するパイプラインバリアントを選ぶ。
     /// 参照元: 逆コンパイル `nialphaproperty.cpp`
@@ -142,6 +144,28 @@ pub fn create_render_mesh_with_override(
     let effective_alpha = find_alpha_property(properties, nif).or(parent_alpha);
     let is_transparent = effective_alpha.map_or(false, |a| a.is_blend_enabled());
     let alpha_sort = effective_alpha.map_or(false, |a| !a.is_no_sorter());
+    // 鏡映変換 (det < 0: 負スケールや反転回転行列を持つ Vault 建築パーツ等) は
+    // 三角形巻き順が CCW→CW へ反転するため、背面カリングすると表面が透明になり
+    // 裏面だけ見える。両面描画へフォールバックして表面欠損を防ぐ。
+    let mirrored = world_transform.to_mat4().determinant() < 0.0;
+    // NiStencilProperty::is_double_sided() に加え、Fallout 3 固有の
+    // BSShaderFlags2::SF2_Double_Sided (0x10) と薄い眉毛カード (eyebrow) も
+    // 両面描画として扱い、頭回転時の背面カリング欠損を防ぐ。
+    let is_eyebrow = name.to_ascii_lowercase().contains("eyebrow");
+    let double_sided = mirrored
+        || is_eyebrow
+        || properties.iter().any(|&p_idx| {
+            if p_idx >= 0 && (p_idx as usize) < nif.blocks.len() {
+                match &nif.blocks[p_idx as usize] {
+                    NifBlock::NiStencilProperty(st) => return st.is_double_sided(),
+                    NifBlock::BSShaderPPLightingProperty(pp) => {
+                        return (pp.shader_flags2 & 0x0000_0010) != 0;
+                    }
+                    _ => {}
+                }
+            }
+            false
+        });
     // ブレンド係数 (S-RND-2): 有効な場合は静的/スキニング両方の
     // パイプラインバリアントを事前に生成しておく (描画パスは
     // デバイスを持たないため、生成は構築時に行う)。
@@ -157,6 +181,7 @@ pub fn create_render_mesh_with_override(
                     depth_write: false,
                     src_func,
                     dst_func,
+                    cull_back: !double_sided,
                 },
             );
         }
@@ -173,21 +198,73 @@ pub fn create_render_mesh_with_override(
     ensure_texture_cached(&normal_path, vfs, device, queue, texture_cache);
     ensure_texture_cached(&glow_path, vfs, device, queue, texture_cache);
 
-    let has_glow_map = glow_path.is_some()
+    let has_slot2 = glow_path.is_some()
         && glow_path
             .as_ref()
             .map_or(false, |p| texture_cache.contains_key(p));
+    let is_skin_slot2 = is_skin_subsurface_slot2(properties, nif);
+    // 原典 HairWavy.NIF / EyebrowM.NIF 実測:
+    // 髪・眉 NIF は Slot 2 にハイライトマスク (`*_hl.dds`) を格納し、自己発光グローマップではない。
+    // これを has_glow_map = 1 (emissive glow) として扱うと暗褐色の髪 (Dad) が真っ白に発光し、
+    // 眉 (EyebrowM.NIF) も不自然な白発光/黒帯化を起こすため除外する。
+    let is_hair_hl_slot2 = glow_path
+        .as_ref()
+        .map_or(false, |p| p.to_ascii_lowercase().ends_with("_hl.dds"));
+    let is_sky_shader = properties.iter().any(|&prop_idx| {
+        prop_idx >= 0
+            && (prop_idx as usize) < nif.blocks.len()
+            && matches!(nif.blocks[prop_idx as usize], NifBlock::SkyShaderProperty(_))
+    });
+    let is_water_shader = properties.iter().any(|&prop_idx| {
+        prop_idx >= 0
+            && (prop_idx as usize) < nif.blocks.len()
+            && matches!(nif.blocks[prop_idx as usize], NifBlock::WaterShaderProperty(_))
+    });
+    let is_no_lighting = properties.iter().any(|&prop_idx| {
+        prop_idx >= 0
+            && (prop_idx as usize) < nif.blocks.len()
+            && matches!(
+                nif.blocks[prop_idx as usize],
+                NifBlock::BSShaderNoLightingProperty(_) | NifBlock::TileShaderProperty(_)
+            )
+    });
+    // 原典 BSShaderPPLightingProperty (`SF_Fire_Refraction` = 0x0001_0000):
+    // 炎・噴射口の陽炎屈折専用メッシュ (実測: MrHandy `##RefractCloudMesh:0`,
+    // `sf1=0x82018000`, `FXWHITE.dds`) は原典では屈折パス専用で不透明拡散パスでは
+    // 描画されない (`OpenFallout3-source/src/bsshader/bsshaderdata.cpp:70-75`,
+    // `bsshaderaccumulator.cpp:4050`)。拡散パスへ流すと白い塊として露出するため抑止する。
+    let is_fire_refraction = properties.iter().any(|&prop_idx| {
+        prop_idx >= 0
+            && (prop_idx as usize) < nif.blocks.len()
+            && matches!(
+                &nif.blocks[prop_idx as usize],
+                NifBlock::BSShaderPPLightingProperty(pp) if (pp.shader_flags & 0x0001_0000) != 0
+            )
+    });
 
     // Model Uniform バッファ作成 (動的書き換え対応のため COPY_DST を付与)
     let world_mat = world_transform.to_mat4();
     let tint = tint_color.unwrap_or([1.0, 1.0, 1.0, 1.0]);
-    let model_uniform = ModelUniform::new_with_tint(
+    let mut model_uniform = ModelUniform::new_with_tint(
         world_mat,
         effective_alpha,
         material_prop,
-        has_glow_map,
+        has_slot2 && !is_skin_slot2 && !is_hair_hl_slot2,
         tint,
     );
+    if is_sky_shader {
+        // 5 = SkyShaderProperty (無照明・フォグ非減衰)
+        model_uniform.has_glow_map = 5;
+    } else if is_water_shader {
+        // 4 = WaterShaderProperty (フレネル反射＋鏡面水面シェーダ)
+        model_uniform.has_glow_map = 4;
+    } else if is_no_lighting {
+        // 3 = BSShaderNoLightingProperty / TileShaderProperty (無照明描画; 07節 U4 是正)
+        model_uniform.has_glow_map = 3;
+    } else if has_slot2 && is_skin_slot2 {
+        // 2 = Fallout 3 肌サブサーフェス散乱マップ (_sk.dds / SHADER_TYPE_SKIN)
+        model_uniform.has_glow_map = 2;
+    }
     let model_uniform_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some(&format!("Model Uniform Buffer: {}", name)),
         contents: bytemuck::bytes_of(&model_uniform),
@@ -260,12 +337,13 @@ pub fn create_render_mesh_with_override(
         model_uniform_buffer,
         texture_bind_group,
         is_transparent,
+        double_sided,
         blend_funcs,
         alpha_sort,
         world_center: world_bound.center,
         world_bound,
         bone_palette: None,
-        is_visible: true,
+        is_visible: !is_fire_refraction,
         cell_id: None,
         billboard: None,
         lod_fade: None,
@@ -373,7 +451,37 @@ pub fn find_texture_paths(
                     );
                 }
             }
-            if let NifBlock::BSShaderPPLightingProperty(ref shader_prop) =
+            if let NifBlock::TallGrassShaderProperty(ref shader_prop) =
+                nif.blocks[prop_idx as usize]
+            {
+                if !shader_prop.file_name.is_empty() {
+                    return (
+                        Some(normalize_texture_path(&shader_prop.file_name)),
+                        None,
+                        None,
+                    );
+                }
+            }
+            if let NifBlock::SkyShaderProperty(ref shader_prop) = nif.blocks[prop_idx as usize] {
+                if !shader_prop.file_name.is_empty() {
+                    return (
+                        Some(normalize_texture_path(&shader_prop.file_name)),
+                        None,
+                        None,
+                    );
+                }
+            }
+            if let NifBlock::TileShaderProperty(ref shader_prop) = nif.blocks[prop_idx as usize] {
+                if !shader_prop.file_name.is_empty() {
+                    return (
+                        Some(normalize_texture_path(&shader_prop.file_name)),
+                        None,
+                        None,
+                    );
+                }
+            }
+            if let NifBlock::BSShaderPPLightingProperty(ref shader_prop)
+            | NifBlock::Lighting30ShaderProperty(ref shader_prop) =
                 nif.blocks[prop_idx as usize]
             {
                 if shader_prop.texture_set >= 0
@@ -394,23 +502,10 @@ pub fn find_texture_paths(
                         } else {
                             None
                         };
-                        // スロット 2 の束ね規則 (S-TEX-1 是正):
-                        // 旧実装は Skyrim の SLSF2_Glow_Map (bit 6) で
-                        // ゲートしていたが、FO3 の F3SF2 bit 6 は
-                        // Unknown1 であり (nif.xml `F3SF2`)、出荷
-                        // セット 307 件全てで落ちていた。原典では
-                        // スロット 2 はシェーダファミリごとに
-                        // 「glow map / skin sst / hair layer texture」
-                        // として束ねられる (逆コンパイル
-                        // `bsshaderpplightingproperty.cpp` のテクスチャ
-                        // 名テーブル)。移植のシェーダ式は
-                        // glow × emissive のため、肌シェーダ
-                        // (BSShaderType 14 = SHADER_SKIN。スロット 2 は
-                        // skin sst で、消費は別機構 S-TEX-4) を除き、
-                        // 非空なら束ねる。
-                        let glow = if shader_prop.shader_type != SHADER_TYPE_SKIN
-                            && tex_set.textures.len() > 2
-                            && !tex_set.textures[2].is_empty()
+                        // スロット 2 は glow map / skin subsurface (_sk.dds) の両方を
+                        // テクスチャとして束ね、シェーダ側の has_glow_map (1=glow, 2=skin)
+                        // で消費経路を分離する。
+                        let glow = if tex_set.textures.len() > 2 && !tex_set.textures[2].is_empty()
                         {
                             Some(normalize_texture_path(&tex_set.textures[2]))
                         } else {
@@ -464,12 +559,46 @@ fn resolve_source_texture(desc: &fo3_nif::TexDesc, nif: &NifFile) -> Option<Stri
     None
 }
 
+/// プロパティリストから BSShaderPPLightingProperty を検索し、スロット 2 が
+/// 肌サブサーフェス散乱マップ (`SHADER_TYPE_SKIN` または `*_sk.dds`) か判定する。
+pub fn is_skin_subsurface_slot2(properties: &[i32], nif: &NifFile) -> bool {
+    for &prop_idx in properties {
+        if prop_idx >= 0 && (prop_idx as usize) < nif.blocks.len() {
+            if let NifBlock::BSShaderPPLightingProperty(ref shader_prop)
+            | NifBlock::Lighting30ShaderProperty(ref shader_prop) =
+                nif.blocks[prop_idx as usize]
+            {
+                if shader_prop.shader_type == SHADER_TYPE_SKIN {
+                    return true;
+                }
+                if shader_prop.texture_set >= 0
+                    && (shader_prop.texture_set as usize) < nif.blocks.len()
+                {
+                    if let NifBlock::BSShaderTextureSet(ref tex_set) =
+                        nif.blocks[shader_prop.texture_set as usize]
+                    {
+                        if tex_set.textures.len() > 2
+                            && tex_set.textures[2]
+                                .to_ascii_lowercase()
+                                .ends_with("_sk.dds")
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
 /// プロパティリストから BSShaderPPLightingProperty を検索し、頂点カラー有効フラグ (SLSF2_Vertex_Colors = bit 5) を取得する。
 /// 参照元: `references/nifxml/nif.xml:L6414` (`SLSF2_Vertex_Colors`), Fallout 3 髪の毛メッシュ
 pub fn has_vertex_colors_enabled(properties: &[i32], nif: &NifFile) -> bool {
     for &prop_idx in properties {
         if prop_idx >= 0 && (prop_idx as usize) < nif.blocks.len() {
-            if let NifBlock::BSShaderPPLightingProperty(ref shader_prop) =
+            if let NifBlock::BSShaderPPLightingProperty(ref shader_prop)
+            | NifBlock::Lighting30ShaderProperty(ref shader_prop) =
                 nif.blocks[prop_idx as usize]
             {
                 return (shader_prop.shader_flags2 & (1 << 5)) != 0;

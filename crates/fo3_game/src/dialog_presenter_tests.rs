@@ -24,14 +24,13 @@ use fo3_vfs::VfsManager;
 
 use crate::dialog_presenter::{display_prompt, DialogPresenter};
 
-const DATA_DIR: &str = "/home/hatch/workspace/openfallout3/game-data";
-const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
 const W: f32 = 1280.0;
 const H: f32 = 720.0;
 
 fn load_vfs() -> Option<VfsManager> {
-    let misc = format!("{DATA_DIR}/Fallout - Misc.bsa");
-    let textures = format!("{DATA_DIR}/Fallout - Textures.bsa");
+    let data_dir = crate::test_data_paths::data_dir();
+    let misc = format!("{data_dir}/Fallout - Misc.bsa");
+    let textures = format!("{data_dir}/Fallout - Textures.bsa");
     if !std::path::Path::new(&misc).exists() || !std::path::Path::new(&textures).exists() {
         eprintln!("skip: game-data BSA not present");
         return None;
@@ -43,11 +42,12 @@ fn load_vfs() -> Option<VfsManager> {
 }
 
 fn load_ctx() -> Option<EsmMasterContext> {
-    if !std::path::Path::new(ESM_PATH).exists() {
+    let esm_path = crate::test_data_paths::esm_path();
+    if !std::path::Path::new(&esm_path).exists() {
         eprintln!("skip: Fallout3.esm not present");
         return None;
     }
-    let mut reader = EsmReader::open(ESM_PATH).expect("open esm");
+    let mut reader = EsmReader::open(&esm_path).expect("open esm");
     Some(EsmMasterContext::load_from_reader(&mut reader).expect("load master"))
 }
 
@@ -212,7 +212,8 @@ fn cg01_dad_conversation_tiles() {
     // advance() の戻り値は「会話が完全に終了したか」であって
     // フェーズ遷移の成否ではない (fo3_engine::ui::dialog の
     // advance_with_vm の doc が正本)。遷移は phase で検証する。
-    state.advance();
+    let mut vm = fo3_script::ScriptVm::new();
+    state.advance_with_vm(&mut vm);
     assert_eq!(state.phase, DialogPhase::ShowingTopics);
     let mut batch = TextBatch::default();
     assert!(presenter.render(&state, &mut batch, &mut vfs, W, H));
@@ -357,15 +358,15 @@ fn goat_question_topics() {
     let mut state = DialogState::new(&tname, &question, choices);
     // advance() の戻り値の意味は cg01 のテストの注記どおり
     // (終了したか否か)。遷移は phase で検証する。
-    state.advance();
+    let mut vm = fo3_script::ScriptVm::new();
+    state.advance_with_vm(&mut vm);
     assert_eq!(state.phase, DialogPhase::ShowingTopics);
     let mut presenter = DialogPresenter::new();
     let mut batch = TextBatch::default();
     assert!(presenter.render(&state, &mut batch, &mut vfs, W, H));
-    // 回答行が実データのプロンプトそのまま並ぶこと。
-    // state.choices は回答 + DialogState::new が自動付加する
-    // Goodbye 選択肢 (末尾) の数になる。
-    assert_eq!(state.choices.len(), answers.len() + 1);
+    // 回答行が実データのプロンプトそのまま並ぶこと
+    // (原典 DialogState::new はモックの Goodbye を自動付加しない)。
+    assert_eq!(state.choices.len(), answers.len());
     for (i, answer) in answers.iter().enumerate() {
         let root = presenter.topic_root(i).expect("topic root");
         let fed = presenter
@@ -420,7 +421,8 @@ fn speech_challenge_suffix_rendered() {
     let mut state = DialogState::new("NPC", "greeting", vec![choice]);
     // advance() の戻り値の意味は cg01 のテストの注記どおり
     // (終了したか否か)。遷移は phase で検証する。
-    state.advance();
+    let mut vm = fo3_script::ScriptVm::new();
+    state.advance_with_vm(&mut vm);
     assert_eq!(state.phase, DialogPhase::ShowingTopics);
     let mut presenter = DialogPresenter::new();
     let mut batch = TextBatch::default();

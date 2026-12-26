@@ -326,6 +326,34 @@ impl ContainerUiState {
         }
     }
 
+    /// NPC / クリーチャーの CNTO 所持品リストからセッションを開始する (死体漁り用)。
+    /// `expand_cnto` と `item_display_name` で LVLI 展開と名前解決を共有する。
+    pub fn from_inventory_items(
+        refr_id: u32,
+        base_id: FormId,
+        title: String,
+        entries: &[fo3_esm::records::npc::InventoryItem],
+        ctx: &EsmMasterContext,
+    ) -> Self {
+        let mut flat: Vec<(FormId, u32)> = Vec::new();
+        for entry in entries {
+            if entry.count > 0 {
+                expand_cnto(ctx, entry.item, entry.count, &mut flat, 0);
+            }
+        }
+        let mut items: Vec<ContainerStack> = flat
+            .into_iter()
+            .map(|(form_id, count)| ContainerStack {
+                form_id,
+                count,
+                name: item_display_name(ctx, form_id)
+                    .unwrap_or_else(|| format!("{:08X}", form_id.0)),
+            })
+            .collect();
+        items.sort_by(|a, b| a.name.cmp(&b.name).then(a.form_id.0.cmp(&b.form_id.0)));
+        Self::with_items(refr_id, base_id, title, items)
+    }
+
     /// 保持中の中身でセッションを再開する (殻が閉じる際に保持した
     /// スタック列の復元。モジュール冒頭の永続化継ぎ目参照)。
     pub fn with_items(
@@ -526,11 +554,11 @@ impl ContainerUiState {
             ContainerPane::Container => {
                 self.items.retain(|s| s.count > 0);
                 inventory.add_item(form_id, moved, name);
-                vm.add_item(form_id, moved);
+                vm.add_item_quiet(form_id, moved);
             }
             ContainerPane::Player => {
                 inventory.remove_item(form_id, moved);
-                vm.remove_item(form_id, moved);
+                vm.remove_item_quiet(form_id, moved);
                 if let Some(stack) = self.items.iter_mut().find(|s| s.form_id == form_id) {
                     stack.count = stack.count.saturating_add(moved);
                 } else {
@@ -560,7 +588,7 @@ impl ContainerUiState {
         let mut total = 0;
         for stack in &stacks {
             inventory.add_item(stack.form_id, stack.count, &stack.name);
-            vm.add_item(stack.form_id, stack.count);
+            vm.add_item_quiet(stack.form_id, stack.count);
             total += stack.count;
         }
         self.container_sel = 0;

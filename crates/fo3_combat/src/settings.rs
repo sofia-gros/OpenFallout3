@@ -118,6 +118,14 @@ const STATIC_FLOAT_DEFAULTS: &[(&str, f32)] = &[
     ("fActionPointsAttackHandle", 20.0),
     ("fActionPointsPowerAttackMult", 1.5),
     ("fMaxArmorRating", 85.0),
+    // Fallout3.exe v1.7.0.3 .data 静的デフォルト実測 (Fallout3.esm で上書きされる)
+    ("fArmorRatingBase", 0.35), // VA 0x00F60DE0 (ESM: 0.2)
+    ("fArmorRatingMax", 1.0),   // VA 0x00F60DD4
+    ("fRepairMin", 0.5),        // VA 0x00F618FC
+    ("fRepairMax", 2.0),        // VA 0x00F61908
+    ("fRepairScavengeMult", 0.05), // VA 0x00F61914
+    ("fRepairSkillBase", 4.0),  // VA 0x00F61920
+    ("fRepairSkillMax", 9.0),   // VA 0x00F6192C (ESM: 10.0)
     ("fDamageToArmorPercentage", 0.35),
     ("fDamageToWeaponGunMult", 0.03),
     ("fDamageToWeaponEnergyMult", 0.04),

@@ -132,7 +132,11 @@ impl LocomotionStateMachine {
             let path = self.resolve_path(state);
             if let Ok(bytes) = vfs.read(&path) {
                 if let Ok(kf_nif) = NifFile::read(&mut std::io::Cursor::new(bytes)) {
-                    if let Some(clip) = AnimationClip::from_kf(&kf_nif) {
+                    if let Some(mut clip) = AnimationClip::from_kf(&kf_nif) {
+                        if state.is_directional() {
+                            clip.channels.remove("Bip01");
+                            clip.channels.remove("Bip01 NonAccum");
+                        }
                         let player = AnimationPlayer::new(clip);
                         self.players.insert(state, (player, Arc::new(kf_nif)));
                     }

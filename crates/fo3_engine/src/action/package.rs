@@ -107,6 +107,10 @@ pub(crate) fn load_first_clip(
             let mut cursor = std::io::Cursor::new(bytes);
             if let Ok(kf) = fo3_nif::NifFile::read(&mut cursor) {
                 if let Some(clip) = fo3_render::AnimationClip::from_kf(&kf) {
+                    // 原典 NiControllerSequence::cycle_type をそのまま尊重する:
+                    // Clamp (2) の単発モーション (GivePipBoy.kf, bdayclapcheera.kf 等) を
+                    // 強制ループ (0) へ書き換えると、拍手や Pip-Boy 授与が無限ループする。
+                    // 終端到達後の通常 Idle 復帰は npc_locomotion 側が担う。
                     return Some((
                         path.clone(),
                         std::sync::Arc::new(kf),
@@ -190,6 +194,35 @@ pub fn collect_package_idle_work(
 /// (Step 14、シーム S12-8 の一部解消)。IDLT 切替タイマーによる
 /// ランダム/周期切替は未実装 (シーム S12-8 残件)。
 pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn RendererBackend) {
+    // 1. パッケージ手続きセクション (Begin/End/Change) の INAM アイドルを優先消化する。
+    // 実例: CG02AndyCutCake (0x0009F64C) の INAM = 0x0009E687 (SpecialIdle_CutCake.kf)。
+    // 消費後は None に戻し、同一パッケージで再発火した時だけ再適用する。
+    let section_idles: Vec<(FormId, FormId)> = game
+        .ai
+        .actors
+        .values_mut()
+        .filter_map(|s| s.current_idle_marker.take().map(|idle| (s.form_id, idle)))
+        .collect();
+    for (fid, idle_id) in section_idles {
+        if let Some((kf, clip)) = crate::furniture_idles::load_idle_clip(game, idle_id) {
+            if let Some(actor) = scene
+                .actors_mut()
+                .iter_mut()
+                .find(|a| a.form_id == fid.0)
+            {
+                actor.set_animation(kf, clip);
+                println!(
+                    "[AI] アクター 0x{:08X} にセクション Idle 0x{:08X} を適用",
+                    fid.0, idle_id.0
+                );
+            }
+            if let Some(state) = game.ai.actors.get_mut(&fid) {
+                state.package_clip_applied = true;
+                state.locomotion = None;
+            }
+        }
+    }
+
     let work = collect_package_idle_work(&game.ai, &game.master_context);
     let faction_combat_reactions = game.master_context.build_faction_combat_reactions();
     let instant = crate::ai::schedule_instant_from_vm(&game.vm);
@@ -219,7 +252,7 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn Renderer
                         player_pos: glam::Vec3::ZERO,
                         quest_stages: game.vm.quest_stages.clone(),
                         dead_counts: game.vm.dead_counts.clone(),
-                        quest_stage_history: std::collections::HashMap::new(),
+                        quest_stage_history: game.vm.quest_manager.get_stage_history_u32(),
                         inventory: game.vm.inventory.clone(),
                         is_female: game.vm.player_is_female,
                         speaker_voice_type: None,
@@ -242,6 +275,12 @@ pub fn apply_active_package_idles(game: &mut GameState, scene: &mut dyn Renderer
                 }
                 _ => unfiltered_paths,
             };
+            let mut paths = paths;
+            if paths.len() > 1 {
+                let idx = game.ai.actors.get(&fid).map(|s| s.idle_index).unwrap_or(0);
+                let rot = (idx + (fid.0 as usize)) % paths.len();
+                paths.rotate_left(rot);
+            }
             match load_first_clip(game, &paths) {
                 Some((path, kf, clip)) => {
                     if let Some(actor) = scene

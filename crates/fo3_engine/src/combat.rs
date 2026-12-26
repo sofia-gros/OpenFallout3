@@ -33,6 +33,7 @@ pub mod equipment;
 pub mod gunshot;
 pub mod npc_attack;
 pub mod player_effects;
+pub mod projectiles;
 
 use std::collections::HashMap;
 
@@ -100,6 +101,8 @@ pub struct CombatResolver {
     /// プレイヤーの装備状態 (武器)。切り替え UI は未接続で、
     /// 装備は `equip_player_weapon` が入口になる。
     player_equipment: equipment::PlayerEquipment,
+    /// 滞空中の発射体 (`PROJ` 弾道飛行)。
+    projectiles: Vec<projectiles::ActiveProjectile>,
 }
 
 impl CombatResolver {
@@ -110,6 +113,7 @@ impl CombatResolver {
             rng: GlobalRng::new(),
             actors: HashMap::new(),
             player_equipment: equipment::PlayerEquipment::new(),
+            projectiles: Vec::new(),
         }
     }
 
@@ -120,7 +124,59 @@ impl CombatResolver {
             rng: GlobalRng::new(),
             actors: HashMap::new(),
             player_equipment: equipment::PlayerEquipment::new(),
+            projectiles: Vec::new(),
         }
+    }
+
+    /// 戦闘 GMST 設定への不変参照。
+    pub fn settings(&self) -> &CombatSettings {
+        &self.settings
+    }
+
+    /// 滞空中の発射体一覧。
+    pub fn active_projectiles(&self) -> &[projectiles::ActiveProjectile] {
+        &self.projectiles
+    }
+
+    /// 滞空中の発射体一覧 (可変)。
+    pub(crate) fn active_projectiles_mut(&mut self) -> &mut Vec<projectiles::ActiveProjectile> {
+        &mut self.projectiles
+    }
+
+    /// 滞空中の発射体を一時的に取り出す。
+    pub(crate) fn take_active_projectiles(&mut self) -> Vec<projectiles::ActiveProjectile> {
+        std::mem::take(&mut self.projectiles)
+    }
+
+    /// トレーサー発生判定 (`PROJ.tracer_chance`)。
+    pub fn roll_tracer(&mut self, proj: &fo3_esm::records::ProjectileData) -> bool {
+        fo3_combat::projectile::tracer_roll(proj, &mut self.rng)
+    }
+
+    /// 爆発等の直接ダメージに DR を適用し、対象体力へ反映する。
+    pub fn apply_direct_damage(
+        &mut self,
+        ref_id: u32,
+        raw_damage: f32,
+        target: &mut ConditionSubject,
+    ) -> f32 {
+        let state = self.actors.entry(ref_id).or_default();
+        let max_health = target.base_actor_values.get(&av::HEALTH).copied().unwrap_or(0.0);
+        let cur = state.health.unwrap_or_else(|| {
+            target.actor_values.get(&av::HEALTH).copied().unwrap_or(max_health)
+        });
+        let dr = target.actor_values.get(&av::DAMAGE_RESISTANCE).copied().unwrap_or(0.0);
+        let applied = fo3_combat::damage::apply_damage_resistance(raw_damage, dr, &self.settings);
+        let next = (cur - applied).max(0.0);
+        state.health = Some(next);
+        target.actor_values.insert(av::HEALTH, next);
+        if max_health > 0.0 {
+            target.health_percentage = (next / max_health).clamp(0.0, 1.0);
+        }
+        if next <= 0.0 {
+            target.is_dead = true;
+        }
+        applied
     }
 
     /// プレイヤーの武器を装備する (所持 + 武器レコード実在が条件)。
@@ -263,33 +319,14 @@ mod tests {
     fn gun_record(damage: u16) -> WeapRecord {
         WeapRecord {
             form_id: FormId(0x0001_0002),
-            flags: 0,
             editor_id: Some("TestGun".to_string()),
-            full_name: None,
-            model: None,
-            icon: None,
-            mini_icon: None,
-            script_id: None,
-            pickup_sound: None,
-            drop_sound: None,
-            ammo_id: None,
             weapon_type: 3,
             speed: 1.0,
-            reach: 0.0,
-            weap_flags: 0,
-            value: 0,
             health: 100,
             weight: 1.0,
             damage,
-            clip_size: 0,
-            dnam: Some(WeapDnam {
-                animation_type: 3,
-                ..Default::default()
-            }),
-            crdt: None::<WeapCrdt>,
-            sound_level: None,
-            projectile_override: None,
-            unknown_subrecords: Vec::new(),
+            dnam: Some(WeapDnam { animation_type: 3, ..Default::default() }),
+            ..Default::default()
         }
     }
 

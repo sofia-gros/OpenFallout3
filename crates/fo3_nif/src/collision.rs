@@ -84,6 +84,74 @@ impl CollisionShape {
             Self::Compound(children) => children.iter().map(|c| c.triangle_count()).sum(),
         }
     }
+
+    /// 配置スケール (`REFR.XSCL` / `TESObjectREFR` ワールド変換スケール) を全形状寸法・中心へ適用した複製を返す。
+    ///
+    /// 参照元: Fallout 3 `TESObjectREFR` (`XSCL`) — 非等倍以外の統一スケールは
+    /// ローカル頂点・半径・半寸法・オフセットへ一様に掛かる。
+    pub fn scaled(&self, scale: f32) -> Self {
+        let s = scale.abs();
+        if (s - 1.0).abs() <= 1e-4 {
+            return self.clone();
+        }
+        match self {
+            Self::TriMesh {
+                vertices,
+                indices,
+                material,
+            } => Self::TriMesh {
+                vertices: vertices
+                    .iter()
+                    .map(|v| [v[0] * s, v[1] * s, v[2] * s])
+                    .collect(),
+                indices: indices.clone(),
+                material: *material,
+            },
+            Self::Box {
+                half_extents,
+                center,
+                material,
+            } => Self::Box {
+                half_extents: [
+                    half_extents[0] * s,
+                    half_extents[1] * s,
+                    half_extents[2] * s,
+                ],
+                center: [center[0] * s, center[1] * s, center[2] * s],
+                material: *material,
+            },
+            Self::Sphere {
+                center,
+                radius,
+                material,
+            } => Self::Sphere {
+                center: [center[0] * s, center[1] * s, center[2] * s],
+                radius: radius * s,
+                material: *material,
+            },
+            Self::Capsule {
+                p1,
+                p2,
+                radius,
+                material,
+            } => Self::Capsule {
+                p1: [p1[0] * s, p1[1] * s, p1[2] * s],
+                p2: [p2[0] * s, p2[1] * s, p2[2] * s],
+                radius: radius * s,
+                material: *material,
+            },
+            Self::ConvexHull { vertices, material } => Self::ConvexHull {
+                vertices: vertices
+                    .iter()
+                    .map(|v| [v[0] * s, v[1] * s, v[2] * s])
+                    .collect(),
+                material: *material,
+            },
+            Self::Compound(children) => {
+                Self::Compound(children.iter().map(|c| c.scaled(s)).collect())
+            }
+        }
+    }
 }
 
 /// 剛体物理パラメータおよび形状データ。
@@ -120,6 +188,29 @@ impl NifCollisionData {
     /// コリジョンが一切存在しないか判定する。
     pub fn is_empty(&self) -> bool {
         self.bodies.is_empty()
+    }
+
+    /// 配置スケール (`REFR.XSCL` / `TESObjectREFR` ワールド変換スケール) を
+    /// 全剛体の形状とローカル平行移動へ適用した複製を返す。
+    pub fn scaled(&self, scale: f32) -> Self {
+        let s = scale.abs();
+        if (s - 1.0).abs() <= 1e-4 {
+            return self.clone();
+        }
+        let bodies = self
+            .bodies
+            .iter()
+            .map(|rb| RigidBodyData {
+                shape: rb.shape.scaled(s),
+                translation: [
+                    rb.translation[0] * s,
+                    rb.translation[1] * s,
+                    rb.translation[2] * s,
+                ],
+                ..rb.clone()
+            })
+            .collect();
+        Self { bodies }
     }
 }
 
@@ -506,5 +597,67 @@ fn apply_transform_to_shape(shape: CollisionShape, m: &[f32; 16]) -> CollisionSh
                 .collect();
             CollisionShape::Compound(transformed)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scaled_applies_refr_scale_to_all_shapes_and_translations() {
+        let mat = Fallout3HavokMaterial::Stone;
+        let data = NifCollisionData {
+            bodies: vec![RigidBodyData {
+                shape: CollisionShape::Compound(vec![
+                    CollisionShape::TriMesh {
+                        vertices: vec![[2.0, -4.0, 6.0]],
+                        indices: vec![[0, 0, 0]],
+                        material: mat,
+                    },
+                    CollisionShape::Box {
+                        half_extents: [10.0, 20.0, 30.0],
+                        center: [2.0, 4.0, 6.0],
+                        material: mat,
+                    },
+                    CollisionShape::Sphere {
+                        center: [4.0, 6.0, 8.0],
+                        radius: 12.0,
+                        material: mat,
+                    },
+                    CollisionShape::Capsule {
+                        p1: [0.0, 0.0, 2.0],
+                        p2: [0.0, 0.0, 10.0],
+                        radius: 4.0,
+                        material: mat,
+                    },
+                    CollisionShape::ConvexHull {
+                        vertices: vec![[-8.0, 4.0, 16.0]],
+                        material: mat,
+                    },
+                ]),
+                mass: 0.0,
+                friction: 0.5,
+                restitution: 0.4,
+                linear_damping: 0.0,
+                angular_damping: 0.0,
+                layer: Fallout3Layer::Static,
+                translation: [10.0, -20.0, 30.0],
+                rotation: [0.0, 0.0, 0.0, 1.0],
+            }],
+        };
+
+        let half = data.scaled(0.5);
+        let rb = &half.bodies[0];
+        assert_eq!(rb.translation, [5.0, -10.0, 15.0]);
+        let CollisionShape::Compound(children) = &rb.shape else {
+            panic!("expected compound");
+        };
+        assert!(matches!(&children[0], CollisionShape::TriMesh { vertices, .. } if vertices[0] == [1.0, -2.0, 3.0]));
+        assert!(matches!(&children[1], CollisionShape::Box { half_extents, center, .. } if *half_extents == [5.0, 10.0, 15.0] && *center == [1.0, 2.0, 3.0]));
+        assert!(matches!(&children[2], CollisionShape::Sphere { center, radius, .. } if *center == [2.0, 3.0, 4.0] && *radius == 6.0));
+        assert!(matches!(&children[3], CollisionShape::Capsule { p1, p2, radius, .. } if *p1 == [0.0, 0.0, 1.0] && *p2 == [0.0, 0.0, 5.0] && *radius == 2.0));
+        assert!(matches!(&children[4], CollisionShape::ConvexHull { vertices, .. } if vertices[0] == [-4.0, 2.0, 8.0]));
+        assert_eq!(data.scaled(1.0), data);
     }
 }

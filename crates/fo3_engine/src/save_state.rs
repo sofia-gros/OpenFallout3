@@ -65,7 +65,30 @@ impl GameState {
             .current_cell
             .as_ref()
             .map(|c| (c.full_name.as_deref(), c.edid.as_str()));
-        save::build_meta(&self.chargen_menu.player_name, cell, elapsed, plugins)
+        let player_level = self
+            .vm
+            .locals
+            .get("00000014.level")
+            .copied()
+            .map(|v| (v as u32).max(1))
+            .unwrap_or(save::PLAYER_LEVEL);
+        let karma = self
+            .vm
+            .actor_values_by_index
+            .get(&fo3_esm::FormId(0x0000_0014))
+            .and_then(|m| m.get(&23))
+            .copied()
+            .unwrap_or(0.0);
+        let karma_title =
+            save::resolve_karma_title(player_level, karma as f32, &self.master_context.gmst_map);
+        save::build_meta_with_stats(
+            &self.chargen_menu.player_name,
+            player_level,
+            karma_title,
+            cell,
+            elapsed,
+            plugins,
+        )
     }
 
     /// クイックセーブ用のプレイヤー配置をランタイム状態から組み立てる。
@@ -161,11 +184,13 @@ impl GameState {
             let _ = std::fs::create_dir_all(parent);
         }
         match std::fs::write(&path, &bytes) {
-            Ok(()) => println!(
-                "[QuickSave] F5: {} バイトを {} へ保存しました",
-                bytes.len(),
-                path.display()
-            ),
+            Ok(()) => {
+                println!(
+                    "[QuickSave] F5: {} バイトを {} へ保存しました",
+                    bytes.len(),
+                    path.display()
+                );
+            }
             Err(e) => eprintln!("[QuickSave] F5: 保存に失敗しました: {:?}", e),
         }
     }

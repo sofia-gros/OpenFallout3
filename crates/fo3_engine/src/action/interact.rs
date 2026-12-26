@@ -146,7 +146,7 @@ fn player_lock_access(
 /// 物理専用 (剛体追従のみ) で併走する。シーケンスを持たない
 /// 配置物では `false` を返し、アニメーター経路が見た目と
 /// 物理の両方を担う。
-fn play_open_close_on_actor(
+pub(crate) fn play_open_close_on_actor(
     scene: &mut dyn RendererBackend,
     form_id: u32,
     opening: bool,
@@ -236,6 +236,10 @@ pub fn build_npc_dialog_state(
     speaker_pos: glam::Vec3,
     player_pos: glam::Vec3,
 ) -> Option<DialogState> {
+    if let Some(sref) = speaker_ref {
+        game.vm.world_state.talked_to_pc.insert(sref);
+    }
+    game.vm.world_state.talked_to_pc.insert(speaker_base);
     let mut cond_ctx = ConditionContext {
         speaker: Some(speaker_base),
         target: Some(FormId(0x00000014)), // Player FormID
@@ -273,20 +277,84 @@ pub fn build_npc_dialog_state(
     if let Ok(mut reader) = fo3_esm::EsmReader::open(&esm_path) {
         match reader.find_npc_dialogue(speaker_base) {
             Ok((greeting_candidates, topics)) => {
-                // 挨拶: CTDA を満たす候補から選択する (Phase 11a)。
-                // 旧実装は無条件に最初の候補を使っていた。
+                // 挨拶: CTDA を満たす候補から原典 TESTopic::GetDialogResponse 準拠で
+                // (1) 所属クエストの QUST.CTDA が通ること (FFWaterBeggar 等の誤混入を除外)
+                // (2) INFO.CTDA が通ること
+                // (3) 実行中クエスト優先・QUST.priority 降順・個別条件付き優先
+                // で選択する。これにより CG02 (priority=80) の Dad 挨拶 INFO 0x1F9C2
+                // (setstage CG02 12 -> EnablePlayerControls) が確実に選ばれる。
                 let mut rng = seed_rng();
-                let passing_greetings: Vec<&InfoRecord> = greeting_candidates
+                let mut passing_greetings: Vec<&InfoRecord> = greeting_candidates
                     .iter()
                     .filter(|info| {
+                        if info.is_say_once()
+                            && game.vm.world_state.said_once_infos.contains(&info.form_id)
+                        {
+                            return false;
+                        }
+                        let quest_ok = info
+                            .quest_id
+                            .and_then(|qid| game.master_context.quest_map.get(&qid))
+                            .map(|q| {
+                                q.conditions.is_empty()
+                                    || evaluate_conditions(&q.conditions, &cond_ctx, &game.vm)
+                            })
+                            .unwrap_or(true);
+                        if !quest_ok {
+                            return false;
+                        }
                         info.conditions.is_empty()
                             || evaluate_conditions(&info.conditions, &cond_ctx, &game.vm)
                     })
                     .collect();
-                let greeting_info = pick_dialogue_info(&passing_greetings, &mut rng);
-                let greeting = greeting_info
-                    .map(|g| g.response_text.as_str())
-                    .unwrap_or("何か用か？");
+                let quest_rank = |info: &InfoRecord| -> (u8, u8, u8) {
+                    let Some(qid) = info.quest_id else {
+                        return (0, 0, 0);
+                    };
+                    let prio = game
+                        .master_context
+                        .quest_map
+                        .get(&qid)
+                        .map(|q| q.priority)
+                        .unwrap_or(0);
+                    let running = if game.vm.quest_manager.get_stage(qid) > 0
+                        || game
+                            .master_context
+                            .quest_map
+                            .get(&qid)
+                            .map(|q| (q.flags & 0x01) != 0)
+                            .unwrap_or(false)
+                    {
+                        1u8
+                    } else {
+                        0u8
+                    };
+                    let has_specific_cond = if info.conditions.is_empty() { 0u8 } else { 1u8 };
+                    (running, prio, has_specific_cond)
+                };
+                if let Some(best_rank) = passing_greetings.iter().map(|i| quest_rank(i)).max() {
+                    passing_greetings.retain(|i| quest_rank(i) == best_rank);
+                }
+                // 挨拶: CTDA を満たす候補が無ければ原典どおり会話メニューを開かない
+                // (偽のデフォルト挨拶モックは出さない)。
+                // 原典 TESTopic::GetDialogResponse 準拠: 同一優先度内は ESM 記述順の先頭候補が
+                // RANDOM フラグ無しなら即座に採用する (例: CG02Amata の INFO 0x319BD
+                // "Happy birthday! We really surprised you..." が 0x784E0 "Go on, mingle!" より優先)。
+                let greeting_info = match passing_greetings.first() {
+                    Some(&first)
+                        if (first.flags & fo3_esm::records::dial::info_flags::RANDOM) == 0 =>
+                    {
+                        first
+                    }
+                    _ => pick_dialogue_info(&passing_greetings, &mut rng)?,
+                };
+                let greeting = greeting_info.response_text.as_str();
+                if greeting_info.is_say_once() {
+                    game.vm
+                        .world_state
+                        .said_once_infos
+                        .insert(greeting_info.form_id);
+                }
 
                 // TCLT / TCLF のリンク先はマスターコンテキスト (全 ESM)
                 // から FormID で解決する。
@@ -297,8 +365,13 @@ pub fn build_npc_dialog_state(
                         .map(|(d, infos)| (d.form_id, (d, infos)))
                         .collect();
 
-                let choices: Vec<DialogChoice> = topics
+                // 話者の通常 TopLevel トピック一覧 (Topic 種別 0 かつ TopLevel 0x02) +
+                // 原典 GOODBYE DIAL (0x000000D4, type=1, TopLevel 0x02)。
+                // 原典 MenuTopicManager::FUN_006c93d0 が TCLT 無し応答の終了後に復帰する先であり、
+                // GOODBYE は末尾に配置して会話終了選択肢を供給する (13節 原因1)。
+                let mut top_level_choices: Vec<DialogChoice> = topics
                     .iter()
+                    .filter(|(dial, _)| dial.dial_type == 0 && (dial.dial_flags & 0x02) != 0)
                     .filter_map(|(dial, infos)| {
                         build_dialog_choice(
                             dial,
@@ -312,19 +385,67 @@ pub fn build_npc_dialog_state(
                         )
                     })
                     .collect();
-
-                let mut dialog_state = DialogState::new(speaker_name, greeting, choices);
-                // 挨拶 INFO の begin / end スクリプトも応答と
-                // 同じく実行対象にする (従来はテキストのみで
-                // スクリプトが落ちていた。CG04 ステージ 4 は
-                // 挨拶 INFO の begin が担う)。
-                if let Some(g) = greeting_info {
-                    dialog_state.set_greeting_scripts(
-                        crate::sound::info_begin_script_source(g),
-                        crate::sound::info_end_script_source(g),
-                        Some(g.form_id),
-                    );
+                for (dial, infos) in topics
+                    .iter()
+                    .filter(|(dial, _)| dial.edid.eq_ignore_ascii_case("GOODBYE"))
+                {
+                    if let Some(mut c) = build_dialog_choice(
+                        dial,
+                        infos,
+                        &cond_ctx,
+                        &game.vm,
+                        &game.master_context,
+                        &master_topics,
+                        0,
+                        &mut rng,
+                    ) {
+                        c.is_goodbye = true;
+                        top_level_choices.push(c);
+                    }
                 }
+
+                // 挨拶 INFO に TCLT / TCLF がある場合は原典どおりそのリンク先のみを提示する。
+                let mut greeting_links: Vec<FormId> =
+                    Vec::with_capacity(greeting_info.choices.len() + greeting_info.forced_choices.len());
+                greeting_links.extend_from_slice(&greeting_info.choices);
+                for &fc in &greeting_info.forced_choices {
+                    if !greeting_links.contains(&fc) {
+                        greeting_links.push(fc);
+                    }
+                }
+                let initial_choices: Vec<DialogChoice> = if !greeting_links.is_empty() {
+                    greeting_links
+                        .iter()
+                        .filter_map(|tid| master_topics.get(tid))
+                        .filter_map(|(dial, infos)| {
+                            build_dialog_choice(
+                                dial,
+                                infos,
+                                &cond_ctx,
+                                &game.vm,
+                                &game.master_context,
+                                &master_topics,
+                                0,
+                                &mut rng,
+                            )
+                        })
+                        .collect()
+                } else {
+                    top_level_choices.clone()
+                };
+
+                let mut dialog_state = DialogState::new(speaker_name, greeting, initial_choices);
+                dialog_state.set_top_level_choices(top_level_choices);
+                dialog_state.set_greeting_scripts(
+                    crate::sound::info_begin_script_source(greeting_info),
+                    crate::sound::info_end_script_source(greeting_info),
+                    Some(greeting_info.form_id),
+                );
+                if (greeting_info.flags & fo3_esm::records::dial::info_flags::GOODBYE) != 0 {
+                    dialog_state.is_goodbye_pending = true;
+                }
+                // 原典 DialogMenu::FUN_0063e730 準拠: 挨拶開始時点で begin スクリプトを即時実行。
+                dialog_state.start_with_vm(&mut game.vm);
                 // チャレンジ失敗時の好感度適用先として話者を保持する
                 dialog_state.speaker = cond_ctx.speaker;
 
@@ -398,7 +519,71 @@ pub fn perform_interact(
 /// (perform_interact_as) を発火者付きで通すため、OnActivate の
 /// 実行・抑制・既定動作 (ドア開閉等) はプレイヤーの E 操作と
 /// 同じ規則になる。
+impl GameState {
+    /// スクリプトの Activate 要求から生じた保留中の遷移要求を 1 回だけ引き取る。
+    pub fn take_pending_interact_request(&mut self) -> Option<InteractRequest> {
+        self.ai.pending_interact_request.take()
+    }
+}
+
 pub fn process_activation_requests(game: &mut GameState, scene: &mut dyn RendererBackend) {
+    // スクリプトの SetOpenState (例: CG01PlaypenGateREF.setOpenState 0,
+    // CG04OverseerSecretDoorSwitch.setOpenState 1, Vault101OverseerDeskREF.setOpenState 1) が
+    // vm.locals の "{:08X}.openstate" に書いた開閉状態を、実ドア / アクティベーター /
+    // コンテナの 3D アクター・アニメーター・is_open フラグへ同期する。
+    let mut state_syncs: Vec<(u32, bool)> = Vec::new();
+    for obj in &game.interactables {
+        let current_open = match obj.kind {
+            InteractableKind::Door { is_open, .. }
+            | InteractableKind::Container { is_open, .. } => is_open,
+            InteractableKind::Activator { .. } => game
+                .animators
+                .get(&obj.form_id)
+                .map(|a| {
+                    !matches!(
+                        a.state,
+                        crate::interactive_anim::OpenState::Closed
+                            | crate::interactive_anim::OpenState::Closing
+                    )
+                })
+                .unwrap_or(false),
+            _ => continue,
+        };
+        let key = format!("{:08X}.openstate", obj.form_id);
+        if let Some(&val) = game.vm.locals.get(&key) {
+            let want_open = (val - 1.0).abs() < 0.5;
+            let want_closed = (val - 3.0).abs() < 0.5;
+            if want_open && !current_open {
+                state_syncs.push((obj.form_id, true));
+            } else if want_closed && current_open {
+                state_syncs.push((obj.form_id, false));
+            }
+        }
+    }
+    for (form_id, target_open) in state_syncs {
+        let on_actor = play_open_close_on_actor(scene, form_id, target_open);
+        if let Some(binding) = game.refr_bindings.get(&form_id) {
+            let anim = game.animators.entry(form_id).or_insert_with(|| {
+                InteractiveAnimator::from_binding(binding, !target_open)
+            });
+            anim.physics_only = on_actor;
+            anim.state = if target_open {
+                crate::interactive_anim::OpenState::Opening
+            } else {
+                crate::interactive_anim::OpenState::Closing
+            };
+        }
+        if let Some(obj) = game.interactables.iter_mut().find(|o| o.form_id == form_id) {
+            match &mut obj.kind {
+                InteractableKind::Door { ref mut is_open, .. }
+                | InteractableKind::Container { ref mut is_open, .. } => {
+                    *is_open = target_open;
+                }
+                _ => {}
+            }
+        }
+    }
+
     if game.vm.activation_requests.is_empty() {
         return;
     }
@@ -421,8 +606,11 @@ pub fn process_activation_requests(game: &mut GameState, scene: &mut dyn Rendere
         };
         let saved_focus = game.focused_interactable.take();
         game.focused_interactable = Some(obj);
-        let _ = perform_interact_as(game, scene, None, player_pos, actor);
+        let req = perform_interact_as(game, scene, None, player_pos, actor);
         game.focused_interactable = saved_focus;
+        if !matches!(req, InteractRequest::None) {
+            game.ai.pending_interact_request = Some(req);
+        }
     }
 }
 
@@ -596,18 +784,37 @@ pub fn perform_interact_as(
             // 空の状態で開く (表示名は対象の保持名を使う)。
             if target_open {
                 let base_id = FormId(*base_form_id);
-                let state = match game.master_context.cont_map.get(&base_id) {
-                    Some(cont) => crate::ui::ContainerUiState::from_record(
-                        form_id,
-                        cont,
-                        &game.master_context,
-                    ),
-                    None => crate::ui::ContainerUiState::with_items(
-                        form_id,
-                        base_id,
-                        focused.name.clone(),
-                        Vec::new(),
-                    ),
+                let title = game
+                    .master_context
+                    .cont_map
+                    .get(&base_id)
+                    .and_then(|c| c.full_name.clone())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| focused.name.clone());
+                let state = if let Some(saved) = game.vm.container_inventories.get(&form_id) {
+                    let stacks = saved
+                        .iter()
+                        .map(|(id, count, name)| crate::ui::container::ContainerStack {
+                            form_id: *id,
+                            count: *count,
+                            name: name.clone(),
+                        })
+                        .collect();
+                    crate::ui::ContainerUiState::with_items(form_id, base_id, title, stacks)
+                } else {
+                    match game.master_context.cont_map.get(&base_id) {
+                        Some(cont) => crate::ui::ContainerUiState::from_record(
+                            form_id,
+                            cont,
+                            &game.master_context,
+                        ),
+                        None => crate::ui::ContainerUiState::with_items(
+                            form_id,
+                            base_id,
+                            title,
+                            Vec::new(),
+                        ),
+                    }
                 };
                 request = InteractRequest::OpenContainer(state);
             }
@@ -615,10 +822,10 @@ pub fn perform_interact_as(
         InteractableKind::Item {
             form_id: base_form_id,
         } => {
-            // アイテムをプレイヤーインベントリおよび VM 所持品へ追加
+            // アイテムをプレイヤーインベントリおよび VM 所持品へ追加 (二重適用防止のため quiet)
             game.inventory
                 .add_item(FormId(*base_form_id), 1, &focused.name);
-            game.vm.add_item(FormId(*base_form_id), 1);
+            game.vm.add_item_quiet(FormId(*base_form_id), 1);
             let total = game.inventory.get_count(FormId(*base_form_id));
             println!(
                 "  - アイテム取得: \"{}\" (FormID: 0x{:08X}) をインベントリに追加 (所持数: {})",
@@ -668,6 +875,47 @@ pub fn perform_interact_as(
         } => {
             if *is_dead {
                 println!("  - アクター \"{}\" の所持品を調べます。", focused.name);
+                let base_id = FormId(*base_form_id);
+                let state = if let Some(saved) = game.vm.container_inventories.get(actor_form_id) {
+                    let stacks = saved
+                        .iter()
+                        .map(|(id, count, name)| crate::ui::container::ContainerStack {
+                            form_id: *id,
+                            count: *count,
+                            name: name.clone(),
+                        })
+                        .collect();
+                    crate::ui::ContainerUiState::with_items(
+                        *actor_form_id,
+                        base_id,
+                        focused.name.clone(),
+                        stacks,
+                    )
+                } else if let Some(npc) = game.master_context.npc_map.get(&base_id) {
+                    crate::ui::ContainerUiState::from_inventory_items(
+                        *actor_form_id,
+                        base_id,
+                        focused.name.clone(),
+                        &npc.inventory,
+                        &game.master_context,
+                    )
+                } else if let Some(crea) = game.master_context.creature_map.get(&base_id) {
+                    crate::ui::ContainerUiState::from_inventory_items(
+                        *actor_form_id,
+                        base_id,
+                        focused.name.clone(),
+                        &crea.items,
+                        &game.master_context,
+                    )
+                } else {
+                    crate::ui::ContainerUiState::with_items(
+                        *actor_form_id,
+                        base_id,
+                        focused.name.clone(),
+                        Vec::new(),
+                    )
+                };
+                request = InteractRequest::OpenContainer(state);
                 return request;
             }
             println!(
@@ -798,6 +1046,71 @@ pub fn perform_interact_as(
                 "  - アクティベーター \"{}\" を作動させました。",
                 focused.name
             );
+        }
+        InteractableKind::Furniture {
+            form_id: base_form_id,
+        } => {
+            if player_id != FormId(0x0000_0014) {
+                return request;
+            }
+            if let Some((chair_id, stand_pos)) = game.player.sitting_chair.take() {
+                let offset = game.player.character_controller.feet_offset();
+                game.player.character_controller.position =
+                    stand_pos + glam::Vec3::new(0.0, 0.0, offset);
+                println!(
+                    "[Furniture] プレイヤーが家具 0x{:08X} から起立しました",
+                    chair_id.0
+                );
+            } else {
+                let stand_pos = game.player.character_controller.feet_position();
+                let marker_off = game
+                    .master_context
+                    .model_map
+                    .get(&FormId(*base_form_id))
+                    .and_then(|info| (!info.model.is_empty()).then_some(info.model.as_str()))
+                    .and_then(|rel| {
+                        let norm = rel.replace('/', "\\");
+                        let path = if norm.to_ascii_lowercase().starts_with("meshes\\") {
+                            norm
+                        } else {
+                            format!("meshes\\{}", norm)
+                        };
+                        let bytes = game.vfs.read(&path).ok()?;
+                        let mut cursor = std::io::Cursor::new(&bytes);
+                        let nif = fo3_nif::NifFile::read(&mut cursor).ok()?;
+                        nif.blocks.iter().find_map(|b| match b {
+                            fo3_nif::NifBlock::BSFurnitureMarker(m) => {
+                                let chosen = m
+                                    .positions
+                                    .iter()
+                                    .find(|p| p.offset.x.abs() < 80.0 && p.offset.y.abs() < 80.0)
+                                    .or_else(|| m.positions.first())?;
+                                Some(glam::Vec3::new(chosen.offset.x, chosen.offset.y, 0.0))
+                            }
+                            _ => None,
+                        })
+                    });
+                let seat_pos = match (game.ai.refr_details.get(&FormId(focused.form_id)), marker_off)
+                {
+                    (Some(detail), Some(off)) => {
+                        let furn_xform = fo3_gamebryo_core::NiTransform::from_euler_xyz(
+                            detail.position,
+                            detail.rotation,
+                            1.0,
+                        );
+                        detail.position + furn_xform.rotation * off
+                    }
+                    _ => focused.position,
+                };
+                let offset = game.player.character_controller.feet_offset();
+                game.player.character_controller.position =
+                    seat_pos + glam::Vec3::new(0.0, 0.0, offset);
+                game.player.sitting_chair = Some((FormId(focused.form_id), stand_pos));
+                println!(
+                    "[Furniture] プレイヤーが家具 0x{:08X} (\"{}\") に着席しました",
+                    focused.form_id, focused.name
+                );
+            }
         }
     }
     request
@@ -1831,6 +2144,7 @@ mod door_sequence_tests {
             anim_skin_meshes: Vec::new(),
             anim_rigid_meshes: Vec::new(),
             face_weights: fo3_render::FaceMorphWeights::default(),
+            post_head_override: None,
         }
     }
 

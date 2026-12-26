@@ -196,15 +196,25 @@ impl ChargenMenu {
                     );
                     self.mode = ChargenMode::CharGenSpecial(dist);
                 }
-                // SetTagSkills (idx 538): CharGenMenu のタグページ。
-                // 引数なし時の 3 は出荷スクリプト唯一の呼び出し
-                // (Vault101ExitScript の `SetTagSkills 3`) の値。
-                "settagskills" => {
+                // ShowNameMenu (CG04 Vault 101 出口での名前再編集等):
+                // 既存の player_name を初期値として TextEditMenu を開く。
+                "shownamemenu" => {
+                    self.mode = ChargenMode::NameInput {
+                        name: self.player_name.clone(),
+                    };
+                    println!(
+                        "[ChargenMenu] 名前再編集 (ShowNameMenu) 開始: \"{}\"",
+                        self.player_name
+                    );
+                }
+                // SetTagSkills (idx 538) / ShowClassMenu (CG03 G.O.A.T. / CG04 出口):
+                // CharGenMenu のタグスキル選択ページを開く (既定 3 個)。
+                "settagskills" | "showclassmenu" => {
                     let required = arg.map(|n| n.max(0) as usize).unwrap_or(3);
                     let tags = TagSelection::from_vm(vm, required);
                     println!(
-                        "[ChargenMenu] CharGenMenu タグページ開始: {} 個指定",
-                        required
+                        "[ChargenMenu] CharGenMenu タグページ開始 ({}): {} 個指定",
+                        base, required
                     );
                     self.mode = ChargenMode::CharGenTags(tags);
                 }
@@ -239,12 +249,12 @@ impl ChargenMenu {
     }
 
     /// 文字入力を処理する (テキストフィールド用)。取り込んだら true。
-    /// 上限 24 文字は原典根拠が未確認のシーム (S-GUI-3、SEAMS.md)。
-    /// 出荷データの textedit_text は wrapwidth 250 を持つだけで、
-    /// 文字数上限の定義はメニュー XML には無い。
+    /// 原典 `TextEditMenu` (`f3blk_00680000_o2.cpp:327`) は `m_input->GetFloat(0xfba)`
+    /// (`wrapwidth = 250`) を `TextInputF3::SetMaxLength` へ渡す。文字数判定は
+    /// バイト長ではなく Unicode スカラ数で行い、日本語等のマルチバイト文字の途中切断を防ぐ。
     pub fn push_input_char(&mut self, c: char) -> bool {
         if let ChargenMode::NameInput { name } = &mut self.mode {
-            if !c.is_control() && name.len() < 24 {
+            if !c.is_control() && name.chars().count() < 26 {
                 name.push(c);
                 return true;
             }
@@ -398,6 +408,39 @@ impl ChargenMenu {
 
     /// クリック領域の動作を実行する (殻のマウス経路から)。
     pub fn apply_click(&mut self, zone: ChargenClickZone, vm: &mut ScriptVm) {
+        if matches!(self.mode, ChargenMode::NameInput { .. }) {
+            if matches!(zone.action, ChargenClickAction::Next | ChargenClickAction::Activate(_)) {
+                self.input_confirm_name();
+            }
+            return;
+        }
+        if let ChargenMode::SpecialBook(ref dist) = self.mode {
+            let at_end = dist.selected >= 6;
+            let complete = dist.is_complete();
+            match zone.action {
+                ChargenClickAction::Back => self.cursor_up(),
+                ChargenClickAction::Next => {
+                    if complete && at_end {
+                        self.activate(vm);
+                    } else if at_end {
+                        self.activate(vm);
+                    } else {
+                        self.cursor_down();
+                    }
+                }
+                ChargenClickAction::Adjust(row, dir) => {
+                    self.focus_row(row);
+                    if dir < 0 {
+                        self.value_left();
+                    } else if dir > 0 {
+                        self.value_right();
+                    }
+                }
+                ChargenClickAction::Focus(row) => self.focus_row(row),
+                ChargenClickAction::Activate(_) => self.activate(vm),
+            }
+            return;
+        }
         match zone.action {
             ChargenClickAction::Focus(row) => self.focus_row(row),
             ChargenClickAction::Adjust(row, dir) => {

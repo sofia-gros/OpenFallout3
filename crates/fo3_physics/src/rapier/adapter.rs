@@ -113,9 +113,10 @@ pub fn collision_shape_to_rapier(shape: &CollisionShape) -> Option<SharedShape> 
                     }
                 }
                 (Some(tm), false) => {
-                    // TriMesh とプリミティブが混在する場合、プリミティブの直方体/球体等の頂点をメッシュ化して TriMesh に合流
-                    // (Compound に TriMesh は入れられないため)
-                    Some(tm)
+                    // TriMesh とプリミティブが混在する場合もプリミティブを破棄せず
+                    // Compound へ合流させる (06-physics B2 是正)。
+                    other_parts.push((Isometry3::identity(), tm));
+                    Some(SharedShape::compound(other_parts))
                 }
                 (None, true) => None,
             }
@@ -201,10 +202,12 @@ pub fn rigid_body_data_to_rapier(
     let rb_builder = if rb.mass <= 0.0 {
         RigidBodyBuilder::fixed()
     } else {
+        // 06節 U6 是正: 動的剛体に連続衝突検出 (CCD) を有効化し、高速移動時のすり抜けを防ぐ。
         RigidBodyBuilder::dynamic()
             .additional_mass(rb.mass)
             .linear_damping(rb.linear_damping)
             .angular_damping(rb.angular_damping)
+            .ccd_enabled(true)
     };
 
     // ワールド姿勢の適用

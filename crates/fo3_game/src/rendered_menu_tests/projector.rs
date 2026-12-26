@@ -29,11 +29,12 @@ fn region_mean(px: &[u8], w: usize, h: usize, x0: f32, x1: f32, y0: f32, y1: f32
 #[test]
 fn racesex_projector_presenter_renders_device() {
     let Some(mut rig) = build_rig() else { return };
-    if !Path::new(ESM_PATH).exists() {
-        eprintln!("Fallout3.esm が無いためスキップ: {ESM_PATH}");
+    let esm_path = crate::test_data_paths::esm_path();
+    if !Path::new(&esm_path).exists() {
+        eprintln!("Fallout3.esm が無いためスキップ: {esm_path}");
         return;
     }
-    let mut reader = EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+    let mut reader = EsmReader::open(Path::new(&esm_path)).expect("open esm");
     let ctx = EsmMasterContext::load_from_reader(&mut reader).expect("load ctx");
 
     use crate::face_presenter::ProjectorPresenter;

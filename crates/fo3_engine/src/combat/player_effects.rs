@@ -274,6 +274,6 @@ impl CombatResolver {
         master: &EsmMasterContext,
     ) -> f32 {
         self.player_equipment
-            .armor_rating_total(inventory, master)
+            .armor_rating_total_with_settings(inventory, master, &self.settings)
     }
 }

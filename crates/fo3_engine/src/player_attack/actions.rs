@@ -16,8 +16,8 @@ use crate::player_attack::clips::{
     UNEQUIP_SUFFIX,
 };
 use crate::player_attack::driver::{
-    apply_clip_pair, class_for, deduct_ammo, get_clip, gun_info, record_for, reserve_ammo,
-    restore_owned_clips, strike,
+    ammo_use_of, apply_clip_pair, class_for, get_clip, gun_info, record_for, reserve_ammo,
+    restore_owned_clips, spend_ammo, strike, total_ammo,
 };
 use crate::player_attack::{attach, PlayerAttackPhase};
 use crate::GameState;
@@ -28,6 +28,7 @@ const READY_HOLD_SECS: f32 = 0.25;
 /// 抜刀を開始する。クリップが無ければ即時に抜刀済みにする。
 pub(super) fn start_draw(game: &mut GameState, seams: &mut FrameSeams<'_>, weapon: FormId) {
     let rec = record_for(game, Some(weapon));
+    crate::combat::projectiles::queue_weapon_sound(game, rec.as_ref().and_then(|r| r.equip_sound));
     let Some(class) = class_for(game, Some(weapon)) else {
         game.player.attack.drawn = true;
         return;
@@ -56,6 +57,7 @@ pub(super) fn start_holster(
     then_draw: Option<FormId>,
 ) {
     let rec = record_for(game, Some(weapon));
+    crate::combat::projectiles::queue_weapon_sound(game, rec.as_ref().and_then(|r| r.unequip_sound));
     let Some(class) = class_for(game, Some(weapon)) else {
         game.player.attack.drawn = false;
         if let Some(next) = then_draw {
@@ -100,6 +102,7 @@ pub(super) fn start_reload(
         return;
     }
     let Some(class) = class else { return };
+    crate::combat::projectiles::queue_weapon_sound(game, record.and_then(|r| r.reload_sound));
     let stem = stem_of(class, RELOAD_SUFFIX);
     let speed = record.map(|r| r.speed).unwrap_or(1.0);
     let Some(t) = apply_clip_pair(game, seams, &stem, speed) else {
@@ -113,18 +116,15 @@ pub(super) fn start_reload(
     };
 }
 
-/// リロード完了時の弾薬移転 (装弾数まで、予備の範囲で)。
+/// リロード完了時の装填数更新 (原典 `FUN_006ffc60`: 総在庫は減らさず上限 clipSize)。
 pub(super) fn finish_reload(game: &mut GameState, weapon: FormId) {
     let rec = record_for(game, Some(weapon));
     let class = class_for(game, Some(weapon));
     let Some((ammo, clip_size)) = gun_info(rec.as_ref(), class) else {
         return;
     };
-    let loaded = game.player.attack.loaded_ammo;
-    let need = clip_size.saturating_sub(loaded);
-    let take = need.min(reserve_ammo(game, ammo));
-    deduct_ammo(game, ammo, take);
-    game.player.attack.loaded_ammo = loaded + take;
+    let total = total_ammo(game, ammo);
+    game.player.attack.loaded_ammo = clip_size.min(total);
 }
 
 /// 攻撃を開始する。通常は回転表から実在する最初のステムを選び、
@@ -146,7 +146,16 @@ pub(super) fn try_start_attack(
     if class.is_gun() {
         if game.player.attack.loaded_ammo == 0 {
             if let Some(id) = weapon {
-                start_reload(game, seams, id, record, Some(class));
+                let has_reserve = gun_info(record, Some(class))
+                    .is_some_and(|(ammo, _)| reserve_ammo(game, ammo) > 0);
+                if has_reserve {
+                    start_reload(game, seams, id, record, Some(class));
+                } else {
+                    crate::combat::projectiles::queue_weapon_sound(
+                        game,
+                        record.and_then(|r| r.attack_fail_sound),
+                    );
+                }
             }
             return;
         }
@@ -180,8 +189,8 @@ pub(super) fn try_start_attack(
     let speed = record.map(|r| r.speed).unwrap_or(1.0);
     let Some(t) = apply_clip_pair(game, seams, &stem, speed) else {
         strike(game, seams, input, weapon);
-        if class.is_gun() && game.player.attack.loaded_ammo > 0 {
-            game.player.attack.loaded_ammo -= 1;
+        if let Some((ammo, _)) = gun_info(record, Some(class)) {
+            spend_ammo(game, ammo, ammo_use_of(record));
         }
         return;
     };
@@ -258,8 +267,9 @@ pub(super) fn observe_block_hit(game: &mut GameState, seams: &mut FrameSeams<'_>
     }
 }
 
-/// ReadyWeapon (R) の解釈: 短押し=抜刀/納刀トグル、長押し
-/// (0.25 秒) =リロード。戻り値は「この入力で動作を開始したか」。
+/// ReadyWeapon (R) の解釈 (原典 Fallout 3 操作):
+/// 納刀時短押し=抜刀 / 抜刀時短押し=リロード / 抜刀時長押し (0.25秒)=納刀。
+/// 戻り値は「この入力で動作を開始したか」。
 pub(super) fn handle_ready(
     game: &mut GameState,
     seams: &mut FrameSeams<'_>,
@@ -276,12 +286,13 @@ pub(super) fn handle_ready(
         } else {
             game.player.attack.ready_held_secs += dt;
         }
-        if game.player.attack.ready_held_secs >= READY_HOLD_SECS
+        if game.player.attack.drawn
+            && game.player.attack.ready_held_secs >= READY_HOLD_SECS
             && !game.player.attack.ready_consumed
         {
             game.player.attack.ready_consumed = true;
             if let Some(id) = equipped {
-                start_reload(game, seams, id, record, class);
+                start_holster(game, seams, id, None);
             }
             return true;
         }
@@ -290,7 +301,7 @@ pub(super) fn handle_ready(
     if game.player.attack.prev_ready_down && !game.player.attack.ready_consumed {
         if let Some(id) = equipped {
             if game.player.attack.drawn {
-                start_holster(game, seams, id, None);
+                start_reload(game, seams, id, record, class);
             } else {
                 start_draw(game, seams, id);
             }

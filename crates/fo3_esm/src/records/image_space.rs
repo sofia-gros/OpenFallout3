@@ -65,7 +65,7 @@ use crate::types::{
 };
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::collections::BTreeMap;
-use std::io::{self, Cursor, Read};
+use std::io::{self, Cursor};
 
 /// IMGS DNAM の f32 フィールド数。
 pub const IMGS_FIELD_COUNT: usize = 33;
@@ -80,9 +80,13 @@ pub const IMGS_BLOOM_THRESHOLD_RECEIVE: usize = 5;
 pub const IMGS_WHITE: usize = 6;
 pub const IMGS_SUNLIGHT_SCALE: usize = 7;
 pub const IMGS_SKY_SCALE: usize = 8;
-pub const IMGS_SATURATION: usize = 11;
-pub const IMGS_BRIGHTNESS: usize = 12;
-pub const IMGS_CONTRAST: usize = 13;
+// 原典 ImageSpaceManager (`src/bsshader/imagespacemanager.cpp:978-989`) で確定:
+// colour[0..3] (DNAM[25..28]) = Saturation (1.0), ContrastPivot (0.5), Contrast (1.0), Brightness (1.0)
+// colour[4..7] (DNAM[29..32]) = Tint R, G, B, Amount
+pub const IMGS_SATURATION: usize = 25;
+pub const IMGS_CONTRAST_PIVOT: usize = 26;
+pub const IMGS_CONTRAST: usize = 27;
+pub const IMGS_BRIGHTNESS: usize = 28;
 pub const IMGS_TINT_R: usize = 29;
 pub const IMGS_TINT_G: usize = 30;
 pub const IMGS_TINT_B: usize = 31;
@@ -110,12 +114,32 @@ impl ImgsRecord {
                 SUB_DNAM => {
                     let words = sub.data.len() / 4;
                     let mut cursor = Cursor::new(&sub.data);
-                    for i in 0..words {
-                        let w = cursor.read_u32::<LittleEndian>()?;
-                        if i < IMGS_FIELD_COUNT {
-                            fields[i] = f32::from_bits(w);
-                        } else {
-                            dnam_tail.push(w);
+                    let mut raw = Vec::with_capacity(words);
+                    for _ in 0..words {
+                        raw.push(cursor.read_u32::<LittleEndian>()?);
+                    }
+                    // 実データ実測 (Fallout3.esm):
+                    // - 37/38 ワード版 (DefaultImageSpaceInterior 等): first[15] (0..14),
+                    //   second[3] (15..17), third[3] (18..20), fourth[4] (21..24), colour[0..7] (25..32)
+                    // - 33 ワード版 (VaultImageSpace01 等): first[14] (0..13) の直後に
+                    //   second[3] (14..16), third[3] (17..19), fourth[4] (20..23), colour[0..7] (24..31)
+                    // が並ぶため、first[14] = 1.0 を補って 15..32 へ正規化配置する。
+                    if words == 33 {
+                        for i in 0..14 {
+                            fields[i] = f32::from_bits(raw[i]);
+                        }
+                        fields[14] = 1.0;
+                        for i in 14..32 {
+                            fields[i + 1] = f32::from_bits(raw[i]);
+                        }
+                        dnam_tail.push(raw[32]);
+                    } else {
+                        for (i, &w) in raw.iter().enumerate() {
+                            if i < IMGS_FIELD_COUNT {
+                                fields[i] = f32::from_bits(w);
+                            } else {
+                                dnam_tail.push(w);
+                            }
                         }
                     }
                 }
@@ -154,6 +178,10 @@ impl ImgsRecord {
     }
     pub fn saturation(&self) -> f32 {
         self.get(IMGS_SATURATION)
+    }
+    pub fn contrast_pivot(&self) -> f32 {
+        let v = self.get(IMGS_CONTRAST_PIVOT);
+        if v > 0.0 { v } else { 0.5 }
     }
     pub fn brightness(&self) -> f32 {
         self.get(IMGS_BRIGHTNESS)
@@ -389,6 +417,12 @@ impl ImadRecord {
     /// NAM3 フェードを正規化時刻 u でサンプルする。
     pub fn sample_fade(&self, u: f32) -> Option<[f32; 4]> {
         sample_color_keys(&self.fade, u)
+    }
+    /// RNAM ラジアルブラー強度を正規化時刻 u でサンプルする (07節 U2/U3 是正)。
+    pub fn sample_radial_blur(&self, u: f32) -> Option<f32> {
+        self.scalar_props
+            .get("RNAM")
+            .and_then(|keys| sample_scalar_keys(keys, u))
     }
     /// IAD スロットを正規化時刻 u でサンプルする。
     pub fn sample_iad(&self, slot: usize, u: f32) -> Option<f32> {

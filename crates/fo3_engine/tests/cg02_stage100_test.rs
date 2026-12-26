@@ -40,12 +40,17 @@ const VAULTSUIT101: FormId = FormId(0x0000431E);
 
 /// 実 ESM のマスター文脈で GameState を構築する (chargen_gates_test と同じ形)。
 fn build_game() -> Option<GameState> {
-    let path = Path::new(ESM_PATH);
+    let env_esm = std::env::var("FO3_DATA_DIR")
+        .ok()
+        .map(|d| std::path::PathBuf::from(d).join("Fallout3.esm"));
+    let path = env_esm
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| Path::new(ESM_PATH).to_path_buf());
     if !path.exists() {
         eprintln!("Fallout3.esm が無いためスキップ: {:?}", path);
         return None;
     }
-    let mut reader = EsmReader::open(path).expect("open esm");
+    let mut reader = EsmReader::open(&path).expect("open esm");
     let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
     let mut vm = fo3_script::ScriptVm::new();
     vm.initialize_from_master(&master);

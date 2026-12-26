@@ -38,8 +38,7 @@
 //! - QuantityMenu の QM_AmountMeter は user0 = 最大個数、
 //!   user2 = 現在値が XML の規約 ("Max amount" / "value is set
 //!   in code")。QM_AmountChosen の文字列は XML の式が
-//!   _Value × user0 を丸めて導くため供給しない (評価器の
-//!   round 演算子は未実装、S-GUI-28)。
+//!   _Value × user0 を `round` 演算子で丸めて導く。
 //!
 //! シーム:
 //! - 文字列テーブル (`&-sInventoryItems;` 等の実値) は S-GUI-8。
@@ -66,6 +65,7 @@ use crate::tile_assets::{eval_env, load_tile_assets, TileAssets};
 use feed::{child_tile, ensure_instances, feed_list, fmt_value, item_display_name};
 
 pub use feed::item_display_name as format_row_label;
+pub use measure::ContainerHit;
 
 /// 描画時に必要な供給値 (実ゲーム状態からのプレーンな写し)。
 #[derive(Clone, Debug, Default)]

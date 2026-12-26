@@ -19,6 +19,9 @@ pub struct InventoryEntry {
     pub count: u32,
     /// アイテム表示名（HUD 表示・インベントリ一覧用）
     pub name: String,
+    /// アイテム耐久度割合 (`0.0..=1.0`, 既定 `1.0`)。
+    /// 原典 `ExtraHealth` に対応。
+    pub condition: f32,
 }
 
 /// プレイヤーのインベントリ。
@@ -46,9 +49,52 @@ impl PlayerInventory {
             form_id,
             count: 0,
             name: name.to_string(),
+            condition: 1.0,
         });
         entry.count = entry.count.saturating_add(count);
         entry.count
+    }
+
+    /// 耐久度割合 (`0.0..=1.0`) を指定してアイテムを追加する (`AddItemHealthPercent` 用)。
+    pub fn add_item_with_condition(
+        &mut self,
+        form_id: FormId,
+        count: u32,
+        name: &str,
+        condition: f32,
+    ) -> u32 {
+        let cond = condition.clamp(0.0, 1.0);
+        let entry = self.items.entry(form_id).or_insert_with(|| InventoryEntry {
+            form_id,
+            count: 0,
+            name: name.to_string(),
+            condition: cond,
+        });
+        entry.count = entry.count.saturating_add(count);
+        entry.condition = cond;
+        entry.count
+    }
+
+    /// 指定アイテムの耐久度割合 (`0.0..=1.0`) を取得する (未所持は `1.0`)。
+    pub fn get_condition(&self, form_id: FormId) -> f32 {
+        self.items.get(&form_id).map(|e| e.condition).unwrap_or(1.0)
+    }
+
+    /// 指定アイテムの耐久度割合 (`0.0..=1.0`) を設定する。所持していれば `true`。
+    pub fn set_condition(&mut self, form_id: FormId, condition: f32) -> bool {
+        if let Some(entry) = self.items.get_mut(&form_id) {
+            entry.condition = condition.clamp(0.0, 1.0);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// 指定アイテムの耐久度を `delta` だけ減算し、クランプ後の新値を返す。
+    pub fn degrade_item(&mut self, form_id: FormId, delta: f32) -> Option<f32> {
+        let entry = self.items.get_mut(&form_id)?;
+        entry.condition = (entry.condition - delta.max(0.0)).clamp(0.0, 1.0);
+        Some(entry.condition)
     }
 
     /// アイテムをインベントリから減算・消費する。
@@ -92,6 +138,11 @@ impl PlayerInventory {
     /// インベントリが空か判定する。
     pub fn is_empty(&self) -> bool {
         self.items.is_empty()
+    }
+
+    /// 所持品を全消去する (`RemoveAllItems` 同期用)。
+    pub fn clear(&mut self) {
+        self.items.clear();
     }
 }
 

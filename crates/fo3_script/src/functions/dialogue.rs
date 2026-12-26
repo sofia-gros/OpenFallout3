@@ -54,18 +54,13 @@ pub fn execute(
         // 未同定・シーム: 現行のデータ源は VM locals の "<id>.talkedtopc" キーで、
         // エンジン側から書く経路が無いため実質常時 0.0 (範囲外・要別レーン)。
         "gettalkedtopc" => {
-            let key = format!("{:08X}.talkedtopc", target.0);
-            let talked = vm.locals.get(&key).copied().unwrap_or(0.0) != 0.0;
+            let talked = vm.world_state.talked_to_pc.contains(&target);
             Ok(Some(if talked { 1.0 } else { 0.0 }))
         }
-        // GetTalkedToPCParam (idx 172, 実行ハンドラ 0x00524d90 → 本体 FUN_0050fb60):
-        // 引数のアクターについて GetTalkedToPC と同じ本体を評価する。
-        // 未同定・シーム: データ源は gettalkedtopc と同じ locals キー (書く経路なし)。
         "gettalkedtopcparam" => {
             if !args.is_empty() {
                 let other_actor = get_form_id(&args[0])?;
-                let key = format!("{:08X}.talkedtopc", other_actor.0);
-                let talked = vm.locals.get(&key).copied().unwrap_or(0.0) != 0.0;
+                let talked = vm.world_state.talked_to_pc.contains(&other_actor);
                 return Ok(Some(if talked { 1.0 } else { 0.0 }));
             }
             Ok(Some(0.0))
@@ -79,7 +74,7 @@ pub fn execute(
         // 未同定・シーム: 現行は subject を見ず、全体の say_queue が空かどうかで
         // 代用しているため、他者の発話でも subject が「話している」ことになる。
         "istalking" => {
-            let talking = !vm.say_queue.is_empty();
+            let talking = vm.say_queue.iter().any(|(spk, _)| *spk == Some(target));
             Ok(Some(if talking { 1.0 } else { 0.0 }))
         }
         // GetDialogueEmotion (idx 435, 実行ハンドラ 0x0052e420 → 本体 FUN_00513310):

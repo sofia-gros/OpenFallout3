@@ -31,6 +31,7 @@ pub mod global_data;
 pub mod header;
 pub mod payload;
 pub mod record;
+pub mod runtime_block;
 pub mod state;
 
 pub use error::{Result, SaveError};
@@ -39,5 +40,6 @@ pub use global_data::{PlayerWorldState, GLOBAL_DATA_TYPE_PLAYER_WORLD};
 pub use header::{SaveHeader, BODY_VERSION, SAVE_MAGIC, SAVE_VERSION};
 pub use payload::{QuestBlock, ScriptBlock, ScriptVar, ScriptVarValue};
 pub use record::{ChangeRecord, QUEST_TYPE_INDEX};
+pub use runtime_block::{EngineRuntimeState, GLOBAL_DATA_TYPE_ENGINE_RUNTIME};
 pub use state::{EngineSaveState, QuestSaveState, SaveMeta};
 pub mod load_save_accessors; 

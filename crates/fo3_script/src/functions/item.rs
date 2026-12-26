@@ -47,12 +47,7 @@ pub fn execute(
                 let item_id = get_form_id(&args[0])?;
                 let count = vm.eval_ast_expr(&args[1], subject)? as u32;
                 if target == FormId(0x14) {
-                    let current = vm.get_item_count(item_id);
-                    if current > count {
-                        vm.inventory.insert(item_id, current - count);
-                    } else {
-                        vm.inventory.remove(&item_id);
-                    }
+                    vm.remove_item(item_id, count);
                 }
             }
             Ok(Some(0.0))
@@ -140,12 +135,7 @@ pub fn execute(
                 let item_id = get_form_id(&args[0])?;
                 let count = vm.eval_ast_expr(&args[1], subject)? as u32;
                 if target == FormId(0x14) {
-                    let current = vm.get_item_count(item_id);
-                    if current > count {
-                        vm.inventory.insert(item_id, current - count);
-                    } else {
-                        vm.inventory.remove(&item_id);
-                    }
+                    vm.remove_item(item_id, count);
                 }
             }
             Ok(Some(0.0))
@@ -154,7 +144,7 @@ pub fn execute(
         // 相違・範囲外: 正典は subject から (任意の移送先 ref へ) 全アイテムを移す。VM は単一インベントリしか無く移送先を表現できない。
         "removeallitems" => {
             let _target = subject.unwrap_or(FormId(0x14));
-            vm.inventory.clear();
+            vm.clear_inventory();
             Ok(Some(0.0))
         }
         // AddItemHealthPercent [ItemID] [Count] [HealthPercent]
@@ -328,7 +318,10 @@ pub fn execute(
                 let note_id = get_form_id(&args[0])?;
                 let target = subject.unwrap_or(FormId(0x14));
                 if target == FormId(0x14) {
-                    vm.inventory.remove(&note_id);
+                    let count = vm.get_item_count(note_id);
+                    if count > 0 {
+                        vm.remove_item(note_id, count);
+                    }
                 }
                 println!(
                     "[Script] RemoveNote: Target {:?}, Note {:?}",

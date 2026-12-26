@@ -30,21 +30,48 @@ pub const DEFAULT_IMAGESPACE_INTERIOR: FormId = FormId(0x0000_0160);
 /// 1.5, 0.35, 1.15, 0.0, 0.0, 1.3, 1.3, 1.2, 0.03]、tint 量 ≒ 0。
 pub const DEFAULT_IMAGESPACE_EXTERIOR: FormId = FormId(0x0000_0161);
 
-/// セルの基礎イメージスペース FormID を解決する。
-///
-/// `xcim` はセル自身の XCIM (無ければ None)、`interior` はセルの
-/// 内装フラグ (CELL DATA bit0)。XCIM があればそれを返し、無ければ
-/// 内装/屋外で既定レコードへ落とす (モジュール冒頭の解決順 1 と 3。
-/// 解決順 2 のワールドスペース側はシーム S18D-4 のため未配線)。
-pub fn resolve_base_image_space(xcim: Option<FormId>, interior: bool) -> FormId {
+/// ゲーム時刻 (`GameHour`, 0..24) から天候イメージスペース配列の時刻帯スロット (0..=3) を返す。
+/// 0 = Sunrise (5..8), 1 = Day (8..18), 2 = Sunset (18..21), 3 = Night (21..5)。
+pub fn weather_time_slot(game_hour: f32) -> usize {
+    let h = game_hour.rem_euclid(24.0);
+    if (5.0..8.0).contains(&h) {
+        0
+    } else if (8.0..18.0).contains(&h) {
+        1
+    } else if (18.0..21.0).contains(&h) {
+        2
+    } else {
+        3
+    }
+}
+
+/// セルの基礎イメージスペース FormID を解決する (`Cell::FUN_004d5690` 完全 3 段階; 07節 U10 是正)。
+/// 1. セル自身の `xcim`
+/// 2. 屋外セルなら天候時刻帯のイメージスペース `weather_imgs`
+/// 3. 既定レコード (`DefaultImageSpaceInterior` / `DefaultImageSpaceExterior`)
+pub fn resolve_base_image_space_with_weather(
+    xcim: Option<FormId>,
+    interior: bool,
+    weather_imgs: Option<FormId>,
+) -> FormId {
     if let Some(fid) = xcim {
         return fid;
+    }
+    if !interior {
+        if let Some(wfid) = weather_imgs {
+            return wfid;
+        }
     }
     if interior {
         DEFAULT_IMAGESPACE_INTERIOR
     } else {
         DEFAULT_IMAGESPACE_EXTERIOR
     }
+}
+
+/// セルの基礎イメージスペース FormID を解決する (後方互換ラッパ)。
+pub fn resolve_base_image_space(xcim: Option<FormId>, interior: bool) -> FormId {
+    resolve_base_image_space_with_weather(xcim, interior, None)
 }
 
 #[cfg(test)]

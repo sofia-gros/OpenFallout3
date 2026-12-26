@@ -55,6 +55,16 @@ const LIMB_METERS: [&str; 6] = [
     "stats_player_rightleg_pct_meter",
 ];
 
+/// Vault Boy 部位図タイルと出荷 DDS ファイルの対応 (`Fallout - Textures.bsa`)。
+const LIMB_PARTS: [(&str, &str, &str); 6] = [
+    ("stats_player_head", "interface\\stats\\head.dds", "interface\\stats\\head_broken.dds"),
+    ("stats_player_torso", "interface\\stats\\torso.dds", "interface\\stats\\torso_broken.dds"),
+    ("stats_player_leftarm", "interface\\stats\\left_arm.dds", "interface\\stats\\left_arm_broken.dds"),
+    ("stats_player_rightarm", "interface\\stats\\right_arm.dds", "interface\\stats\\right_arm_broken.dds"),
+    ("stats_player_leftleg", "interface\\stats\\left_leg.dds", "interface\\stats\\left_leg_broken.dds"),
+    ("stats_player_rightleg", "interface\\stats\\right_leg.dds", "interface\\stats\\right_leg_broken.dds"),
+];
+
 impl PipBoyPresenter {
     pub(super) fn render_stats(
         &mut self,
@@ -125,8 +135,18 @@ impl PipBoyPresenter {
         assets
             .io
             .insert("user8".into(), Value::Text(format!("{}", st.level)));
-        assets.io.insert("user9".into(), Value::Text(String::new()));
-        assets.io.insert("user10".into(), Value::Text(String::new()));
+        let crippled_label = assets
+            .strings
+            .get("sStatsCrippled")
+            .cloned()
+            .unwrap_or_default();
+        let eff_label = assets
+            .strings
+            .get("sStatsEFFAbbrev")
+            .cloned()
+            .unwrap_or_default();
+        assets.io.insert("user9".into(), Value::Text(crippled_label));
+        assets.io.insert("user10".into(), Value::Text(eff_label));
 
         let TileAssets {
             menu,
@@ -136,7 +156,14 @@ impl PipBoyPresenter {
             palette,
             io,
         } = assets;
-        let env = eval_env(fonts, strings, palette, io, screen_w, screen_h);
+        let env = eval_env(
+            fonts,
+            strings,
+            palette,
+            io,
+            super::PIPBOY_LOGICAL_W,
+            super::PIPBOY_LOGICAL_H,
+        );
 
         if has_list
             && !ensure_instances(
@@ -163,7 +190,33 @@ impl PipBoyPresenter {
             for (i, meter) in LIMB_METERS.iter().enumerate() {
                 let frac = (st.limb_condition[i] / 100.0).clamp(0.0, 1.0);
                 menu.set_dynamic(meter, "_Value", Value::Num(frac));
+                let (tile, normal_dds, broken_dds) = LIMB_PARTS[i];
+                let dds = if frac <= 0.0 { broken_dds } else { normal_dds };
+                menu.set_dynamic(tile, "filename", Value::Text(dds.to_string()));
             }
+            let count_named = |needle: &str| -> u32 {
+                state
+                    .item_rows
+                    .iter()
+                    .filter(|r| r.name.eq_ignore_ascii_case(needle))
+                    .map(|r| r.count)
+                    .sum()
+            };
+            menu.set_dynamic(
+                "stats_stimpak_button",
+                "string",
+                Value::Text(format!("Stimpak ({})", count_named("Stimpak"))),
+            );
+            menu.set_dynamic(
+                "stats_radaway_button",
+                "string",
+                Value::Text(format!("RadAway ({})", count_named("RadAway"))),
+            );
+            menu.set_dynamic(
+                "stats_radx_button",
+                "string",
+                Value::Text(format!("Rad-X ({})", count_named("Rad-X"))),
+            );
         }
 
         if has_list {
@@ -221,7 +274,7 @@ impl PipBoyPresenter {
         }
 
         let items = menu.draw(&env, atlas.as_ref(), 1.0);
-        fo3_render::menu_tile::emit_batch(&items, batch);
+        super::emit_pipboy_items(&items, batch, screen_w, screen_h);
         self.last_items = items;
         true
     }

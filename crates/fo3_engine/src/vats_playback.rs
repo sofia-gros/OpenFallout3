@@ -52,6 +52,30 @@ impl GameState {
             vats.resolved.push(result);
             return;
         }
+        // 原典 vSpend: V.A.T.S. 発射時も弾薬を消費し、弾切れ時は空撃ちとする。
+        if let Some((ammo_id, clip_size)) = self.vats_equipped_gun_ammo() {
+            if self.inventory.get_count(ammo_id) == 0 {
+                println!("[V.A.T.S.] 弾薬切れのため空撃ち");
+                vats.resolved.push(result);
+                return;
+            }
+            let use_cnt = crate::player_attack::driver::ammo_use_of(
+                self.combat
+                    .equipped_player_weapon()
+                    .and_then(|id| self.master_context.weapon_map.get(&id)),
+            );
+            crate::player_attack::driver::spend_ammo(self, ammo_id, use_cnt);
+            if self.player.attack.loaded_ammo == 0 {
+                let total = crate::player_attack::driver::total_ammo(self, ammo_id);
+                if total > 0 {
+                    self.player.attack.loaded_ammo = clip_size.min(total);
+                }
+            }
+        }
+        // 原典 FUN_00582640 + fVATSDamageToWeaponMult: V.A.T.S. 発射時の武器摩耗。
+        if self.combat.equipped_player_weapon().is_some() {
+            self.degrade_equipped_weapon(true);
+        }
         // 近接/素手はワープで間合いを詰める (fVATSH2HWarpDistanceMult
         // 0.27 / fVATSMeleeWarpDistanceMult 0.32: 残距離の割合)。
         if action.weapon.weapon_type <= 2 {
@@ -70,17 +94,15 @@ impl GameState {
                 let bound = self.vats_bound_size(action.target_base, 45.0);
                 let subject =
                     crate::actor_state::subject_for_base(&self.master_context, action.target_base);
-                let weight = action
-                    .part
-                    .map(|p| p.to_hit_chance as f32 / 100.0)
-                    .unwrap_or(1.0);
+                let to_hit = action.part.map(|p| p.to_hit_chance).unwrap_or(100);
                 result.chance = self.vats_part_chance(
                     settings,
                     &action.weapon,
                     &subject,
                     distance,
                     bound,
-                    weight,
+                    to_hit,
+                    1.0,
                 );
             }
         }
@@ -199,6 +221,7 @@ impl GameState {
             }
         }
         self.ai.mark_dead(FormId(ref_id));
+        self.vm.world_state.dead_refs.insert(FormId(ref_id));
         self.dispatcher.push_event(fo3_script::GameEvent::OnDeath {
             actor: FormId(ref_id),
             killer: PLAYER_FORM_ID,

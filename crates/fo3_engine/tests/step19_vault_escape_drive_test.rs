@@ -54,16 +54,17 @@ use fo3_engine::types::GameTarget;
 use fo3_engine::ui::dialog::{DialogChoice, DialogState};
 use fo3_engine::GameState;
 
-const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
-const ESM_DIR: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm";
-const MESHES_BSA_PATH: &str =
-    "/home/hatch/workspace/openfallout3/game-data/Fallout - Meshes.bsa";
-const TEXTURES_BSA_PATH: &str =
-    "/home/hatch/workspace/openfallout3/game-data/Fallout - Textures.bsa";
-const VOICES_BSA_PATH: &str =
-    "/home/hatch/workspace/openfallout3/game-data/Fallout - Voices.bsa";
-const MISC_BSA_PATH: &str =
-    "/home/hatch/workspace/openfallout3/game-data/Fallout - Misc.bsa";
+fn data_dir() -> String {
+    std::env::var("FO3_DATA_DIR")
+        .unwrap_or_else(|_| "/home/hatch/workspace/openfallout3/game-data".to_string())
+}
+fn esm_dir() -> String {
+    std::env::var("FO3_DATA_DIR")
+        .unwrap_or_else(|_| "/home/hatch/workspace/openfallout3/p12-6-scratch/esm".to_string())
+}
+fn esm_path() -> String {
+    format!("{}/Fallout3.esm", esm_dir())
+}
 
 const PLAYER: FormId = FormId(0x0000_0014);
 const CG00: FormId = FormId(0x0001_F388);
@@ -91,18 +92,23 @@ fn build_vfs() -> VfsManager {
     // 時間窓 (ステージ結果が doTalk を落とすまでの間) を外して
     // 連鎖が止まる (実測: CG01 ステージ 16 の 1F3DE → 1F3DD)。
     let mut vfs = VfsManager::new();
-    let meshes = fo3_bsa::BsaArchive::open(Path::new(MESHES_BSA_PATH)).expect("open meshes bsa");
+    let dd = data_dir();
+    let meshes_p = format!("{dd}/Fallout - Meshes.bsa");
+    let textures_p = format!("{dd}/Fallout - Textures.bsa");
+    let voices_p = format!("{dd}/Fallout - Voices.bsa");
+    let misc_p = format!("{dd}/Fallout - Misc.bsa");
+    let meshes = fo3_bsa::BsaArchive::open(Path::new(&meshes_p)).expect("open meshes bsa");
     vfs.add_bsa(meshes);
     let textures =
-        fo3_bsa::BsaArchive::open(Path::new(TEXTURES_BSA_PATH)).expect("open textures bsa");
+        fo3_bsa::BsaArchive::open(Path::new(&textures_p)).expect("open textures bsa");
     vfs.add_bsa(textures);
-    if Path::new(VOICES_BSA_PATH).exists() {
+    if Path::new(&voices_p).exists() {
         let voices =
-            fo3_bsa::BsaArchive::open(Path::new(VOICES_BSA_PATH)).expect("open voices bsa");
+            fo3_bsa::BsaArchive::open(Path::new(&voices_p)).expect("open voices bsa");
         vfs.add_bsa(voices);
     }
-    if Path::new(MISC_BSA_PATH).exists() {
-        let misc = fo3_bsa::BsaArchive::open(Path::new(MISC_BSA_PATH)).expect("open misc bsa");
+    if Path::new(&misc_p).exists() {
+        let misc = fo3_bsa::BsaArchive::open(Path::new(&misc_p)).expect("open misc bsa");
         vfs.add_bsa(misc);
     }
     vfs
@@ -171,7 +177,8 @@ impl RefIndex {
             .iter()
             .map(|(e, id)| (*id, e.clone()))
             .collect();
-        let mut reader = fo3_esm::EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+        let esm_p = esm_path();
+        let mut reader = fo3_esm::EsmReader::open(Path::new(&esm_p)).expect("open esm");
         let mut cells = HashMap::new();
         for edid in cell_edids {
             let (cell, refrs, _) = reader
@@ -351,6 +358,7 @@ fn dummy_actor(
         blend_from: None,
         blend_total: 0.3,
         anim_pose: SkeletonPose::default(),
+        post_head_override: None,
         anim_skin_meshes: Vec::new(),
         anim_rigid_meshes: Vec::new(),
         face_weights: Default::default(),
@@ -476,11 +484,13 @@ fn build_interactable(
 /// 部品構成は本番初期ロードと同じ (VM 初期化、ディスパッチャ
 /// 登録、AI、音声)。シーン実体は実レコードから組み立てる。
 fn build_rig() -> Option<Rig> {
-    if !Path::new(ESM_PATH).exists() || !Path::new(MESHES_BSA_PATH).exists() {
+    let esm_p = esm_path();
+    let meshes_p = format!("{}/Fallout - Meshes.bsa", data_dir());
+    if !Path::new(&esm_p).exists() || !Path::new(&meshes_p).exists() {
         eprintln!("実データが無いためスキップ");
         return None;
     }
-    let order = fo3_esm::LoadOrder::discover(Path::new(ESM_DIR)).expect("load order");
+    let order = fo3_esm::LoadOrder::discover(Path::new(&esm_dir())).expect("load order");
     let master = EsmMasterContext::load_from_load_order(&order).expect("load master");
     let refs = RefIndex::build(
         &master,
@@ -512,7 +522,7 @@ fn build_rig() -> Option<Rig> {
         dispatcher,
         master_context: master,
         vfs: build_vfs(),
-        data_dir: ESM_DIR.to_string(),
+        data_dir: esm_dir(),
         nav_graph: fo3_navigation::NavGraph::new(),
         markers: HashMap::new(),
         markers_by_cell: HashMap::new(),
@@ -591,7 +601,7 @@ fn build_rig() -> Option<Rig> {
 fn resolve_dest_cell(
     dest_door: FormId,
 ) -> Option<(fo3_esm::CellRecord, Option<fo3_esm::WorldRecord>)> {
-    let order = fo3_esm::LoadOrder::discover(Path::new(ESM_DIR)).ok()?;
+    let order = fo3_esm::LoadOrder::discover(Path::new(&esm_dir())).ok()?;
     let origin = order.origin_of(dest_door)?;
     let info = order.plugins().get(origin)?;
     let local = fo3_engine::loader::localize_id(&order, origin, dest_door)?;
@@ -1393,7 +1403,7 @@ impl Rig {
         } else {
             // 索引外のセルは ESM から直接読む。
             let mut reader =
-                fo3_esm::EsmReader::open(Path::new(ESM_PATH)).expect("open esm");
+                fo3_esm::EsmReader::open(Path::new(&esm_path())).expect("open esm");
             let (_, rs, _) = reader
                 .find_cell_by_edid(&cell.edid)
                 .expect("find cell")

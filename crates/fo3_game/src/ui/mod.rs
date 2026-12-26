@@ -89,11 +89,9 @@ impl PlayMode {
                         }
                         true
                     }
-                    KeyCode::KeyT | KeyCode::Escape => {
-                        *self = PlayMode::Exploring;
-                        println!("[会話UI] 会話を終了しました。");
-                        true
-                    }
+                    // 原典 DialogMenu (f3blk_00620000_o2.cpp) 準拠:
+                    // Escape / Tab での強制離脱は存在しない。会話終了は GOODBYE
+                    // またはトピック空 (`!FUN_006c83c0(1)`) でのみ行う。
                     _ => true, // UI 開いている間は他の操作を吸収
                 }
             }
@@ -180,19 +178,19 @@ impl PlayMode {
     ) {
         match self {
             PlayMode::Exploring => {}
-            PlayMode::Dialog(ref state) => {
+            PlayMode::Dialog(_) => {
                 if !dialog_tiled {
-                    dialog::render_to_batch(state, batch, font, width, height);
+                    eprintln!("[UI] DialogMenu: タイル提示に失敗 (モックへは落とさない)");
                 }
             }
-            PlayMode::Terminal(ref state) => {
+            PlayMode::Terminal(_) => {
                 if !terminal_tiled {
-                    terminal::render_to_batch(state, batch, font, width, height);
+                    eprintln!("[UI] ComputersMenu: タイル提示に失敗 (モックへは落とさない)");
                 }
             }
-            PlayMode::Lockpick(ref state) => {
+            PlayMode::Lockpick(_) => {
                 if !lockpick_tiled {
-                    lockpick::render_to_batch(state, batch, font, width, height);
+                    eprintln!("[UI] LockPickMenu: タイル提示に失敗 (モックへは落とさない)");
                 }
             }
             PlayMode::Hacking(ref state) => {

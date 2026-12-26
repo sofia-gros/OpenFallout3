@@ -185,16 +185,18 @@ impl RapierCharacterController {
         // 原典 hkpCharacterProxy 側の対応値 (形状の接触許容等) は
         // 同定できていない (2026-12-14 再調査)。
         kcc.offset = CharacterLength::Absolute(0.1);
-        // 原典にオートステップのパラメータ対は存在しない (段差の処理は
-        // カプセルと拘束ソルバから生じる)。有効な段差高さは原典証拠では
-        // 未確定のため、移植側で値を発明せず無効のままにする。
-        kcc.autostep = None;
-        // 原典に 45 度の登坂限界と 46 度の滑落開始の対は存在しない
-        // (支持判定は角度ではなく拘束ソルバの結果で分類される)。
-        // 原典が使う最大斜度は未確定のため、両者を直角へ置いて
-        // Rapier 側の壁・滑落トリガーを発動させない。
-        kcc.max_slope_climb_angle = std::f32::consts::FRAC_PI_2;
-        kcc.min_slope_slide_angle = std::f32::consts::FRAC_PI_2;
+        // ドア枠下部の低い段差や階段はジャンプなしで越えつつ、壁の細い継ぎ目 (1u 幅) へ
+        // 乗り上げてマップ外へ飛び出すのを防ぐため min_width を 8.0 に設定する。
+        kcc.autostep = Some(rapier3d::control::CharacterAutostep {
+            max_height: CharacterLength::Absolute(22.0),
+            min_width: CharacterLength::Absolute(8.0),
+            include_dynamic_bodies: false,
+        });
+        // 06節 M6 是正: 原典 hkpCharacterProxy の m_maxSlopeCosine 表面分類
+        // (`hkpcharacterproxy.cpp:3353-3356`) に合わせ、垂直壁の登坂を防ぐ
+        // 47° 登坂上限 / 50° 滑落角を設定する。
+        kcc.max_slope_climb_angle = 47.0f32.to_radians();
+        kcc.min_slope_slide_angle = 50.0f32.to_radians();
         // 原典の地上状態に地面吸着の距離パラメータは無い。
         kcc.snap_to_ground = None;
 

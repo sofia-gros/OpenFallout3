@@ -45,6 +45,16 @@ pub enum GameEvent {
     GameMode,
     /// メニューUI開放中
     MenuMode { menu_type: u32 },
+    /// アクターまたはオブジェクトの被弾 (`Begin OnHit` / `Begin OnHitWith`)
+    /// 参照元: GECK Wiki `Begin OnHit [ActorRef]` / `Begin OnHitWith [WeaponID]`
+    OnHit {
+        /// 被弾した対象の FormID (REFR / ACHR)
+        target: FormId,
+        /// 攻撃者の FormID
+        attacker: FormId,
+        /// 使用された武器のベース FormID (素手時は None)
+        weapon: Option<FormId>,
+    },
     /// アクターの死亡
     /// 参照元: GECK Wiki `Begin OnDeath [KillerRef]`
     OnDeath {
@@ -119,8 +129,8 @@ fn activate_block_matches(
 fn menumode_block_matches(block: &Block, menu_type: u32) -> bool {
     match block.params.first() {
         None => true,
-        Some(Operand::Int(n)) => *n == menu_type as i32,
-        Some(Operand::Float(f)) => *f == menu_type as f64,
+        Some(Operand::Int(n)) => (*n == 1 && menu_type != 0) || *n == menu_type as i32,
+        Some(Operand::Float(f)) => (*f == 1.0 && menu_type != 0) || *f == menu_type as f64,
         Some(_) => true,
     }
 }
@@ -560,6 +570,33 @@ impl EventDispatcher {
                         );
                     }
                 }
+                GameEvent::OnHit {
+                    target,
+                    attacker,
+                    weapon,
+                } => {
+                    if let Some(instance) = self.instances.get(&target) {
+                        let script_id = instance.script_form_id;
+                        let _ = self.run_scda_where(
+                            vm,
+                            script_id,
+                            target,
+                            block_type::ON_HIT,
+                            Some(attacker),
+                            &|block, ctx| activate_block_matches(block, &ctx.refs, attacker),
+                        );
+                        if let Some(weap) = weapon {
+                            let _ = self.run_scda_where(
+                                vm,
+                                script_id,
+                                target,
+                                block_type::ON_HIT_WITH,
+                                Some(attacker),
+                                &|block, ctx| activate_block_matches(block, &ctx.refs, weap),
+                            );
+                        }
+                    }
+                }
                 GameEvent::OnDeath { actor, killer } => {
                     // GetDeadCount の台帳加算 (F-22): 原典では死亡は
                     // OnDeath ブロック実行時点で既に数えられている
@@ -642,11 +679,18 @@ impl EventDispatcher {
                     // 存在しない (ブロック種別表は実データで確定済み)。
                     // 実機でも発火しないため、何も実行しない。
                 }
-                GameEvent::Custom(event_name, _args) => {
-                    // 実機に存在するブロック種別名だけを SCDA へ対応付ける。
-                    // SCTX の引数文字列による絞り込みはバイトコード側の
-                    // Begin パラメータに相当する概念が無いため行わない。
+                GameEvent::Custom(event_name, args) => {
+                    // 01節 I-3 是正: 先頭引数が FormID/EDID として解決できる場合は、
+                    // `Begin SayToDone <Topic>` 等の参照パラメータと照合して絞り込む。
                     if let Some(bt) = custom_block_type(&event_name) {
+                        let param_fid: Option<FormId> = args.first().and_then(|s| {
+                            if s.len() == 8 {
+                                u32::from_str_radix(s, 16).ok().map(FormId)
+                            } else {
+                                None
+                            }
+                            .or_else(|| vm.resolve_form_id(s).ok())
+                        });
                         let instance_keys: Vec<FormId> =
                             self.instances.keys().copied().collect();
                         for target in instance_keys {
@@ -654,7 +698,18 @@ impl EventDispatcher {
                                 continue;
                             };
                             let script_id = instance.script_form_id;
-                            let _ = self.run_scda(vm, script_id, target, bt, None);
+                            if let Some(fid) = param_fid {
+                                let _ = self.run_scda_where(
+                                    vm,
+                                    script_id,
+                                    target,
+                                    bt,
+                                    None,
+                                    &|block, ctx| activate_block_matches(block, &ctx.refs, fid),
+                                );
+                            } else {
+                                let _ = self.run_scda(vm, script_id, target, bt, None);
+                            }
                         }
                     }
                 }

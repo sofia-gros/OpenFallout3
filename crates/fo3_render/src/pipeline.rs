@@ -71,7 +71,10 @@ impl ModelUniform {
             (0, 0, 0.0)
         };
 
+        let mut tint_color = tint_color;
         let (specular_color, emissive_color) = if let Some(mat) = material_prop {
+            // 11節 B5 是正: NiMaterialProperty::alpha をシェーダへ供給する。
+            tint_color[3] *= mat.alpha.clamp(0.0, 1.0);
             (
                 [
                     mat.specular_color.r,
@@ -115,9 +118,13 @@ impl ModelUniform {
 
 pub struct RenderContext {
     pub pipeline: wgpu::RenderPipeline,
+    /// 片面不透明メッシュ（`NiStencilProperty` 両面指定なし）用の背面カリングパイプライン
+    pub pipeline_cull_back: wgpu::RenderPipeline,
     pub transparent_pipeline: wgpu::RenderPipeline,
     pub collision_pipeline: wgpu::RenderPipeline,
     pub skinned_pipeline: wgpu::RenderPipeline,
+    /// 片面スキニング済み不透明メッシュ用の背面カリングパイプライン
+    pub skinned_pipeline_cull_back: wgpu::RenderPipeline,
     pub transparent_skinned_pipeline: wgpu::RenderPipeline,
     pub camera_bind_group_layout: wgpu::BindGroupLayout,
     pub model_bind_group_layout: wgpu::BindGroupLayout,
@@ -397,6 +404,46 @@ impl RenderContext {
             cache: None,
         });
 
+        let pipeline_cull_back = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Opaque Mesh Render Pipeline (Cull Back)"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_main"),
+                buffers: &[Vertex::desc()],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs_main"),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: surface_format,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: Some(wgpu::Face::Back),
+                polygon_mode: wgpu::PolygonMode::Fill,
+                unclipped_depth: false,
+                conservative: false,
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: Self::DEPTH_FORMAT,
+                depth_write_enabled: true,
+                depth_compare: wgpu::CompareFunction::Less,
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
+            multisample: wgpu::MultisampleState::default(),
+            multiview: None,
+            cache: None,
+        });
+
         // 半透明メッシュ用描画パイプライン (深度書き込み無効、アルファブレンド有効)
         // 参照元: references/nifskope/src/gl/glproperty.cpp:L250-255 (glEnable(GL_BLEND))
         let transparent_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -565,6 +612,47 @@ impl RenderContext {
             cache: None,
         });
 
+        let skinned_pipeline_cull_back =
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("Skinned Mesh Render Pipeline (Cull Back)"),
+                layout: Some(&skinned_pipeline_layout),
+                vertex: wgpu::VertexState {
+                    module: &skinned_shader,
+                    entry_point: Some("vs_main"),
+                    buffers: &[SkinnedVertex::desc()],
+                    compilation_options: Default::default(),
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &skinned_shader,
+                    entry_point: Some("fs_main"),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: surface_format,
+                        blend: None,
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                    compilation_options: Default::default(),
+                }),
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleList,
+                    strip_index_format: None,
+                    front_face: wgpu::FrontFace::Ccw,
+                    cull_mode: Some(wgpu::Face::Back),
+                    polygon_mode: wgpu::PolygonMode::Fill,
+                    unclipped_depth: false,
+                    conservative: false,
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: Self::DEPTH_FORMAT,
+                    depth_write_enabled: true,
+                    depth_compare: wgpu::CompareFunction::Less,
+                    stencil: wgpu::StencilState::default(),
+                    bias: wgpu::DepthBiasState::default(),
+                }),
+                multisample: wgpu::MultisampleState::default(),
+                multiview: None,
+                cache: None,
+            });
+
         let transparent_skinned_pipeline =
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("Transparent Skinned Mesh Render Pipeline"),
@@ -654,9 +742,11 @@ impl RenderContext {
 
         RenderContext {
             pipeline,
+            pipeline_cull_back,
             transparent_pipeline,
             collision_pipeline,
             skinned_pipeline,
+            skinned_pipeline_cull_back,
             transparent_skinned_pipeline,
             camera_bind_group_layout,
             model_bind_group_layout,
@@ -700,8 +790,11 @@ impl RenderContext {
                 operation: wgpu::BlendOperation::Add,
             },
             alpha: wgpu::BlendComponent {
-                src_factor: crate::blend::alpha_function_factor(key.src_func, true),
-                dst_factor: crate::blend::alpha_function_factor(key.dst_func, false),
+                // 不透明レンダーターゲット上で半透明髪/眉/髭を重ねた際に
+                // dst.a が SrcAlpha*SrcAlpha + (1-SrcAlpha) (< 1.0) へ目減りし、
+                // 合成器・PNG 表示で白/灰のフリンジが出るのを防ぐ (OVER 保存)。
+                src_factor: wgpu::BlendFactor::One,
+                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
                 operation: wgpu::BlendOperation::Add,
             },
         };
@@ -745,7 +838,11 @@ impl RenderContext {
                 topology: wgpu::PrimitiveTopology::TriangleList,
                 strip_index_format: None,
                 front_face: wgpu::FrontFace::Ccw,
-                cull_mode: None,
+                cull_mode: if key.cull_back {
+                    Some(wgpu::Face::Back)
+                } else {
+                    None
+                },
                 polygon_mode: wgpu::PolygonMode::Fill,
                 unclipped_depth: false,
                 conservative: false,

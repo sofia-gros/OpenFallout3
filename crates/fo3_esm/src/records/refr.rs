@@ -12,6 +12,9 @@ use crate::types::{
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{self, Cursor};
 
+const SUB_XEZN: FourCC = FourCC(*b"XEZN");
+const SUB_XSED: FourCC = FourCC(*b"XSED");
+
 /// ドアのテレポート先遷移情報 (`XTEL` サブレコード)。
 ///
 /// 参照元: `references/openmw/components/esm4/loadrefr.hpp:60-66`, `loadrefr.cpp:103-127`
@@ -120,6 +123,12 @@ pub struct RefrRecord {
     /// [0] がフェード開始側の距離であること以外は未確定 = 名前付きシーム
     /// として生値を保持する。
     pub lod_data: Option<[f32; 3]>,
+    /// エンカウンターゾーン参照 (XEZN, 存在する場合)
+    pub encounter_zone: Option<FormId>,
+    /// レベルド生成シード (XSED, 存在する場合)
+    pub leveled_seed: Option<u8>,
+    /// 未解釈サブレコード (XPRD/XPPA 巡回情報等) のロスレス保持
+    pub unknown_subrecords: Vec<Subrecord>,
 }
 
 impl RefrRecord {
@@ -148,6 +157,9 @@ impl RefrRecord {
         let mut script = None;
         let mut primitive = None;
         let mut lod_data = None;
+        let mut encounter_zone = None;
+        let mut leveled_seed = None;
+        let mut unknown_subrecords = Vec::new();
 
         for sub in subrecords {
             match sub.type_id {
@@ -304,7 +316,19 @@ impl RefrRecord {
                         primitive = Some(TriggerPrimitive { bounds, prim_type });
                     }
                 }
-                _ => {}
+                SUB_XEZN => {
+                    if let Ok(id) = sub.as_form_id() {
+                        encounter_zone = Some(id);
+                    }
+                }
+                SUB_XSED => {
+                    if !sub.data.is_empty() {
+                        leveled_seed = Some(sub.data[0]);
+                    }
+                }
+                _ => {
+                    unknown_subrecords.push(sub.clone());
+                }
             }
         }
 
@@ -329,6 +353,9 @@ impl RefrRecord {
             script,
             primitive,
             lod_data,
+            encounter_zone,
+            leveled_seed,
+            unknown_subrecords,
         })
     }
 }

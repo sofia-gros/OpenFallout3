@@ -46,11 +46,21 @@ fn projectile_record_for<'a>(
 }
 
 /// 武器レコードと付随レコード (弾薬・発射体) をマスターから解決し、
-/// 満コンディションの `WeaponAttack` を構築する共通経路。
-pub fn weapon_attack_for(master: &EsmMasterContext, rec: &WeapRecord) -> WeaponAttack {
+/// 指定コンディション (`0.0..=1.0`) の `WeaponAttack` を構築する。
+pub fn weapon_attack_for_with_condition(
+    master: &EsmMasterContext,
+    rec: &WeapRecord,
+    condition: f32,
+) -> WeaponAttack {
     let ammo = rec.ammo_id.and_then(|id| master.ammo_map.get(&id));
     let projectile = projectile_record_for(master, rec);
-    WeaponAttack::from_record(rec, 1.0, ammo, projectile)
+    WeaponAttack::from_record(rec, condition.clamp(0.0, 1.0), ammo, projectile)
+}
+
+/// 武器レコードと付随レコード (弾薬・発射体) をマスターから解決し、
+/// 満コンディションの `WeaponAttack` を構築する共通経路。
+pub fn weapon_attack_for(master: &EsmMasterContext, rec: &WeapRecord) -> WeaponAttack {
+    weapon_attack_for_with_condition(master, rec, 1.0)
 }
 
 /// 武器レコードの発射体データ (PROJ DATA) を解決する。
@@ -74,13 +84,22 @@ pub fn weapon_projectile_by_id(
         .and_then(|rec| weapon_projectile_for(master, rec))
 }
 
-/// FormID から武器レコードを引いて `WeaponAttack` を構築する。
-/// 武器レコードとして実在しなければ None。
-pub fn weapon_attack_by_id(master: &EsmMasterContext, form_id: FormId) -> Option<WeaponAttack> {
+/// FormID と指定コンディション (`0.0..=1.0`) から武器レコードを引いて `WeaponAttack` を構築する。
+pub fn weapon_attack_by_id_with_condition(
+    master: &EsmMasterContext,
+    form_id: FormId,
+    condition: f32,
+) -> Option<WeaponAttack> {
     master
         .weapon_map
         .get(&form_id)
-        .map(|rec| weapon_attack_for(master, rec))
+        .map(|rec| weapon_attack_for_with_condition(master, rec, condition))
+}
+
+/// FormID から武器レコードを引いて `WeaponAttack` を構築する。
+/// 武器レコードとして実在しなければ None。
+pub fn weapon_attack_by_id(master: &EsmMasterContext, form_id: FormId) -> Option<WeaponAttack> {
+    weapon_attack_by_id_with_condition(master, form_id, 1.0)
 }
 
 /// プレイヤーの装備状態 (武器・防具・ホットキー割り当て)。
@@ -142,7 +161,7 @@ impl PlayerEquipment {
         if !inventory.has_item(form_id) {
             return None;
         }
-        weapon_attack_by_id(master, form_id)
+        weapon_attack_by_id_with_condition(master, form_id, inventory.get_condition(form_id))
     }
 
     /// 装備中武器のモデルパスを解決する。NPC ローダーが武器モデルを
@@ -223,22 +242,37 @@ impl PlayerEquipment {
         self.armor.len() != before
     }
 
-    /// 装備中防具のダメージ抵抗 (DR) 合計。DNAM の防具レーティング
-    /// (百分率ポイント) の単純合計で、戦闘側が読む DamageResistance
-    /// AV と同じ量 (原典の素の合計。GMST の上限クランプは戦闘解決側
-    /// の係数計算に委ねる)。所持しなくなった装備品は数えない
-    /// (武器解決と同じ喪失規則)。
+    /// 装備中防具のダメージ抵抗 (DR) 合計 (指定 `CombatSettings` 使用・耐久度スケーリング適用)。
+    /// 参照: `OpenFallout3-source/src/f3staging/f3blk_00580000_o2.cpp:4768` (`FUN_00582720`)。
+    pub fn armor_rating_total_with_settings(
+        &self,
+        inventory: &PlayerInventory,
+        master: &EsmMasterContext,
+        settings: &fo3_combat::CombatSettings,
+    ) -> f32 {
+        self.armor
+            .iter()
+            .filter(|id| inventory.has_item(**id))
+            .filter_map(|id| {
+                let rec = master.armor_map.get(id)?;
+                Some(super::armor_data::armor_rating_at_condition(
+                    rec,
+                    inventory.get_condition(*id),
+                    settings,
+                ))
+            })
+            .sum()
+    }
+
+    /// 装備中防具のダメージ抵抗 (DR) 合計。DNAM の防具レーティングに
+    /// 個体耐久度係数 (`FUN_00582720`) を掛けて合算する。
     pub fn armor_rating_total(
         &self,
         inventory: &PlayerInventory,
         master: &EsmMasterContext,
     ) -> f32 {
-        self.armor
-            .iter()
-            .filter(|id| inventory.has_item(**id))
-            .filter_map(|id| master.armor_map.get(id))
-            .map(super::armor_data::armor_rating)
-            .sum()
+        let settings = fo3_combat::CombatSettings::from_gmst_map(&master.gmst_map);
+        self.armor_rating_total_with_settings(inventory, master, &settings)
     }
 
     /// 装備中防具のモデルをスロット別に解決する。NPC ローダーが

@@ -1,5 +1,6 @@
 use crate::graph::NavGraph;
 use crate::path::NavPath;
+use fo3_esm::records::navm::NavMeshTriangle;
 use fo3_esm::types::FormId;
 use glam::Vec3;
 use std::cmp::Ordering;
@@ -84,14 +85,19 @@ pub fn find_path(
         let curr_dist = *distances.get(&(navmesh_id, triangle_idx)).unwrap();
         let curr_node = &graph.nodes.get(&navmesh_id)?[triangle_idx as usize];
 
+        let external_flags = [
+            NavMeshTriangle::EDGE0_EXTERNAL,
+            NavMeshTriangle::EDGE1_EXTERNAL,
+            NavMeshTriangle::EDGE2_EXTERNAL,
+        ];
+
         for (edge_idx, &edge_neighbor) in curr_node.triangle.edges.iter().enumerate() {
             let mut neighbor = None;
 
-            if edge_neighbor >= 0 {
-                // 同じNavMesh内の隣接ポリゴン
-                neighbor = Some((navmesh_id, edge_neighbor as u16));
-            } else {
-                // 外部接続エッジの解決 (NVEX)
+            if (curr_node.triangle.flags & external_flags[edge_idx]) != 0 {
+                // 外部接続エッジの解決 (NVEX):
+                // EDGE*_EXTERNAL が立っている場合、tri.edges[edge_idx] は同一 NavMesh 内
+                // 三角形番号ではなく external_connections のインデックスなので先に判定する。
                 if let Some(&(target_mesh, target_tri)) =
                     graph
                         .external_links
@@ -99,6 +105,9 @@ pub fn find_path(
                 {
                     neighbor = Some((target_mesh, target_tri));
                 }
+            } else if edge_neighbor >= 0 {
+                // 同じNavMesh内の隣接ポリゴン
+                neighbor = Some((navmesh_id, edge_neighbor as u16));
             }
 
             if let Some((next_mesh, next_tri)) = neighbor {
@@ -149,7 +158,7 @@ mod tests {
             vertices: vec![[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 10.0, 0.0]],
             triangles: vec![NavMeshTriangle {
                 vertices: [0, 1, 2],
-                edges: [-1, -1, -1],
+                edges: [-1, 0, -1],
                 flags: NavMeshTriangle::EDGE1_EXTERNAL,
             }],
             external_connections: vec![NavMeshExternalConnection {
@@ -164,7 +173,7 @@ mod tests {
             vertices: vec![[10.0, 0.0, 0.0], [20.0, 0.0, 0.0], [10.0, 10.0, 0.0]],
             triangles: vec![NavMeshTriangle {
                 vertices: [0, 1, 2],
-                edges: [-1, -1, -1],
+                edges: [0, -1, -1],
                 flags: NavMeshTriangle::EDGE0_EXTERNAL,
             }],
             external_connections: vec![NavMeshExternalConnection {
@@ -183,5 +192,66 @@ mod tests {
         assert_eq!(path.nodes.len(), 2);
         assert_eq!(path.nodes[0], (FormId(1), 0));
         assert_eq!(path.nodes[1], (FormId(2), 0));
+    }
+
+    #[test]
+    fn test_external_connection_uses_edge_value_as_nvex_index() {
+        // 実 ESM 規約: EDGE*_EXTERNAL 時、edges[i] は sequential 順ではなく
+        // external_connections[edges[i]] の直接インデックス (非順序)。
+        let mut graph = NavGraph::new();
+        let navm1 = NavMeshRecord {
+            form_id: FormId(10),
+            vertices: vec![
+                [0.0, 0.0, 0.0],
+                [10.0, 0.0, 0.0],
+                [0.0, 10.0, 0.0],
+                [10.0, 10.0, 0.0],
+            ],
+            triangles: vec![
+                NavMeshTriangle {
+                    vertices: [0, 1, 2],
+                    edges: [-1, 1, -1],
+                    flags: NavMeshTriangle::EDGE1_EXTERNAL,
+                },
+                NavMeshTriangle {
+                    vertices: [1, 3, 2],
+                    edges: [-1, -1, -1],
+                    flags: 0,
+                },
+            ],
+            external_connections: vec![
+                NavMeshExternalConnection {
+                    target_navmesh: FormId(99),
+                    triangle: 0,
+                },
+                NavMeshExternalConnection {
+                    target_navmesh: FormId(20),
+                    triangle: 0,
+                },
+            ],
+            ..Default::default()
+        };
+        let navm2 = NavMeshRecord {
+            form_id: FormId(20),
+            vertices: vec![[10.0, 0.0, 0.0], [20.0, 0.0, 0.0], [10.0, 10.0, 0.0]],
+            triangles: vec![NavMeshTriangle {
+                vertices: [0, 1, 2],
+                edges: [0, -1, -1],
+                flags: NavMeshTriangle::EDGE0_EXTERNAL,
+            }],
+            external_connections: vec![NavMeshExternalConnection {
+                target_navmesh: FormId(10),
+                triangle: 0,
+            }],
+            ..Default::default()
+        };
+        graph.add_navmesh(&navm1);
+        graph.add_navmesh(&navm2);
+
+        // tri 0 の edge 1 (=1, EDGE1_EXTERNAL) は同一メッシュ tri 1 ではなく
+        // external_connections[1] = (20, 0) へ遷移する。
+        let path = find_path(&graph, FormId(10), 0, FormId(20), 0).expect("cross-navm path");
+        assert_eq!(path.nodes, vec![(FormId(10), 0), (FormId(20), 0)]);
+        assert!(find_path(&graph, FormId(10), 0, FormId(10), 1).is_none());
     }
 }

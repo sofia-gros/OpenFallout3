@@ -25,6 +25,7 @@ pub(super) fn ensure_instances(
     message_text_instances: &mut Vec<usize>,
     hp_instances: &mut Option<MeterInstances>,
     ap_instances: &mut Option<MeterInstances>,
+    weapon_hud: &mut Option<super::weapon::WeaponHudInstances>,
     branches_inst: &mut BranchInstances,
     subtitle_count: usize,
     message_count: usize,
@@ -63,6 +64,9 @@ pub(super) fn ensure_instances(
     }
     if ap_instances.is_none() {
         *ap_instances = instantiate_meter(menu, "ActionPoints", false);
+    }
+    if weapon_hud.is_none() {
+        *weapon_hud = super::weapon::instantiate(menu);
     }
     super::branches::ensure_instances(menu, branches_inst);
     true

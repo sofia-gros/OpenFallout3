@@ -151,7 +151,7 @@ pub use spel::{
     SpellRecord, SpitData, SPELL_TYPE_ABILITY, SPELL_TYPE_ADDICTION, SPELL_TYPE_DISEASE,
     SPELL_TYPE_LESSER_POWER, SPELL_TYPE_POISON, SPELL_TYPE_POWER, SPELL_TYPE_SPELL,
 };
-pub use quest::{QuestObjective, QuestRecord, QuestStage};
+pub use quest::{QuestObjective, QuestRecord, QuestStage, QuestStageEntry};
 pub use race::{RaceData, RaceFaceGen, RacePartEntry, RaceParts, RaceRecord};
 pub use region::{
     RegnRecord, RegionArea, RegionDataEntry, RegionGrass, RegionObject, RegionSound,

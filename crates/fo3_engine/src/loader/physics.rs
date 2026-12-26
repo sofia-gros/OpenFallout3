@@ -13,6 +13,21 @@ use crate::interactive_anim::{MovingPartBinding, RefrBinding};
 use crate::physics_backend::PhysicsBackend;
 use crate::renderer_backend::RendererBackend;
 
+/// 光学エフェクト / ボリュメトリックライトビーム / 煙・霧等の非固体メッシュか判定する。
+/// これらに物理コライダーを生成すると、室内に透明な壁ができたり BB 弾・V.A.T.S. 視線を遮る。
+fn is_fx_non_solid(model_path: &str) -> bool {
+    let mp = model_path.to_ascii_lowercase();
+    mp.contains("lightbeam")
+        || mp.contains("dustbeam")
+        || mp.contains("effects\\ambient\\")
+        || mp.contains("fxglow")
+        || mp.contains("fxsmoke")
+        || mp.contains("fxfog")
+        || mp.contains("fxmist")
+        || mp.contains("fxsteam")
+        || mp.contains("fxspark")
+}
+
 /// 地形 (LAND) コライダーおよび配置オブジェクト (REFR) の物理剛体を登録し、
 /// 可動パーツ（ドア・蓋など）の `RefrBinding` を構築する。
 ///
@@ -49,8 +64,12 @@ pub fn build_cell_physics(
     let mut refr_bindings = HashMap::new();
     let mut flat_idx = 0;
     for (cell_id, cell_items) in cells_form_ids.iter().zip(all_cell_items.iter()) {
-        for (form_id, _base_id, nif, world_transform, _record_type, _model_path, _has_lod) in cell_items {
-            let col_data = extract_collision_data(nif);
+        for (form_id, _base_id, nif, world_transform, _record_type, model_path, _has_lod) in cell_items {
+            let col_data = if is_fx_non_solid(model_path) {
+                fo3_nif::collision::NifCollisionData::default()
+            } else {
+                extract_collision_data(nif).scaled(world_transform.scale)
+            };
             let mut rigid_bodies = Vec::new();
             if !col_data.bodies.is_empty() {
                 total_colliders += col_data.bodies.len();
@@ -183,10 +202,14 @@ pub fn build_animated_static_physics(
     let mut refr_bindings = HashMap::new();
     let mut total_colliders = 0;
     for (cell_id, cell_items) in cells_form_ids.iter().zip(animated_items.iter()) {
-        for (form_id, _base_id, nif, world_transform, _record_type, _model_path, _has_lod) in
+        for (form_id, _base_id, nif, world_transform, _record_type, model_path, _has_lod) in
             cell_items
         {
-            let col_data = extract_collision_data(nif);
+            let col_data = if is_fx_non_solid(model_path) {
+                fo3_nif::collision::NifCollisionData::default()
+            } else {
+                extract_collision_data(nif).scaled(world_transform.scale)
+            };
             let mut rigid_bodies = Vec::new();
             if !col_data.bodies.is_empty() {
                 total_colliders += col_data.bodies.len();
@@ -236,10 +259,13 @@ pub fn build_physics_only_colliders(
 ) -> usize {
     let mut total_colliders = 0;
     for (cell_id, cell_items) in cells_form_ids.iter().zip(physics_only_items.iter()) {
-        for (form_id, _base_id, nif, world_transform, _record_type, _model_path, _has_lod) in
+        for (form_id, _base_id, nif, world_transform, _record_type, model_path, _has_lod) in
             cell_items
         {
-            let col_data = extract_collision_data(nif);
+            if is_fx_non_solid(model_path) {
+                continue;
+            }
+            let col_data = extract_collision_data(nif).scaled(world_transform.scale);
             if col_data.bodies.is_empty() {
                 continue;
             }

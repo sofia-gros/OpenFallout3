@@ -37,8 +37,6 @@ impl NavGraph {
     pub fn add_navmesh(&mut self, record: &NavMeshRecord) {
         let mut mesh_nodes = Vec::with_capacity(record.triangles.len());
 
-        let mut nvex_index = 0;
-
         for (i, tri) in record.triangles.iter().enumerate() {
             let v0 = record.vertices[tri.vertices[0] as usize];
             let v1 = record.vertices[tri.vertices[1] as usize];
@@ -50,7 +48,10 @@ impl NavGraph {
                 (v0[2] + v1[2] + v2[2]) / 3.0,
             );
 
-            // 外部接続エッジとNVEXリストの相関を解決
+            // 外部接続エッジと NVEX リストの相関を解決。
+            // 実データ (Fallout3.esm: NAVM 0x00074A9A / 0x000C8E75 / 0x00077059) 検証済み:
+            // `EDGE*_EXTERNAL` フラグが立っている場合、`tri.edges[edge_idx]` は -1 ではなく
+            // `record.external_connections` の 0 始まりインデックス (>= 0) を直接格納する。
             let external_flags = [
                 NavMeshTriangle::EDGE0_EXTERNAL,
                 NavMeshTriangle::EDGE1_EXTERNAL,
@@ -58,13 +59,12 @@ impl NavGraph {
             ];
 
             for (edge_idx, &edge_neighbor) in tri.edges.iter().enumerate() {
-                if edge_neighbor == -1 && (tri.flags & external_flags[edge_idx]) != 0 {
-                    if let Some(ext) = record.external_connections.get(nvex_index) {
+                if edge_neighbor >= 0 && (tri.flags & external_flags[edge_idx]) != 0 {
+                    if let Some(ext) = record.external_connections.get(edge_neighbor as usize) {
                         self.external_links.insert(
                             (record.form_id, i as u16, edge_idx),
                             (ext.target_navmesh, ext.triangle),
                         );
-                        nvex_index += 1;
                     }
                 }
             }

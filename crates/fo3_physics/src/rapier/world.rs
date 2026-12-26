@@ -12,15 +12,9 @@ use rapier3d::na::{Point3, Vector3};
 use rapier3d::prelude::*;
 
 /// ワールド重力の Z 成分 (ゲーム単位/s^2)。
-///
-/// 原典のワールド生成情報コンストラクタが設定する既定値は Havok 単位系
-/// Y-up で (0, -9.8, 0) (hkpWorldCinfo コンストラクタ、f3_decomp/src/
-/// f3staging/f3blk_00900000_o2.cpp)。本移植は Z-up・ゲーム単位系のため、
-/// 原典 exe の Havok→Gamebryo 変換係数 6.999040126800537
-/// (FUN_00432ce0 / FUN_00434400) を適用した
-/// -9.8 × 6.999040126800537 = -68.5906 units/s^2 を Z 成分として使う。
-/// 旧値 -700.0 は「1 unit ≒ 0.014 m」での割り算による根拠のない換算
-/// だったため修正した (2026-12-14 再調査)。
+/// 原典 `hkpWorldCinfo` の既定 `(0, -9.8, 0)` (Havok 単位) を
+/// 原典係数 `6.999040126800537` (`FUN_00432ce0`, `f3blk_004a0000_o2.cpp:46943`) で
+/// ゲーム単位へ変換した `-68.5906 units/s^2`。
 /// 物理ワールドとキャラクタコントローラーは必ずこの値を共有する。
 pub const WORLD_GRAVITY_Z: f32 = -68.5906;
 
@@ -44,6 +38,8 @@ pub struct RapierPhysicsWorld {
     pub pending_adds: crate::world_core::GamebryoPendingAdds,
     /// 意味論エンティティ ID から剛体ハンドルへの対応
     pub entity_handles: std::collections::HashMap<u64, RigidBodyHandle>,
+    /// 32 レイヤ hkpGroupFilter 互換の衝突フィルタ表 (`b050_group_filter::GroupCollisionFilter`)
+    pub group_filter: crate::b050_group_filter::GroupCollisionFilter,
     /// 剛体ハンドルから意味論エンティティ ID への対応
     pub handle_entities: std::collections::HashMap<RigidBodyHandle, u64>,
     /// 意味論エンティティ ID からコライダーハンドルへの対応
@@ -80,17 +76,23 @@ impl RapierPhysicsWorld {
         let core = crate::world_core::WorldCore::new();
         let g = core.gravity_in_game_units();
         let gravity = Vector3::new(g.x, g.y, g.z);
+        // 06節 M9 是正: WorldSettings の原典ソルバ反復回数を Rapier へ反映する。
+        let mut integration_parameters = IntegrationParameters::default();
+        if let Some(iters) = std::num::NonZeroUsize::new(core.settings.solver_iterations as usize) {
+            integration_parameters.num_solver_iterations = iters;
+        }
 
         Self {
             gravity,
             core,
+            group_filter: crate::collision_layers::default_group_collision_filter(),
             pending_adds: crate::world_core::GamebryoPendingAdds::new(),
             entity_handles: std::collections::HashMap::new(),
             handle_entities: std::collections::HashMap::new(),
             entity_colliders: std::collections::HashMap::new(),
             deferred_bodies: std::collections::HashMap::new(),
             next_entity_id: 1,
-            integration_parameters: IntegrationParameters::default(),
+            integration_parameters,
             physics_pipeline: PhysicsPipeline::new(),
             island_manager: IslandManager::new(),
             broad_phase: DefaultBroadPhase::new(),
@@ -122,6 +124,7 @@ impl RapierPhysicsWorld {
         let g = self.core.gravity_in_game_units();
         self.gravity = Vector3::new(g.x, g.y, g.z);
 
+        let hooks = crate::collision_layers::GroupFilterHooks(&self.group_filter);
         self.physics_pipeline.step(
             &self.gravity,
             &self.integration_parameters,
@@ -134,7 +137,7 @@ impl RapierPhysicsWorld {
             &mut self.multibody_joint_set,
             &mut self.ccd_solver,
             Some(&mut self.query_pipeline),
-            &(),
+            &hooks,
             &(),
         );
 
@@ -462,7 +465,12 @@ impl RapierPhysicsWorld {
         let ray_dir = Vector3::new(dir.x, dir.y, dir.z);
         let ray = Ray::new(ray_origin, ray_dir);
 
-        let filter = QueryFilter::default();
+        // 原典 Havok: Trigger / AcousticSpace / CloudTrap (GROUP_5) や NonCollidable (Group::NONE) は
+        // 弾丸・V.A.T.S. 視線・インタラクトのレイキャストを遮蔽しない。
+        let filter = QueryFilter::default().groups(InteractionGroups::new(
+            Group::GROUP_6,
+            Group::GROUP_1 | Group::GROUP_2 | Group::GROUP_3 | Group::GROUP_4 | Group::GROUP_6,
+        ));
 
         if let Some((_, hit)) = self.query_pipeline.cast_ray_and_get_normal(
             &self.rigid_body_set,
@@ -497,7 +505,12 @@ impl RapierPhysicsWorld {
         let ray_dir = Vector3::new(dir.x, dir.y, dir.z);
         let ray = Ray::new(ray_origin, ray_dir);
 
-        let filter = QueryFilter::default();
+        // 原典 Havok: Trigger / AcousticSpace / CloudTrap (GROUP_5) や NonCollidable (Group::NONE) は
+        // 弾丸・V.A.T.S. 視線・インタラクトのレイキャストを遮蔽しない。
+        let filter = QueryFilter::default().groups(InteractionGroups::new(
+            Group::GROUP_6,
+            Group::GROUP_1 | Group::GROUP_2 | Group::GROUP_3 | Group::GROUP_4 | Group::GROUP_6,
+        ));
 
         if let Some((col_handle, hit)) = self.query_pipeline.cast_ray_and_get_normal(
             &self.rigid_body_set,
@@ -554,6 +567,23 @@ impl RapierPhysicsWorld {
         // で実測: 開いたゲートのレイ当たりが不変だった)。
         self.rigid_body_set
             .propagate_modified_body_positions_to_colliders(&mut self.collider_set);
+        self.query_pipeline.update(&self.collider_set);
+    }
+
+    /// 登録済み剛体と付属コライダーの有効/無効を切り替える（開扉時の通過確保用）。
+    pub fn set_rigid_body_enabled(&mut self, handle: RigidBodyHandle, enabled: bool) {
+        if let Some(rb) = self.rigid_body_set.get_mut(handle) {
+            if rb.is_enabled() == enabled {
+                return;
+            }
+            rb.set_enabled(enabled);
+            let colliders: Vec<ColliderHandle> = rb.colliders().to_vec();
+            for ch in colliders {
+                if let Some(col) = self.collider_set.get_mut(ch) {
+                    col.set_enabled(enabled);
+                }
+            }
+        }
         self.query_pipeline.update(&self.collider_set);
     }
 

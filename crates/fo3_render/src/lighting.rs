@@ -29,7 +29,7 @@ impl Default for GpuPointLight {
     }
 }
 
-/// シェーダーに渡すセル全体のライティング Uniform 構造体 (592 バイト)。
+/// シェーダーに渡すセル全体のライティング Uniform 構造体 (1104 バイト)。
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct LightingUniform {
@@ -43,8 +43,8 @@ pub struct LightingUniform {
     pub fog_color_near: [f32; 4],
     /// X: フォグ最大距離 (far), Y: フォグ濃度指数 (power), Z: 有効点光源数, W: 未使用
     pub fog_far_power: [f32; 4],
-    /// 最大 16 個の配置点光源配列
-    pub point_lights: [GpuPointLight; 16],
+    /// 最大 32 個の配置点光源配列
+    pub point_lights: [GpuPointLight; 32],
 }
 
 impl Default for LightingUniform {
@@ -55,7 +55,7 @@ impl Default for LightingUniform {
             dir_light_dir: [0.5, 0.5, 0.8, 0.0],
             fog_color_near: [0.0, 0.0, 0.0, 0.0],
             fog_far_power: [0.0, 1.0, 0.0, 0.0],
-            point_lights: [GpuPointLight::default(); 16],
+            point_lights: [GpuPointLight::default(); 32],
         }
     }
 }
@@ -70,6 +70,8 @@ pub struct PlacedPointLight {
     /// この光源が所属するセルの FormID (Worldstreaming 用)。
     /// セルアンロード時に光源も一緒に除去するために使う。
     pub cell_id: Option<u32>,
+    /// ESM `LIGH` フラグ (0x08=Flicker, 0x40=FlickerSlow, 0x80=Pulse, 0x100=PulseSlow; 07節 B1)
+    pub flags: i32,
 }
 
 impl LightingUniform {
@@ -83,6 +85,17 @@ impl LightingUniform {
         lights: &[PlacedPointLight],
         camera_pos: Vec3,
         focus_pos: Option<Vec3>,
+    ) -> Self {
+        Self::from_cell_lighting_with_time(cell_lighting, lights, camera_pos, focus_pos, 0.0)
+    }
+
+    /// 経過時刻 `time_sec` を用いて LIGH のフリッカー/パルス変調を適用する (07節 B1 是正)。
+    pub fn from_cell_lighting_with_time(
+        cell_lighting: Option<&CellLighting>,
+        lights: &[PlacedPointLight],
+        camera_pos: Vec3,
+        focus_pos: Option<Vec3>,
+        time_sec: f32,
     ) -> Self {
         let mut uniform = Self::default();
 
@@ -149,8 +162,30 @@ impl LightingUniform {
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
 
-        let num_lights = sorted_lights.len().min(16);
+        let num_lights = sorted_lights.len().min(32);
         for (i, light) in sorted_lights.iter().take(num_lights).enumerate() {
+            let phase = (light.position.x * 0.013 + light.position.y * 0.017 + light.position.z * 0.011).rem_euclid(std::f32::consts::TAU);
+            let intensity = if (light.flags & 0x08) != 0 {
+                // Flicker
+                0.78 + 0.22 * (time_sec * 17.3 + phase).sin().abs()
+            } else if (light.flags & 0x40) != 0 {
+                // FlickerSlow
+                0.82 + 0.18 * (time_sec * 6.7 + phase).sin().abs()
+            } else if (light.flags & 0x80) != 0 {
+                // Pulse
+                0.65 + 0.35 * (0.5 + 0.5 * (time_sec * 4.5 + phase).sin())
+            } else if (light.flags & 0x100) != 0 {
+                // PulseSlow
+                0.65 + 0.35 * (0.5 + 0.5 * (time_sec * 1.8 + phase).sin())
+            } else {
+                1.0
+            };
+            let is_spot = (light.flags & 0x0200) != 0;
+            let encoded_falloff = if is_spot {
+                -light.falloff.abs().max(0.5)
+            } else {
+                light.falloff.abs()
+            };
             uniform.point_lights[i] = GpuPointLight {
                 pos_radius: [
                     light.position.x,
@@ -159,10 +194,10 @@ impl LightingUniform {
                     light.radius,
                 ],
                 color_falloff: [
-                    light.color[0],
-                    light.color[1],
-                    light.color[2],
-                    light.falloff,
+                    light.color[0] * intensity,
+                    light.color[1] * intensity,
+                    light.color[2] * intensity,
+                    encoded_falloff,
                 ],
             };
         }

@@ -471,4 +471,50 @@ mod tests {
             other => panic!("unexpected expr: {other:?}"),
         }
     }
+
+    #[test]
+    fn mult_operator_and_semicolonless_string_ref() {
+        use super::super::eval::{resolve_string_refs, EvalEnv, ScreenEnv};
+        use super::super::fontset::FontSet;
+        use super::super::TileMenu;
+        use std::collections::HashMap;
+
+        let mut strings = HashMap::new();
+        strings.insert("sStats".to_string(), "STATS".to_string());
+        assert_eq!(resolve_string_refs("&-sStats", &strings), "STATS");
+        assert_eq!(resolve_string_refs("&-sStats;!", &strings), "STATS!");
+        assert_eq!(resolve_string_refs("&-sUnknown", &strings), "&-sUnknown");
+
+        let xml = r#"<menu name="M"><rect name="R">
+            <_v><copy> 10 </copy><mult> 3 </mult></_v>
+            <string> &-sStats </string>
+        </rect></menu>"#;
+        let globals = r#"<menu name="Globals"></menu>"#;
+        let mut menu = TileMenu::load(xml, globals, &no_resolver).expect("menu");
+        let fonts = FontSet {
+            fonts: HashMap::new(),
+            texture_paths: HashMap::new(),
+            default_id: 1,
+        };
+        let palette = HashMap::new();
+        let io = HashMap::new();
+        let env = EvalEnv {
+            screen: ScreenEnv {
+                width: 1024.0,
+                height: 768.0,
+                cropx: 0.0,
+                cropy: 0.0,
+                resolutionconverter: 1.0,
+            },
+            fonts: &fonts,
+            strings: &strings,
+            palette: &palette,
+            io: &io,
+        };
+        assert_eq!(menu.tile_trait_num(&env, "R", "_v"), Some(30.0));
+        assert_eq!(
+            menu.tile_trait_string(&env, "R", "string").as_deref(),
+            Some("STATS")
+        );
+    }
 }

@@ -90,6 +90,148 @@ impl BSShaderPPLightingProperty {
     }
 }
 
+/// 草用シェーダープロパティ (`TallGrassShaderProperty`; 07節 U6 是正)。
+/// 参照: `OpenFallout3-source/src/bsshader/tallgrassshaderproperty.cpp:91-98` (`@fnv 0x00b60fc0`)
+#[derive(Clone, Debug, PartialEq)]
+pub struct TallGrassShaderProperty {
+    pub net: NiObjectNET,
+    pub shade_flags: u16,
+    pub shader_type: u32,
+    pub shader_flags: u32,
+    pub shader_flags2: u32,
+    pub env_map_scale: f32,
+    pub file_name: String,
+}
+
+impl TallGrassShaderProperty {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let net = NiObjectNET::read(reader)?;
+        let shade_flags = reader.read_u16::<LittleEndian>()?;
+        let shader_type = reader.read_u32::<LittleEndian>()?;
+        let shader_flags = reader.read_u32::<LittleEndian>()?;
+        let shader_flags2 = reader.read_u32::<LittleEndian>()?;
+        let env_map_scale = reader.read_f32::<LittleEndian>()?;
+        let file_name = read_sized_string(reader)?;
+        Ok(Self {
+            net,
+            shade_flags,
+            shader_type,
+            shader_flags,
+            shader_flags2,
+            env_map_scale,
+            file_name,
+        })
+    }
+}
+
+/// 水面シェーダープロパティ (`WaterShaderProperty`; 07節 U6 是正)。
+/// 参照: `OpenFallout3-source/src/bsshader/watershaderproperty.cpp` (`BSShaderProperty` 継承)
+#[derive(Clone, Debug, PartialEq)]
+pub struct WaterShaderProperty {
+    pub net: NiObjectNET,
+    pub shade_flags: u16,
+    pub shader_type: u32,
+    pub shader_flags: u32,
+    pub shader_flags2: u32,
+    pub env_map_scale: f32,
+}
+
+impl WaterShaderProperty {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let net = NiObjectNET::read(reader)?;
+        let shade_flags = reader.read_u16::<LittleEndian>()?;
+        let shader_type = reader.read_u32::<LittleEndian>()?;
+        let shader_flags = reader.read_u32::<LittleEndian>()?;
+        let shader_flags2 = reader.read_u32::<LittleEndian>()?;
+        let env_map_scale = reader.read_f32::<LittleEndian>()?;
+        Ok(Self {
+            net,
+            shade_flags,
+            shader_type,
+            shader_flags,
+            shader_flags2,
+            env_map_scale,
+        })
+    }
+}
+
+/// 空ドーム・雲・太陽用シェーダープロパティ (`SkyShaderProperty`)。
+/// 参照: `OpenFallout3-source/src/bsshader/bsshadermanager.cpp` (`BSShaderLightingProperty` 継承)
+#[derive(Clone, Debug, PartialEq)]
+pub struct SkyShaderProperty {
+    pub net: NiObjectNET,
+    pub shade_flags: u16,
+    pub shader_type: u32,
+    pub shader_flags: u32,
+    pub shader_flags2: u32,
+    pub env_map_scale: f32,
+    pub texture_clamp_mode: u32,
+    pub file_name: String,
+    pub sky_object_type: u32,
+}
+
+impl SkyShaderProperty {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let net = NiObjectNET::read(reader)?;
+        let shade_flags = reader.read_u16::<LittleEndian>()?;
+        let shader_type = reader.read_u32::<LittleEndian>()?;
+        let shader_flags = reader.read_u32::<LittleEndian>()?;
+        let shader_flags2 = reader.read_u32::<LittleEndian>()?;
+        let env_map_scale = reader.read_f32::<LittleEndian>()?;
+        let texture_clamp_mode = reader.read_u32::<LittleEndian>()?;
+        let file_name = read_sized_string(reader)?;
+        let sky_object_type = reader.read_u32::<LittleEndian>()?;
+        Ok(Self {
+            net,
+            shade_flags,
+            shader_type,
+            shader_flags,
+            shader_flags2,
+            env_map_scale,
+            texture_clamp_mode,
+            file_name,
+            sky_object_type,
+        })
+    }
+}
+
+/// タイル UI / 背景用シェーダープロパティ (`TileShaderProperty`)。
+/// 参照: `OpenFallout3-source/src/bsshader/tileshaderproperty.cpp` (`BSShaderLightingProperty` 継承)
+#[derive(Clone, Debug, PartialEq)]
+pub struct TileShaderProperty {
+    pub net: NiObjectNET,
+    pub shade_flags: u16,
+    pub shader_type: u32,
+    pub shader_flags: u32,
+    pub shader_flags2: u32,
+    pub env_map_scale: f32,
+    pub texture_clamp_mode: u32,
+    pub file_name: String,
+}
+
+impl TileShaderProperty {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let net = NiObjectNET::read(reader)?;
+        let shade_flags = reader.read_u16::<LittleEndian>()?;
+        let shader_type = reader.read_u32::<LittleEndian>()?;
+        let shader_flags = reader.read_u32::<LittleEndian>()?;
+        let shader_flags2 = reader.read_u32::<LittleEndian>()?;
+        let env_map_scale = reader.read_f32::<LittleEndian>()?;
+        let texture_clamp_mode = reader.read_u32::<LittleEndian>()?;
+        let file_name = read_sized_string(reader)?;
+        Ok(Self {
+            net,
+            shade_flags,
+            shader_type,
+            shader_flags,
+            shader_flags2,
+            env_map_scale,
+            texture_clamp_mode,
+            file_name,
+        })
+    }
+}
+
 /// 標準マテリアルプロパティ（スペキュラ、エミッシブ、透明度）。
 ///
 /// 参照元: `references/nifxml/nif.xml:L4363` (`NiMaterialProperty`)

@@ -5,7 +5,10 @@
 
 use crate::header::RecordHeader;
 use crate::subrecord::Subrecord;
-use crate::types::{FormId, FourCC, ObjectBounds, SUB_EDID, SUB_FULL, SUB_MODL, SUB_OBND};
+use crate::types::{
+    FormId, FourCC, ObjectBounds, SUB_DATA, SUB_DNAM, SUB_EDID, SUB_FULL, SUB_MODL, SUB_OBND,
+    SUB_SCRI,
+};
 use std::io;
 
 pub const SUB_MOD2: FourCC = FourCC(*b"MOD2");
@@ -13,6 +16,8 @@ pub const SUB_MOD3: FourCC = FourCC(*b"MOD3");
 pub const SUB_MOD4: FourCC = FourCC(*b"MOD4");
 pub const SUB_BMDT: FourCC = FourCC(*b"BMDT");
 pub const SUB_BODT: FourCC = FourCC(*b"BODT");
+pub const SUB_ETYP: FourCC = FourCC(*b"ETYP");
+pub const SUB_EITM: FourCC = FourCC(*b"EITM");
 
 /// 防具スロットフラグ定数 (Fallout 3 `BMDT` / `BODT` ArmorFlags)。
 /// 参照元: `references/openmw/components/esm4/loadarmo.hpp:L65-85`, `loadarmo.cpp:L121-148`
@@ -52,6 +57,18 @@ pub struct ArmorRecord {
     pub female_world_model: String,
     /// 装備スロットフラグ (BMDT / BODT)
     pub armor_flags: u32,
+    /// 防具基本値 (DATA: value i32 / health i32 / weight f32, 04節 B-3 是正)
+    pub value: i32,
+    pub health: i32,
+    pub weight: f32,
+    /// 防御力生値 (DNAM: 1/100 単位の DR、例: 3200 = DR 32)
+    pub damage_resistance_raw: i32,
+    /// 装備種別 (ETYP)
+    pub equip_type: Option<i32>,
+    /// 付呪 / オブジェクト効果 FormID (EITM)
+    pub enchantment: Option<FormId>,
+    /// 付着スクリプト FormID (SCRI)
+    pub script_id: Option<FormId>,
     /// 全サブレコードをロスレス保持
     pub unknown_subrecords: Vec<Subrecord>,
 }
@@ -66,6 +83,13 @@ impl ArmorRecord {
         let mut female_model = String::new();
         let mut female_world_model = String::new();
         let mut armor_flags = 0u32;
+        let mut value = 0i32;
+        let mut health = 0i32;
+        let mut weight = 0.0f32;
+        let mut damage_resistance_raw = 0i32;
+        let mut equip_type = None;
+        let mut enchantment = None;
+        let mut script_id = None;
 
         for sub in subrecords {
             match sub.type_id {
@@ -102,6 +126,40 @@ impl ArmorRecord {
                         ]);
                     }
                 }
+                SUB_DATA => {
+                    if sub.data.len() >= 12 {
+                        value = i32::from_le_bytes(sub.data[0..4].try_into().unwrap());
+                        health = i32::from_le_bytes(sub.data[4..8].try_into().unwrap());
+                        weight = f32::from_le_bytes(sub.data[8..12].try_into().unwrap());
+                    }
+                }
+                SUB_DNAM => {
+                    if sub.data.len() >= 4 {
+                        damage_resistance_raw =
+                            i32::from_le_bytes(sub.data[0..4].try_into().unwrap());
+                    }
+                }
+                SUB_ETYP => {
+                    if sub.data.len() >= 4 {
+                        equip_type = Some(i32::from_le_bytes(sub.data[0..4].try_into().unwrap()));
+                    }
+                }
+                SUB_EITM => {
+                    if sub.data.len() >= 4 {
+                        let id = u32::from_le_bytes(sub.data[0..4].try_into().unwrap());
+                        if id != 0 {
+                            enchantment = Some(FormId(id));
+                        }
+                    }
+                }
+                SUB_SCRI => {
+                    if sub.data.len() >= 4 {
+                        let id = u32::from_le_bytes(sub.data[0..4].try_into().unwrap());
+                        if id != 0 {
+                            script_id = Some(FormId(id));
+                        }
+                    }
+                }
                 _ => {}
             }
         }
@@ -116,6 +174,13 @@ impl ArmorRecord {
             female_model,
             female_world_model,
             armor_flags,
+            value,
+            health,
+            weight,
+            damage_resistance_raw,
+            equip_type,
+            enchantment,
+            script_id,
             unknown_subrecords: subrecords.to_vec(),
         })
     }

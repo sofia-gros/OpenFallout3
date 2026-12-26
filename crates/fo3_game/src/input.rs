@@ -100,6 +100,8 @@ pub enum DebugAction {
     ToggleFullscreen,
     /// F12: 俯瞰フリーオービットカメラ切替 (Orbit ⇔ Standard)
     ToggleFreeOrbit,
+    /// Insert: 近傍アクター / 監督官メッシュ / トリガー距離の診断ダンプ出力
+    DumpActorDiag,
 }
 
 /// 入力コマンドの分類
@@ -203,6 +205,7 @@ impl InputManager {
         mgr.bind_debug(KeyCode::F10, DebugAction::ToggleHud);
         mgr.bind_debug(KeyCode::F11, DebugAction::ToggleFullscreen);
         mgr.bind_debug(KeyCode::F12, DebugAction::ToggleFreeOrbit);
+        mgr.bind_debug(KeyCode::Insert, DebugAction::DumpActorDiag);
 
         // --- ゲームパッド (Phase 11c) ---
         // FalloutPrefs.ini [Controls] のパッドコード (原典の入力管理

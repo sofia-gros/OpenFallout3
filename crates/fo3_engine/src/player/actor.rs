@@ -386,11 +386,27 @@ impl PlayerActor {
         if let Some(arm_idx) = self.first_person_arms_actor_idx {
             if arm_idx < actors.len() {
                 let arm_actor = &mut actors[arm_idx];
-                arm_actor.world_transform = world_transform.clone();
                 if arm_actor.anim_player.is_some() {
-                    // パッケージ等の専用クリップ再生中はそちらが腕を所有する
+                    // パッケージ等の専用クリップ再生中はアクター基準変換で腕を所有する
+                    arm_actor.world_transform = world_transform.clone();
                     arm_actor.update(dt, device, queue, meshes);
                 } else {
+                    // 通常の一人称操作時: Camera1st の目位置をピボットとしてカメラ Pitch を
+                    // 腕スケルトンへ回転適用し、上下視線に武器・両腕が追従するようにする。
+                    // これにより BB ガン等の武器が画面下へ沈んで指先しか見えない問題を解消する。
+                    let pitch_rot = first_person_arms_rotation(self.yaw, camera_pitch);
+                    let eye_pivot = camera_eye;
+                    let rel_from_eye = self.position - eye_pivot;
+                    let pitch_only = Quat::from_axis_angle(
+                        Vec3::new(self.yaw.sin(), -self.yaw.cos(), 0.0),
+                        camera_pitch,
+                    );
+                    let pitched_translation = eye_pivot + pitch_only * rel_from_eye;
+                    arm_actor.world_transform = NiTransform {
+                        rotation: glam::Mat3::from_quat(pitch_rot),
+                        translation: pitched_translation,
+                        scale: self.scale,
+                    };
                     // 通常時: 体のロコモーション状態へ追随し、一人称
                     // セットを腕へサンプルする (S-PLR-2)
                     self.arms_state_machine

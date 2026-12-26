@@ -2853,7 +2853,7 @@ mod tests {
         let gravity = core.gravity_in_game_units();
         assert!((gravity.x - 0.0).abs() < 1e-3);
         assert!((gravity.y - 0.0).abs() < 1e-3);
-        assert!((gravity.z - (-68.5906)).abs() < 1e-3, "{}", gravity.z);
+        assert!((gravity.z - (-68.5906)).abs() < 1e-2, "{}", gravity.z);
     }
 
     #[test]

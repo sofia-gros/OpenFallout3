@@ -27,9 +27,10 @@ pub fn drive_subtitles(
         if let Some(text) = shown.get(i) {
             let h = fonts
                 .get(7)
-                .map(|f| f.layout(text, 0.0).height)
+                .map(|f| f.layout(text, sub_w).height)
                 .unwrap_or(font7_size);
             menu.set_dynamic_at(inst, "string", Value::Text(text.clone()));
+            menu.set_dynamic_at(inst, "wrapwidth", Value::Num(sub_w));
             menu.set_dynamic_at(inst, "x", Value::Num(sub_x + sub_w / 2.0));
             menu.set_dynamic_at(inst, "y", Value::Num(sub_y + y_acc));
             menu.set_dynamic_at(inst, "visible", Value::Num(1.0));

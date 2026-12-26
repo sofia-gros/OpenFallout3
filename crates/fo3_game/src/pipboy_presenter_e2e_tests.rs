@@ -24,14 +24,12 @@ use crate::pipboy::{DataTab, PipBoyState, PipPage, StatsTab};
 use crate::pipboy_presenter::{build_feed, PipBoyPresenter};
 use crate::pipboy_wiring::toggle_pipboy;
 
-const DATA_DIR: &str = "/home/hatch/workspace/openfallout3/game-data";
-const ESM_DIR: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm";
-const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
 const W: f32 = 1024.0;
 const H: f32 = 768.0;
 
 fn build_game() -> Option<GameState> {
-    let path = Path::new(ESM_PATH);
+    let esm_path = crate::test_data_paths::esm_path();
+    let path = Path::new(&esm_path);
     if !path.exists() {
         eprintln!("Fallout3.esm が無いためスキップ");
         return None;
@@ -57,7 +55,7 @@ fn build_game() -> Option<GameState> {
         dispatcher,
         master_context: Arc::new(master),
         vfs,
-        data_dir: ESM_DIR.to_string(),
+        data_dir: crate::test_data_paths::esm_dir(),
         nav_graph: fo3_navigation::NavGraph::new(),
         markers: HashMap::new(),
         markers_by_cell: HashMap::new(),
@@ -85,8 +83,9 @@ fn build_game() -> Option<GameState> {
 }
 
 fn load_vfs() -> Option<VfsManager> {
-    let misc = format!("{DATA_DIR}/Fallout - Misc.bsa");
-    let textures = format!("{DATA_DIR}/Fallout - Textures.bsa");
+    let data_dir = crate::test_data_paths::data_dir();
+    let misc = format!("{data_dir}/Fallout - Misc.bsa");
+    let textures = format!("{data_dir}/Fallout - Textures.bsa");
     if !Path::new(&misc).exists() || !Path::new(&textures).exists() {
         eprintln!("skip: game-data BSA not present");
         return None;

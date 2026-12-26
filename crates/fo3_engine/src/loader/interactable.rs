@@ -13,6 +13,13 @@ pub fn try_resolve_interactable(
     pos: glam::Vec3,
     cell_id: u32,
 ) -> Option<InteractableObject> {
+    // XPRM トリガーボリューム（CG01DadTrigger 等）は歩行侵入（OnTriggerEnter）
+    // 専用であり、クロスヘア / E キー作動の対象ではない。ここを登録すると
+    // プレイペン内の SPECIAL 本等の手前で E キー入力を吸い取ってしまう。
+    if refr.primitive.is_some() {
+        return None;
+    }
+
     let kind_opt = if refr.teleport.is_some() || obj_info.record_type == fo3_esm::types::REC_DOOR {
         Some((
             InteractableKind::Door {
@@ -38,6 +45,9 @@ pub fn try_resolve_interactable(
         || obj_info.record_type == fo3_esm::types::REC_ARMO
         || obj_info.record_type == fo3_esm::types::REC_BOOK
         || obj_info.record_type == fo3_esm::types::REC_MISC
+        || obj_info.record_type == fo3_esm::types::REC_AMMO
+        || obj_info.record_type == fo3_esm::types::REC_KEYM
+        || obj_info.record_type == fo3_esm::types::REC_NOTE
     {
         Some((
             InteractableKind::Item {
@@ -45,6 +55,14 @@ pub fn try_resolve_interactable(
             },
             20.0,
             35.0,
+        ))
+    } else if obj_info.record_type == fo3_esm::types::REC_FURN {
+        Some((
+            InteractableKind::Furniture {
+                form_id: refr.base_object.0,
+            },
+            60.0,
+            45.0,
         ))
     } else if obj_info.record_type == fo3_esm::types::REC_TERM {
         Some((
@@ -58,6 +76,11 @@ pub fn try_resolve_interactable(
     } else if obj_info.record_type == fo3_esm::types::REC_ACTI
         || obj_info.record_type == fo3_esm::types::REC_TACT
     {
+        // 表示名も 3D モデルも持たない不可視スクリプト用 ACTI は
+        // クロスヘア作動対象にしない（SPECIAL 本などの手前で遮蔽するのを防止）。
+        if obj_info.full_name.is_empty() && obj_info.model.is_empty() {
+            return None;
+        }
         // TACT (会話アクティベーター) も作動対象。会話の開始は
         // perform_interact 側が talking activator actor を見て
         // 行う (インターコム等)。

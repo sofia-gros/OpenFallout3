@@ -719,7 +719,10 @@ impl<R: Read + Seek> EsmReader<R> {
                                     EsmEntry::Record(rec_hdr, subs) => {
                                         if rec_hdr.type_id == REC_DIAL {
                                             if let Some(dial) = current_dial.take() {
-                                                if dial.is_topic() && !current_infos.is_empty() {
+                                                if (dial.is_topic()
+                                                    || dial.edid.eq_ignore_ascii_case("GOODBYE"))
+                                                    && !current_infos.is_empty()
+                                                {
                                                     topics.push((dial, current_infos));
                                                 }
                                                 current_infos = Vec::new();
@@ -741,10 +744,14 @@ impl<R: Read + Seek> EsmReader<R> {
                                                         {
                                                             generic_greetings.push(info);
                                                         }
-                                                    } else if d.is_topic() {
+                                                    } else if d.is_topic()
+                                                        || d.edid.eq_ignore_ascii_case("GOODBYE")
+                                                    {
                                                         // 話者事前フィルタは廃止 (Phase 11a):
                                                         // 汎用 INFO も含め全件返し、CTDA
                                                         // 評価で絞るのが原典の意味論。
+                                                        // 原典 GOODBYE DIAL (0x000000D4, type=1) も
+                                                        // 会話終了トピックとして収集する (13節 原因1)。
                                                         current_infos.push(info);
                                                     }
                                                 }
@@ -788,7 +795,12 @@ impl<R: Read + Seek> EsmReader<R> {
                                                                         generic_greetings
                                                                             .push(info);
                                                                     }
-                                                                } else if d.is_topic() {
+                                                                } else if d.is_topic()
+                                                                    || d.edid
+                                                                        .eq_ignore_ascii_case(
+                                                                            "GOODBYE",
+                                                                        )
+                                                                {
                                                                     current_infos.push(info);
                                                                 }
                                                             }
@@ -803,7 +815,9 @@ impl<R: Read + Seek> EsmReader<R> {
                         }
 
                         if let Some(dial) = current_dial {
-                            if dial.is_topic() && !current_infos.is_empty() {
+                            if (dial.is_topic() || dial.edid.eq_ignore_ascii_case("GOODBYE"))
+                                && !current_infos.is_empty()
+                            {
                                 topics.push((dial, current_infos));
                             }
                         }

@@ -16,7 +16,8 @@ use fo3_esm::FormId;
 
 use crate::frame::{sync_orbit_camera_from_player, FrameInput, FrameSeams};
 use crate::interact::{
-    find_focused_by_raycast, find_focused_interactable, F_ACTIVATE_PICK_LENGTH,
+    find_focused_actor_within, find_focused_by_raycast, find_focused_interactable,
+    F_ACTIVATE_PICK_LENGTH,
 };
 use crate::types::GameTarget;
 use crate::GameState;
@@ -112,15 +113,32 @@ impl GameState {
         let dt = if seams.vats.is_selecting() {
             self.player.advance_clock()
         } else if input.simulate_player {
-            // 装備武器の DNAM アニメーション種別を一人称腕の
-            // ロコモーションへ同期する (S-PLR-2)。未装備・武器
-            // レコード解決不能の場合は素手 (0) として扱う。
-            let anim_type = self
+            // スクリプト経由の所持品・装備変更を先に同期し、
+            // 抜刀状態 (`IsWeaponOut`) と DNAM アニメーション種別を
+            // 一人称腕ロコモーション・構え可否へ同期する (S-PLR-2 / 4A)。
+            self.sync_player_inventory_and_equipment_from_vm();
+            let drawn = self.player.attack.is_drawn();
+            self.vm.world_state.player_weapon_out = drawn;
+            let weapon_rec = self
                 .combat
                 .equipped_player_weapon()
-                .and_then(|fid| self.master_context.weapon_map.get(&fid))
-                .map(|weapon| weapon.weapon_type)
-                .unwrap_or(0);
+                .and_then(|fid| self.master_context.weapon_map.get(&fid));
+            let dnam_type = weapon_rec.map(|weapon| {
+                weapon
+                    .dnam
+                    .as_ref()
+                    .map(|d| d.animation_type)
+                    .unwrap_or(weapon.weapon_type)
+            });
+            let sight_fov = weapon_rec
+                .and_then(|w| w.dnam.as_ref())
+                .map(|d| d.sight_fov())
+                .filter(|f| f.is_finite() && *f > 10.0 && *f < 75.0)
+                .unwrap_or(50.0);
+            self.player.player_camera.aim_target_fov_deg = sight_fov;
+            self.player.attack.can_iron_sights =
+                dnam_type.is_some_and(|t| (3..=9).contains(&t));
+            let anim_type = if drawn { dnam_type.unwrap_or(0) } else { 0 };
             if let Some(actor) = self.player.player_actor.as_mut() {
                 actor.set_weapon_anim_type(anim_type, &mut self.vfs);
             }
@@ -178,6 +196,9 @@ impl GameState {
         // (fVATSPlayerTimeUpdateMult、crate::vats 参照)。
         let vats_directive = self.vats_frame(seams.vats, dt);
         if vats_directive == crate::vats_control::VatsFrameDirective::Freeze {
+            // V.A.T.S. 選択中はワールド更新を凍結しつつ MenuMode 1056 を
+            // ディスパッチする (`CGTutorialSCRIPT` の `begin menumode 1056`)。
+            self.dispatch_menu_mode_only(dt, crate::update_scripts::VATS_MENU_TYPE);
             return;
         }
         let dt = if vats_directive == crate::vats_control::VatsFrameDirective::SlowWorld {
@@ -380,12 +401,138 @@ impl GameState {
             FormId(0x14),
             self.player.character_controller.feet_position(),
         );
+        // ScriptVm::world_state との双方向同期 (Phase 1 Slice 2):
+        // - 全アクター座標・死亡状態を VM へ供給 (GetPos / GetDead)
+        // - VM 側の Kill / Resurrect 要求を AI へ反映
+        // - player_xp から Fallout 3 標準式 (iXPBase=200, iXPBumpBase=150) でレベルを算出同期
+        for (&fid, &pos) in &actor_positions {
+            self.vm
+                .world_state
+                .ref_positions
+                .insert(fid, [pos.x, pos.y, pos.z]);
+        }
+        for &dead_fid in &self.ai.dead {
+            self.vm.world_state.dead_refs.insert(dead_fid);
+        }
+        for kill_fid in self.vm.world_state.kill_requests.drain(..) {
+            self.ai.mark_dead(kill_fid);
+        }
+        for res_fid in self.vm.world_state.resurrect_requests.drain(..) {
+            self.ai.dead.remove(&res_fid);
+        }
+        for reset_fid in self.vm.world_state.reset_ai_requests.drain(..) {
+            if let Some(st) = self.ai.actors.get_mut(&reset_fid) {
+                st.current_path = None;
+                st.current_package = None;
+                st.package_completed = false;
+            }
+        }
+        for rm_fid in self.vm.world_state.removed_script_packages.drain(..) {
+            if let Some(st) = self.ai.actors.get_mut(&rm_fid) {
+                st.script_packages.clear();
+                st.current_package = None;
+                st.current_path = None;
+            }
+        }
+        if self.vm.world_state.game_settings.is_empty() && !self.master_context.gmst_map.is_empty()
+        {
+            for (k, v) in &self.master_context.gmst_map {
+                let num = match v {
+                    fo3_esm::GmstValue::Float(f) => Some(*f as f64),
+                    fo3_esm::GmstValue::Int(i) => Some(*i as f64),
+                    _ => None,
+                };
+                if let Some(n) = num {
+                    self.vm
+                        .world_state
+                        .game_settings
+                        .insert(k.to_ascii_lowercase(), n);
+                }
+            }
+        }
+        self.vm.world_state.player_is_sneaking = self.player.player_camera.is_sneaking;
+        self.vm.world_state.player_is_in_interior = self.streamer.is_none()
+            && self
+                .current_cell
+                .as_ref()
+                .map_or(false, |c| c.is_interior());
+        self.vm.world_state.actor_detected = self.ai.detected_by.iter().copied().collect();
+        self.vm.world_state.actor_packages.clear();
+        for (&actor_id, state) in &self.ai.actors {
+            if let Some(pkg_id) = state.current_package {
+                self.vm.world_state.actor_packages.insert(actor_id, pkg_id);
+            }
+        }
+        // 着席状態 (`GetSitting`, idx 159) の同期:
+        // 原典値 0=立位, 2=着席開始, 3=着席中, 4=離席中。
+        // CG03 の教室着席判定 (`player.GetSitting == 3` / 学生 7 名 == 3 / 終了時 == 0) が読む。
+        self.vm.world_state.actor_sitting.clear();
+        self.vm.world_state.actor_sitting.insert(
+            FormId(0x0000_0014),
+            if self.player.sitting_chair.is_some() {
+                3
+            } else {
+                0
+            },
+        );
+        for (&actor_id, state) in &self.ai.actors {
+            let sit_val = match state.furniture.as_ref().map(|f| f.phase) {
+                Some(crate::furniture::FurniturePhase::Entering) => 2,
+                Some(crate::furniture::FurniturePhase::Seated) => 3,
+                Some(crate::furniture::FurniturePhase::Exiting) => 4,
+                None => 0,
+            };
+            self.vm.world_state.actor_sitting.insert(actor_id, sit_val);
+        }
+        // 単発 (Clamp) アニメーション再生中参照 (`IsAnimPlaying`, idx 296) の同期。
+        // `CG04Vault101ControlPodScript` 等が制御盤アニメーション終了を待つために読む。
+        self.vm.world_state.anim_playing_refs.clear();
+        for actor in seams.scene.actors() {
+            if actor
+                .anim_player
+                .as_ref()
+                .is_some_and(|p| p.cycle_type == fo3_render::CycleType::Clamp && !p.is_finished())
+            {
+                self.vm
+                    .world_state
+                    .anim_playing_refs
+                    .insert(FormId(actor.form_id));
+            }
+        }
+        if self.vm.world_state.player_xp > 0.0 {
+            let xp = self.vm.world_state.player_xp;
+            let mut lvl = 1u32;
+            while lvl < 30 {
+                let next = (lvl + 1) as f64;
+                let threshold = (next - 1.0) * (200.0 + 75.0 * (next - 2.0));
+                if xp >= threshold {
+                    lvl += 1;
+                } else {
+                    break;
+                }
+            }
+            let cur = self
+                .vm
+                .locals
+                .get("00000014.level")
+                .copied()
+                .unwrap_or(1.0) as u32;
+            if lvl > cur {
+                self.vm
+                    .locals
+                    .insert("00000014.level".to_string(), lvl as f32);
+            }
+        }
+        self.sync_player_weapon_from_vm();
         self.ai.update(
             &mut self.vm,
             &self.master_context,
             &self.nav_graph,
             &actor_positions,
         );
+
+        // 隠密検知モデルおよび敵対 NPC の自律戦闘発火 (Phase 2: 02節 M4 / U4)
+        self.update_detection_and_npc_combat(seams.scene, dt);
 
         // パッケージ手続きの完了を所有者スクリプトへ通知する
         // (OnPackageDone、SCDA ブロック種別 16)
@@ -401,9 +548,216 @@ impl GameState {
         self.dispatch_dialogue_starts(seams.scene);
 
         // アクティブパッケージの Idle をアクターへ適用する
-        // (パッケージ評価だけではアニメーションが割り当てられず、
-        //  NPC がバインドポーズのままになるため)
+        // (IDLT/IDLF 周期・ランダム切替タイマーを先に進める; 02節 M6 是正)
+        self.ai
+            .tick_package_idle_timers(&self.master_context, dt);
         crate::action::apply_active_package_idles(self, seams.scene);
+
+        // スクリプト PlayIdle (idx 400 / FUN_00534c40) および INFO.SNAM (speaker_idle)
+        // のアイドル再生要求を消化する (CG01 Dad のしゃがみ/跪き等のモーション再生)。
+        if !self.vm.idle_play_requests.is_empty() {
+            let reqs: Vec<(FormId, String)> = self.vm.idle_play_requests.drain(..).collect();
+            for (actor_id, idle_edid) in reqs {
+                let target_lower = idle_edid.to_ascii_lowercase();
+                let matched_idle = self.master_context.idle_map.values().find(|idle| {
+                    idle.editor_id
+                        .as_deref()
+                        .map(|s| s.to_ascii_lowercase() == target_lower)
+                        .unwrap_or(false)
+                });
+                // 親グループ IDLE (model_path が None または拡張子なし) の場合は子 IDLE を辿る。
+                let playable_idle = matched_idle.and_then(|idle| {
+                    let has_kf = idle
+                        .model_path
+                        .as_deref()
+                        .map(|m| m.to_ascii_lowercase().ends_with(".kf"))
+                        .unwrap_or(false);
+                    if has_kf {
+                        Some(idle)
+                    } else {
+                        self.master_context.idle_map.values().find(|child| {
+                            child.parent_form_id == Some(idle.form_id)
+                                && child
+                                    .model_path
+                                    .as_deref()
+                                    .map(|m| m.to_ascii_lowercase().ends_with(".kf"))
+                                    .unwrap_or(false)
+                        })
+                    }
+                });
+                let matched_idle_fid = playable_idle.map(|idle| idle.form_id).or_else(|| matched_idle.map(|idle| idle.form_id));
+                let kf_candidates: Vec<String> = playable_idle
+                    .and_then(|idle| {
+                        let m = idle.model_path.as_deref()?.trim();
+                        if m.is_empty() {
+                            return None;
+                        }
+                        let norm = m.replace('/', "\\");
+                        let lower = norm.to_ascii_lowercase();
+                        if lower.starts_with("meshes\\") {
+                            Some(vec![norm])
+                        } else if lower.starts_with("characters\\") || lower.starts_with("creatures\\") {
+                            Some(vec![format!("meshes\\{}", norm)])
+                        } else {
+                            Some(vec![
+                                format!("meshes\\{}", norm),
+                                format!("meshes\\characters\\_male\\{}", norm),
+                            ])
+                        }
+                    })
+                    .unwrap_or_default();
+                // actor_id がベース FormID (NPC_) の場合は配置 REFR へ解決する。
+                let resolved_actor_id = if self.ai.actors.contains_key(&actor_id)
+                    || seams.scene.actors().iter().any(|a| a.form_id == actor_id.0)
+                {
+                    actor_id
+                } else {
+                    self.ai
+                        .refr_details
+                        .iter()
+                        .find(|(_, d)| d.base_object == actor_id)
+                        .map(|(&refr_id, _)| refr_id)
+                        .unwrap_or(actor_id)
+                };
+                if !kf_candidates.is_empty() {
+                    if let Some((_, kf, clip)) = crate::action::load_first_clip(self, &kf_candidates) {
+                        if let Some(actor) = seams
+                            .scene
+                            .actors_mut()
+                            .iter_mut()
+                            .find(|a| a.form_id == resolved_actor_id.0)
+                        {
+                            actor.set_animation(kf, clip);
+                            if let Some(st) = self.ai.actors.get_mut(&resolved_actor_id) {
+                                st.package_clip_applied = true;
+                                st.active_idle_edid = Some(idle_edid.clone());
+                            }
+                        }
+                    }
+                }
+                // 原典 ANIO (AnimObject): 該当 IDLE に紐づく全 AnimObject (例: CG02 監督官の
+                // aoPipBoy.NIF, IDLE 0x00059444 / Jonas の aoCamera.NIF + CameraFlash.NIF,
+                // IDLE 0x00059C6F) を各 NIF の Prn ボーン (無ければ AnimObjectA / 右手) へ装着する。
+                if let Some(idle_fid) = matched_idle_fid {
+                    if let Some(anio_list) =
+                        self.master_context.anio_by_idle.get(&idle_fid).cloned()
+                    {
+                        {
+                            let (actors, meshes) = seams.scene.actors_and_meshes_mut();
+                            if let Some(actor) =
+                                actors.iter_mut().find(|a| a.form_id == resolved_actor_id.0)
+                            {
+                                actor.anim_rigid_meshes.retain(|r| {
+                                    if r.is_anim_object {
+                                        if let Some(m) = meshes.get_mut(r.mesh_index) {
+                                            m.is_visible = false;
+                                        }
+                                        false
+                                    } else {
+                                        true
+                                    }
+                                });
+                            }
+                        }
+                        for anio_rel in anio_list {
+                            let norm = anio_rel.replace('/', "\\");
+                            let path = if norm.to_ascii_lowercase().starts_with("meshes\\") {
+                                norm
+                            } else {
+                                format!("meshes\\{}", norm)
+                            };
+                            if let Ok(bytes) = self.vfs.read(&path) {
+                                let mut cursor = std::io::Cursor::new(&bytes);
+                                if let Ok(nif) = fo3_nif::NifFile::read(&mut cursor) {
+                                    let obj_scene = fo3_render::RenderScene::from_nif(
+                                        seams.device,
+                                        seams.queue,
+                                        seams.render_context,
+                                        &nif,
+                                        &mut self.vfs,
+                                    );
+                                    let prn_bone = fo3_render::find_attach_bone_name(&nif);
+                                    let (actors, meshes) = seams.scene.actors_and_meshes_mut();
+                                    if let Some(actor) =
+                                        actors.iter_mut().find(|a| a.form_id == resolved_actor_id.0)
+                                    {
+                                        let find_skel_bone = |target: &str| -> Option<String> {
+                                            actor.skeleton_nif.blocks.iter().find_map(|b| {
+                                                if let fo3_nif::NifBlock::NiNode(n) = b {
+                                                    actor
+                                                        .skeleton_nif
+                                                        .get_string(n.av.net.name_index as u32)
+                                                        .filter(|s| s.eq_ignore_ascii_case(target))
+                                                        .map(|s| s.to_string())
+                                                } else {
+                                                    None
+                                                }
+                                            })
+                                        };
+                                        let bone_name = prn_bone
+                                            .as_deref()
+                                            .and_then(find_skel_bone)
+                                            .or_else(|| find_skel_bone("AnimObjectA"))
+                                            .unwrap_or_else(|| "Bip01 R Hand".to_string());
+                                        for m in obj_scene.meshes {
+                                            let local_transform = m.base_world;
+                                            let mesh_index = meshes.len();
+                                            meshes.push(m);
+                                            actor.anim_rigid_meshes.push(
+                                                fo3_render::scene::AnimatedRigidMesh {
+                                                    mesh_index,
+                                                    bone_name: bone_name.clone(),
+                                                    local_transform,
+                                                    face: None,
+                                                    vis_nodes: Vec::new(),
+                                                    morph_binding: None,
+                                                    is_anim_object: true,
+                                                },
+                                            );
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // SetForceSneak (idx 211): 強制スニーク状態の NPC にしゃがみアイドルを適用する
+        if !self.vm.world_state.force_sneak_actors.is_empty() {
+            let sneak_ids: Vec<FormId> = self
+                .vm
+                .world_state
+                .force_sneak_actors
+                .iter()
+                .copied()
+                .collect();
+            for actor_id in sneak_ids {
+                if let Some(st) = self.ai.actors.get(&actor_id) {
+                    if st.package_clip_applied {
+                        continue;
+                    }
+                }
+                let candidates = [
+                    "meshes\\characters\\_male\\sneakmtidle.kf".to_string(),
+                    "meshes\\characters\\_male\\sneakidle.kf".to_string(),
+                ];
+                if let Some((_, kf, clip)) = crate::action::load_first_clip(self, &candidates) {
+                    if let Some(actor) = seams
+                        .scene
+                        .actors_mut()
+                        .iter_mut()
+                        .find(|a| a.form_id == actor_id.0)
+                    {
+                        actor.set_animation(kf, clip);
+                        if let Some(st) = self.ai.actors.get_mut(&actor_id) {
+                            st.package_clip_applied = true;
+                        }
+                    }
+                }
+            }
+        }
 
         // パッケージ Idle を持たないアクターの体はロコモーション
         // (静止/歩行) が駆動する (IDLA を持たない Travel パッケージ
@@ -554,9 +908,39 @@ impl GameState {
             forward,
             F_ACTIVATE_PICK_LENGTH,
         );
-        let mut new_focus = find_focused_by_raycast(ray_hit, &self.interactables).cloned();
+        // 2. NPC (物理コライダー非保持) が物理ヒットの手前・または着席中の家具内に
+        //    いる場合は、椅子/壁より NPC 会話判定を優先する。
+        let actor_max_dist = ray_hit
+            .map(|h| (h.distance + 28.0).min(F_ACTIVATE_PICK_LENGTH))
+            .unwrap_or(F_ACTIVATE_PICK_LENGTH);
+        let mut new_focus = find_focused_actor_within(
+            eye,
+            forward,
+            &self.interactables,
+            actor_max_dist,
+        )
+        .cloned();
 
-        // 2. コライダーを持たない一部アイテム/NPCに対する幾何フォールバック (手前に遮蔽壁がない場合のみ)
+        if new_focus.is_none() {
+            new_focus = find_focused_by_raycast(ray_hit, &self.interactables)
+                .filter(|obj| {
+                    // NPC が着席占有中の家具はプレイヤーが座れない (原典準拠)
+                    if matches!(obj.kind, crate::interact::InteractableKind::Furniture { .. }) {
+                        let occupied = self.ai.actors.values().any(|s| {
+                            s.furniture
+                                .as_ref()
+                                .is_some_and(|f| f.chair.0 == obj.form_id)
+                        });
+                        if occupied {
+                            return false;
+                        }
+                    }
+                    true
+                })
+                .cloned();
+        }
+
+        // 3. コライダーを持たない一部アイテム等に対する幾何フォールバック (手前に遮蔽壁がない場合のみ)
         if new_focus.is_none() && ray_hit.is_none() {
             new_focus = find_focused_interactable(
                 eye,

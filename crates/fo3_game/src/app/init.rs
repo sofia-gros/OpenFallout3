@@ -420,7 +420,6 @@ impl GameSession {
             lockpick_presenter: None,
             pause_menu: crate::pause_menu::PauseMenuState::new(),
             pause_presenter: None,
-            container_stash: std::collections::HashMap::new(),
             input_manager: crate::input::InputManager::new(),
             post_chain: None,
             image_space: {

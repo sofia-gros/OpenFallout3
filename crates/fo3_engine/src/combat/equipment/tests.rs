@@ -44,6 +44,13 @@
             crdt: None,
             sound_level: None,
             projectile_override: None,
+            attack_sound_3d: None,
+            attack_sound_2d: None,
+            attack_sound_dist: None,
+            attack_fail_sound: None,
+            reload_sound: None,
+            equip_sound: None,
+            unequip_sound: None,
             unknown_subrecords: Vec::new(),
         }
     }

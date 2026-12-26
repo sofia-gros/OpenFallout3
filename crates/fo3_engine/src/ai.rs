@@ -17,6 +17,14 @@ pub struct ActorAiState {
     /// (`action::apply_active_package_idles`) がそのパッケージの
     /// Idle Collection (IDLA→IDLE→MODL) を解決してアクターへ適用する。
     pub applied_idle_pack: Option<FormId>,
+    /// パッケージ Idle Collection (IDLT) の経過タイマー秒数 (02節 M6 是正)
+    pub idle_timer: f32,
+    /// パッケージ Idle Collection の現在選択インデックス (IDLF 順次/ランダム切替用)
+    pub idle_index: usize,
+    /// 敵対 NPC の次回射撃までのクールダウン秒数 (02節 U4 是正)
+    pub combat_cooldown: f32,
+    /// Patrol パッケージの現在巡回先マーカー (XLKR 連鎖追跡用; 02節 U5 是正)
+    pub patrol_target: Option<FormId>,
     /// 現在のパッケージが有効化した通算時刻 (abs hours)。
     /// PSDT の time=Any + duration>0 は開始からの経過で失効するため保持する。
     pub package_started_abs: Option<f64>,
@@ -89,6 +97,9 @@ pub struct ActorAiState {
     /// ステージを進め、条件が閉じるのが出荷データ側の連鎖)。
     /// パッケージ切替で初期化される。
     pub dialogue_greeted: Option<FormId>,
+    /// 現在再生中のスクリプト/SNAM アイドルの EDID (CG01 Dad しゃがみ等、
+    /// KF 内部シーケンス名に `crouch` を含まない持続姿勢の保持判定に使う)。
+    pub active_idle_edid: Option<String>,
 }
 
 /// 配置 (REFR) の静的詳細: 位置・回転・ベースレコード。
@@ -152,6 +163,9 @@ pub struct AiManager {
     /// 位置・回転・ベース)。`refr_positions` と同じ取り込み点で
     /// 吸収し、同じ除去点で落とす (家具着席 S-NPC-4 が消費)。
     pub refr_details: HashMap<FormId, RefrPlacement>,
+    /// 配置参照 (REFR) の所有情報 (`XOWN` / `XRNK`: 配置 FormID -> (所有者 FormID, 必要ランク))。
+    /// NPC が自身の所有ドアや所属派閥の施錠ドアを開閉できるか判定するために使用する。
+    pub refr_owners: HashMap<FormId, (FormId, i32)>,
     /// 会話開始が成立した Dialogue パッケージ手続き (アクター REFR,
     /// 会話相手 REFR) の未発火分 (S-NPC-12)。`update` が接近完了の
     /// 順に積み、`GameState::dispatch_dialogue_starts` が会話状態の
@@ -161,11 +175,21 @@ pub struct AiManager {
     /// 構築済みで殻の引き取り待ちの会話状態 (S-NPC-12)。
     /// `GameState::take_pending_dialog` で殻が 1 回だけ受け取る。
     pub pending_dialog: Option<crate::ui::DialogState>,
+    /// スクリプトの Activate 要求から生じた遷移要求 (例: `Vault101ExitDoor` の
+    /// セル遷移 `DoorTransition`)。`GameState::take_pending_interact_request` で
+    /// 殻が引き取る。
+    pub pending_interact_request: Option<crate::action::InteractRequest>,
     /// 視線・対面の目標 (アクター REFR -> 目標 REFR) (S-NPC-1)。
     /// スクリプト `Look` コマンドの VM ローカル (書く側だけが存在し
     /// 読み手が居なかった) と Dialogue パッケージの会話相手から
     /// 供給され、`crate::look_at` が体と頭の向きへ変換する。
     pub look_targets: HashMap<FormId, FormId>,
+    /// プレイヤーに対する最大検知レベル (0.0=未検知 .. 1.0=検知; 02節 M4/U4 是正)
+    pub player_detection_level: f32,
+    /// プレイヤーを検知している NPC 一覧
+    pub detected_by: Vec<FormId>,
+    /// プロセス階層間引き用のフレームカウンタ (02節 D1 是正)
+    pub update_tick: u64,
     /// 家具アイドル集合の解決キャッシュ (S-NPC-4)。出荷 IDLE
     /// レコード群 (SitDown / StandUp グループと ChairDynamicIdle)
     /// から初回に構築し使い回す。
@@ -262,9 +286,14 @@ impl AiManager {
             refr_positions: HashMap::new(),
             trigger_volumes: Vec::new(),
             refr_details: HashMap::new(),
+            refr_owners: HashMap::new(),
             dialogue_events: Vec::new(),
             pending_dialog: None,
+            pending_interact_request: None,
             look_targets: HashMap::new(),
+            player_detection_level: 0.0,
+            detected_by: Vec::new(),
+            update_tick: 0,
             furniture_idles: None,
             blink_states: HashMap::new(),
             completed_events: Vec::new(),
@@ -367,6 +396,10 @@ impl AiManager {
                 script_packages: Vec::new(),
                 current_package: None,
                 applied_idle_pack: None,
+                idle_timer: 0.0,
+                idle_index: 0,
+                combat_cooldown: 0.0,
+                patrol_target: None,
                 package_started_abs: None,
                 current_goal: None,
                 current_idle_marker: None,
@@ -383,6 +416,7 @@ impl AiManager {
                 locomotion: None,
                 furniture: None,
                 dialogue_greeted: None,
+                active_idle_edid: None,
             },
         );
     }
@@ -398,7 +432,9 @@ impl AiManager {
         section: &fo3_esm::PackSection,
         which: &str,
     ) {
-        state.current_idle_marker = section.idle_marker;
+        if let Some(idle_id) = section.idle_marker.filter(|id| id.0 != 0) {
+            state.current_idle_marker = Some(idle_id);
+        }
         if let Some(topic_id) = section.topic {
             // Topic FormID から EDID を逆引き
             if let Some((dial, _)) = master
@@ -452,6 +488,54 @@ impl AiManager {
             && fo3_script::evaluate_conditions(&pack.conditions, cond_ctx, vm)
     }
 
+    /// パッケージの Idle Collection (IDLT/IDLF) タイマーを `dt` 秒進め、
+    /// 切替時刻に達したアクターの `idle_index` を更新して `applied_idle_pack` を
+    /// リセットする (02節 M6 是正)。
+    pub fn tick_package_idle_timers(&mut self, master: &EsmMasterContext, dt: f32) {
+        if dt <= 0.0 {
+            return;
+        }
+        for state in self.actors.values_mut() {
+            if self.dead.contains(&state.form_id) || state.furniture.is_some() {
+                continue;
+            }
+            let Some(pack_id) = state.current_package else {
+                continue;
+            };
+            if state.applied_idle_pack != Some(pack_id) {
+                continue;
+            }
+            let Some(col) = master
+                .pack_map
+                .get(&pack_id)
+                .and_then(|p| p.idle_collection.as_ref())
+            else {
+                continue;
+            };
+            let n = col.animation_form_ids.len();
+            // IDLF bit2 (0x04) = Do Once は初回再生後に切り替えない
+            if n <= 1 || col.timer_seconds <= 0.0 || (col.flags & 0x04 != 0) {
+                continue;
+            }
+            state.idle_timer += dt;
+            if state.idle_timer >= col.timer_seconds {
+                state.idle_timer = 0.0;
+                if col.flags & 0x01 != 0 {
+                    // IDLF bit0 (0x01) = Run in Sequence
+                    state.idle_index = (state.idle_index + 1) % n;
+                } else {
+                    // ランダム選択 (同値連続を避けるため最低 +1 回転)
+                    let step = 1 + ((state.idle_index.wrapping_mul(1103515245)
+                        .wrapping_add(12345)
+                        ^ (state.form_id.0 as usize))
+                        % (n - 1).max(1));
+                    state.idle_index = (state.idle_index + step) % n;
+                }
+                state.applied_idle_pack = None;
+            }
+        }
+    }
+
     /// 毎フレーム呼ばれ、全アクターのAIパッケージの条件を評価する
     pub fn update(
         &mut self,
@@ -462,6 +546,8 @@ impl AiManager {
     ) {
         let now = schedule_instant_from_vm(vm);
         let now_abs = now.abs_day as f64 * 24.0 + now.hour as f64;
+        self.update_tick = self.update_tick.wrapping_add(1);
+        let player_pos_opt = actor_positions.get(&FormId(0x14)).copied();
         // 派閥間戦闘反応はフレーム内で不変なのでループ外で 1 回だけ構築する。
         let faction_reactions = master.build_faction_combat_reactions();
         // ベース FormID -> 登録アクター REFR の索引 (Dialogue パッケージの
@@ -473,9 +559,22 @@ impl AiManager {
             .collect();
 
         for state in self.actors.values_mut() {
-            // 死亡したアクターはパッケージ評価を行わない (mark_dead 参照)。
-            if self.dead.contains(&state.form_id) {
+            // 死亡したアクターまたは AI 無効化アクターはパッケージ評価を行わない。
+            if self.dead.contains(&state.form_id)
+                || vm.world_state.actors_ai_disabled.contains(&state.form_id)
+            {
                 continue;
+            }
+            // 02節 D1 是正: プレイヤーから 4096 単位超の遠方アクターは Low Process 扱いとし
+            // 8 フレームに 1 回だけ評価する。
+            if let (Some(p_pos), Some(&a_pos)) =
+                (player_pos_opt, actor_positions.get(&state.form_id))
+            {
+                if a_pos.distance_squared(p_pos) > 4096.0 * 4096.0
+                    && ((self.update_tick + state.form_id.0 as u64) % 8 != 0)
+                {
+                    continue;
+                }
             }
             // 条件コンテキストはアクターごとに 1 回だけ構築する。
             // スクリプト変数はここでは投入しない (空マップのまま)。
@@ -512,7 +611,7 @@ impl AiManager {
                     .iter()
                     .map(|(q, s)| (*q, (*s).max(vm.get_stage(*q))))
                     .collect(),
-                quest_stage_history: std::collections::HashMap::new(),
+                quest_stage_history: vm.quest_manager.get_stage_history_u32(),
                 dead_counts: vm.dead_counts.clone(),
                 inventory: vm.inventory.clone(),
                 is_female: vm.player_is_female,
@@ -772,12 +871,38 @@ impl AiManager {
                     let actor_pos = actor_positions.get(&state.form_id).copied();
                     let travel_like = matches!(
                         pack.pack_type,
-                        PackType::Travel | PackType::Escort
+                        PackType::Travel | PackType::Escort | PackType::UseItemAt
                     );
+                    let is_furn_target = |fid: FormId| {
+                        self.refr_details.get(&fid).is_some_and(|d| {
+                            master
+                                .model_map
+                                .get(&d.base_object)
+                                .is_some_and(|info| &info.record_type.0 == b"FURN")
+                        })
+                    };
+                    let is_furn_use = pack
+                        .location
+                        .as_ref()
+                        .and_then(|l| l.form_id)
+                        .is_some_and(is_furn_target)
+                        || (pack.pack_type == PackType::UseItemAt
+                            && pack
+                                .target
+                                .as_ref()
+                                .and_then(|t| (t.target_type == 0).then_some(t.form_id).flatten())
+                                .is_some_and(is_furn_target))
+                        || pack
+                            .locations2
+                            .iter()
+                            .filter_map(|l| l.form_id)
+                            .any(is_furn_target);
                     // 完了判定の目標はロケーション (PLDT) そのもの。
                     // Escort の goal_form_id は護衛対象 (PTDT) を優先
-                    // するため到着判定には使わない。
-                    let completion_goal = if travel_like {
+                    // するため到着判定には使わない。また家具使用パッケージは
+                    // 歩行到着ではなく furniture 側が着席完了を管理するため
+                    // ここでは完了させない。
+                    let completion_goal = if travel_like && !is_furn_use {
                         pack.location.as_ref().and_then(|l| l.form_id)
                     } else {
                         None
@@ -791,7 +916,15 @@ impl AiManager {
                             let pldt_radius =
                                 pack.location.as_ref().map(|l| l.radius).unwrap_or(0);
                             let radius = if pldt_radius > 0 {
-                                pldt_radius as f32
+                                // Travel パッケージで XMarkerHeading 等の配置マーカーへ向かう場合、
+                                // 半径が大きすぎると手前の壁際で止まってしまう (CG01DadShowBibleVerse)。
+                                if pack.pack_type == PackType::Travel
+                                    && self.refr_details.contains_key(&goal)
+                                {
+                                    (pldt_radius as f32).min(24.0)
+                                } else {
+                                    pldt_radius as f32
+                                }
                             } else {
                                 10.0
                             };
@@ -828,7 +961,43 @@ impl AiManager {
                     // Escort ではロケーション (PLDT) であり、Escort の
                     // goal_form_id が返す護衛対象 (PTDT) ではない
                     // (護衛は対象を目的地へ連れて行く手続きのため)。
-                    let path_goal = completion_goal.or(new_goal);
+                    let path_goal = if pack.pack_type == PackType::Patrol {
+                        // 02節 U5 是正: Patrol は XLKR (linked_refs) チェーンに沿って巡回先を進める。
+                        if state.patrol_target.is_none() {
+                            state.patrol_target =
+                                pack.location.as_ref().and_then(|l| l.form_id).or(new_goal);
+                        }
+                        if let (Some(cur_marker), Some(pos)) = (state.patrol_target, actor_pos) {
+                            let m_pos = actor_positions
+                                .get(&cur_marker)
+                                .copied()
+                                .or_else(|| self.refr_positions.get(&cur_marker).copied());
+                            if let Some(mp) = m_pos {
+                                if pos.distance(mp) <= 48.0 {
+                                    if let Some(&next_marker) = vm.linked_refs.get(&cur_marker) {
+                                        state.patrol_target = Some(next_marker);
+                                        state.current_path = None;
+                                        state.path_for = None;
+                                    }
+                                }
+                            }
+                        }
+                        state.patrol_target
+                    } else {
+                        state.patrol_target = None;
+                        completion_goal.or(new_goal)
+                    };
+                    // Follow パッケージは追従対象が大きく移動したら経路を再算出する。
+                    if pack.pack_type == PackType::Follow && state.current_path.is_some() {
+                        if let Some(goal) = path_goal {
+                            if let Some(&goal_pos) = actor_positions.get(&goal) {
+                                if state.path_anchor.1.distance(goal_pos) > 120.0 {
+                                    state.current_path = None;
+                                    state.path_for = None;
+                                }
+                            }
+                        }
+                    }
                     if !state.package_completed && state.current_path.is_none() {
                         if let (Some(goal), Some(pos)) = (path_goal, actor_pos) {
                             let goal_pos = actor_positions
@@ -862,6 +1031,51 @@ impl AiManager {
                                     if let Some(path) = &state.current_path {
                                         println!("[AiManager] NPC 0x{:08X} の経路を算出しました (Waypoints: {})", state.form_id.0, path.points.len());
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    // Wander / Sandbox 手続き: 経路未保持かつ一定周期ごとに PLDT 半径内の
+                    // 巡回目標点を算出して NavMesh 経路を生成する (02節 AI 補完)。
+                    if matches!(pack.pack_type, PackType::Wander | PackType::Sandbox)
+                        && !state.package_completed
+                        && state.current_path.is_none()
+                    {
+                        if let Some(pos) = actor_pos {
+                            let phase = (self.update_tick + (state.form_id.0 as u64 & 0x7F)) % 180;
+                            if phase == 0 {
+                                let anchor = pack
+                                    .location
+                                    .as_ref()
+                                    .and_then(|l| l.form_id)
+                                    .and_then(|id| {
+                                        actor_positions
+                                            .get(&id)
+                                            .copied()
+                                            .or_else(|| self.refr_positions.get(&id).copied())
+                                    })
+                                    .unwrap_or(pos);
+                                let radius = pack
+                                    .location
+                                    .as_ref()
+                                    .map(|l| l.radius as f32)
+                                    .unwrap_or(256.0)
+                                    .clamp(96.0, 512.0);
+                                let seed = (self.update_tick
+                                    .wrapping_mul(6364136223846793005)
+                                    ^ (state.form_id.0 as u64).wrapping_mul(1442695040888963407))
+                                    as u32;
+                                let angle = ((seed & 0xFFFF) as f32 / 65536.0) * std::f32::consts::TAU;
+                                let dist = (0.35 + (((seed >> 16) & 0xFFFF) as f32 / 65536.0) * 0.65)
+                                    * radius;
+                                let dest = anchor + glam::Vec3::new(angle.cos() * dist, angle.sin() * dist, 0.0);
+                                if let Some(path) = Self::compute_path(nav_graph, pos, dest) {
+                                    state.current_path = Some(path);
+                                    state.path_target_index = 0;
+                                    state.path_for = Some(pack_id);
+                                    state.path_anchor = (pos, dest);
+                                    state.path_exhausted = false;
                                 }
                             }
                         }
@@ -1064,7 +1278,14 @@ impl AiManager {
         let (Some((sm, st)), Some((em, et))) = (best_start, best_end) else {
             return None;
         };
-        fo3_navigation::astar::find_path(nav_graph, sm, st, em, et)
+        let mut path = fo3_navigation::astar::find_path(nav_graph, sm, st, em, et)?;
+        if let Some(last) = path.points.last().copied() {
+            let horiz = (end_pos.x - last.x).hypot(end_pos.y - last.y);
+            if horiz > 2.0 && horiz <= 192.0 && (end_pos.z - last.z).abs() <= 96.0 {
+                path.points.push(glam::Vec3::new(end_pos.x, end_pos.y, last.z));
+            }
+        }
+        Some(path)
     }
 }
 

@@ -205,3 +205,38 @@ const LIMB_CONDITION_AVS: [(u32, &str); 7] = [
     (30, "rightmobilitycondition"),
     (31, "braincondition"),
 ];
+
+/// HUD の装備武器・残弾・耐久度 (CND) スナップショット。
+/// 参照元: `menus/main/hud_main_menu.xml` (`ActionPoints` 分岐)。
+#[derive(Debug, Clone, PartialEq)]
+pub struct HudWeaponStatus {
+    /// 装備中武器の FormID。
+    pub weapon_id: FormId,
+    /// 装備中武器の耐久度割合 (`0.0..=1.0`)。
+    pub condition: f32,
+    /// 弾薬使用武器の `(装填中弾数, 予備弾数)`。弾薬不要武器は `None`。
+    pub ammo: Option<(u32, u32)>,
+    /// 抜刀中フラグ (`player.attack.is_drawn()`)。
+    pub weapon_drawn: bool,
+}
+
+/// 装備中武器の HUD 表示用スナップショットを構築する。
+/// 未装備または武器レコード未解決の場合は `None`。
+pub fn hud_weapon_status(game: &GameState) -> Option<HudWeaponStatus> {
+    let weapon_id = game.combat.equipped_player_weapon()?;
+    let rec = game.master_context.weapon_map.get(&weapon_id)?;
+    let condition = game.inventory.get_condition(weapon_id);
+    let weapon_drawn = game.player.attack.is_drawn();
+    let ammo = rec.ammo_id.filter(|id| id.0 != 0).map(|ammo_id| {
+        let total = game.inventory.get_count(ammo_id);
+        let loaded = game.player.attack.loaded_ammo.min(total);
+        let reserve = total.saturating_sub(loaded);
+        (loaded, reserve)
+    });
+    Some(HudWeaponStatus {
+        weapon_id,
+        condition,
+        ammo,
+        weapon_drawn,
+    })
+}

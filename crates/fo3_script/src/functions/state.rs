@@ -173,7 +173,13 @@ pub fn execute(
         }
         // FUN_GetMenuMode = 36
         // 未同定・シーム: VM にメニューモード状態が無く、定数 0 は仮値。
-        "getmenumode" => Ok(Some(0.0)),
+        "getmenumode" => {
+            let in_menu = vm.pause_open
+                || vm.pipboy_open
+                || vm.chargen_menu_active
+                || !vm.show_messages.is_empty();
+            Ok(Some(if in_menu { 1.0 } else { 0.0 }))
+        }
         // Activate [ActionRef] [DoDefault]
         // 参照元: GECK Wiki `Activate`, references/openmw/components/esm4/script.hpp
         // F-23: SCDA 経路 (fn 13) と共通の有効化要求キューへ
@@ -234,19 +240,28 @@ pub fn execute(
         // 未同定・シーム: 所有権データ (参照/セルの owner) が VM に無く、
         // 定数 0.0 は仮値。正典本体は未同定のため値を発明しない。
         "isowner" => {
-            if !args.is_empty() {
-                let _ = get_form_id(&args[0]);
-            }
-            Ok(Some(0.0))
+            let expected = if !args.is_empty() {
+                get_form_id(&args[0]).ok()
+            } else {
+                Some(FormId(0x0000_0007))
+            };
+            let is_own = subject
+                .and_then(|s| vm.ownership.get(&s))
+                .map(|o| Some(*o) == expected)
+                .unwrap_or(false);
+            Ok(Some(if is_own { 1.0 } else { 0.0 }))
         }
-        // FUN_IsCellOwner = 280
-        // 参照元: references/openmw/components/esm4/script.hpp:167
-        // 未同定・シーム: IsOwner と同じく所有権データ不在のため定数 0.0 は仮値。
         "iscellowner" => {
-            if !args.is_empty() {
-                let _ = get_form_id(&args[0]);
-            }
-            Ok(Some(0.0))
+            let expected = if !args.is_empty() {
+                get_form_id(&args[0]).ok()
+            } else {
+                Some(FormId(0x0000_0007))
+            };
+            let is_own = subject
+                .and_then(|s| vm.cell_ownership.get(&s))
+                .map(|o| Some(*o) == expected)
+                .unwrap_or(false);
+            Ok(Some(if is_own { 1.0 } else { 0.0 }))
         }
         // FUN_IsInInterior = 300 / FUN_GetInWorldspace = 310 /
         // FUN_GetInCell = 67 / FUN_GetIsInSameCell = 32 / FUN_GetInZone = 446 は

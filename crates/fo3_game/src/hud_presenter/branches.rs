@@ -275,6 +275,18 @@ fn drive_info(
             "_PCButtonText",
             Value::Text(activate_key_label.to_string()),
         );
+        menu.set_dynamic(
+            "justify_center_hotrect",
+            "systemcolor",
+            Value::Text(
+                if info.is_locked {
+                    "hudalt"
+                } else {
+                    "hudmain"
+                }
+                .to_string(),
+            ),
+        );
     }
     // text_box のアンカー契約: _x は中心 (justify=center で幅の
     // 半分だけ左へ寄る)、_y は上端。

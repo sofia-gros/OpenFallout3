@@ -13,7 +13,8 @@ use crate::player_attack::actions::{
 };
 use crate::player_attack::clips::{AnimClass, MoveDir};
 use crate::player_attack::driver::{
-    class_for, gun_info, move_dir, record_for, restore_owned_clips, strike, POWER_HOLD_SECS,
+    ammo_use_of, class_for, gun_info, move_dir, record_for, restore_owned_clips, spend_ammo, strike,
+    POWER_HOLD_SECS,
 };
 use crate::player_attack::PlayerAttackPhase;
 use crate::GameState;
@@ -107,10 +108,8 @@ pub(super) fn advance_phase(
                 }
                 strike(game, seams, input, weapon);
                 let rec = record_for(game, weapon);
-                if gun_info(rec.as_ref(), class_for(game, weapon)).is_some()
-                    && game.player.attack.loaded_ammo > 0
-                {
-                    game.player.attack.loaded_ammo -= 1;
+                if let Some((ammo, _)) = gun_info(rec.as_ref(), class_for(game, weapon)) {
+                    spend_ammo(game, ammo, ammo_use_of(rec.as_ref()));
                 }
             }
             if elapsed >= total {
@@ -124,7 +123,14 @@ pub(super) fn advance_phase(
                     }
                 } else if input.attack_down {
                     if cls.map(|c| c.is_gun()).unwrap_or(false) {
-                        try_start_attack(game, seams, input, weapon, rec.as_ref(), cls, None);
+                        // 原典 weaponFlags1 bit1 (0x02): オートマチック銃のみ保持連射。
+                        let is_auto = rec
+                            .as_ref()
+                            .and_then(|r| r.dnam.as_ref())
+                            .is_some_and(|d| (d.weapon_flags1() & 0x02) != 0);
+                        if is_auto {
+                            try_start_attack(game, seams, input, weapon, rec.as_ref(), cls, None);
+                        }
                     } else if cls.is_some() {
                         game.player.attack.phase = PlayerAttackPhase::Windup { elapsed: 0.0, weapon };
                     }

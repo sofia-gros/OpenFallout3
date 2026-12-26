@@ -37,8 +37,14 @@ const JUMP_HEIGHT_MIN: f32 = 64.0;
 /// パラメータそのものに一致する。従来の移植値 350.0 は典拠が
 /// 無く、到達高さ約 893 単位・滞空約 10 秒になって天井へ
 /// 張り付く実機症状 (2026-12-18 オーナー報告) の原因だった。
+/// プレイヤー垂直運動の重力加速度 (GU/s^2)。
+/// 1m ≒ 69.9904 GU の実ゲーム単位系における地球重力 (`-9.8 m/s^2 × 69.9904 = -685.906`)。
+/// `-68.5906` では `fJumpHeightMin = 64 GU` の滞空時間が 2.73 秒（月の重力）になるため、
+/// プレイヤー運動学には実寸 GU/s^2 を用いる（滞空 0.86 秒）。
+const PLAYER_GRAVITY_Z: f32 = -685.906;
+
 fn jump_initial_velocity() -> f32 {
-    (2.0 * WORLD_GRAVITY_Z.abs() * JUMP_HEIGHT_MIN).sqrt()
+    (2.0 * PLAYER_GRAVITY_Z.abs() * JUMP_HEIGHT_MIN).sqrt()
 }
 
 /// 1フレームにシミュレーションへ渡せる最大時間（秒）。
@@ -123,6 +129,9 @@ pub struct PlayerController {
     /// プレイヤー攻撃アニメーションの駆動状態 (S-PLR-4/5/6)。
     /// 状態の定義と駆動は `crate::player_attack` が担う。
     pub attack: crate::player_attack::PlayerAttackState,
+    /// 着席中の家具 (家具 REFR FormID, 起立時の復帰足元座標)。
+    /// `Some` の間は `GetSitting` = 3 として VM へ同期される。
+    pub sitting_chair: Option<(fo3_esm::FormId, glam::Vec3)>,
 }
 
 impl PlayerController {
@@ -144,6 +153,7 @@ impl PlayerController {
             last_frame_time: Instant::now(),
             prev_camera_yaw: 0.0,
             attack: crate::player_attack::PlayerAttackState::default(),
+            sitting_chair: None,
         }
     }
 
@@ -183,6 +193,43 @@ impl PlayerController {
         // 見た目より大きな壁として移動を阻む (S19-8 の形態側)。
         if let Some(actor) = self.player_actor.as_ref() {
             self.character_controller.resize_to_scale(actor.scale);
+        }
+
+        // 着席中は移動/ジャンプ入力で起立する (同フレームのジャンプ誤発火を防止)。
+        // 入力が無い間は水平移動を止め、着席目線高で自由に周囲を見回せる。
+        if self.sitting_chair.is_some() {
+            let wants_stand =
+                input.forward || input.backward || input.left || input.right || input.jump;
+            if wants_stand {
+                if let Some((chair_id, stand_pos)) = self.sitting_chair.take() {
+                    let offset = self.character_controller.feet_offset();
+                    self.character_controller.position =
+                        stand_pos + glam::Vec3::new(0.0, 0.0, offset);
+                    self.vertical_velocity = 0.0;
+                    self.character_velocity = glam::Vec3::ZERO;
+                    println!(
+                        "[Furniture] プレイヤーが家具 0x{:08X} から起立しました",
+                        chair_id.0
+                    );
+                }
+            } else {
+                let feet_pos = self.character_controller.feet_position();
+                self.vertical_velocity = 0.0;
+                self.character_velocity = glam::Vec3::ZERO;
+                let base_h = self
+                    .player_actor
+                    .as_ref()
+                    .map(|a| a.camera_height)
+                    .unwrap_or(crate::camera::F_1ST_PERSON_CAMERA_HEIGHT);
+                self.player_camera.camera_height = base_h * 0.72;
+                self.player_camera.update_crouch(false, dt);
+                self.player_camera.update_aim(false, dt);
+                self.player_camera.update_recoil(dt);
+                self.player_camera
+                    .update(feet_pos, Some(&self.physics_world));
+                self.prev_camera_yaw = self.player_camera.yaw;
+                return dt;
+            }
         }
 
         // Fallout 3 実機標準プレイヤーカメラ（物理シミュレーション & KCC）
@@ -255,7 +302,7 @@ impl PlayerController {
                 self.vertical_velocity = 0.0;
             }
         } else {
-            self.vertical_velocity += WORLD_GRAVITY_Z * dt;
+            self.vertical_velocity += PLAYER_GRAVITY_Z * dt;
             self.vertical_velocity = self.vertical_velocity.clamp(-1200.0, 500.0);
         }
 
@@ -348,8 +395,11 @@ impl PlayerController {
             self.player_camera.camera_height = actor.camera_height;
         }
 
-        // プレイヤーカメラの更新 (しゃがみアイレベル補間 & 足元接地面基準 & 壁クリッピング回避適用)
+        // プレイヤーカメラの更新 (しゃがみアイレベル補間 & 右クリック構えズーム & 足元接地面基準 & 壁クリッピング回避)
         self.player_camera.update_crouch(input.sneak, dt);
+        let aiming = input.block_down && self.attack.is_drawn() && self.attack.can_iron_sights;
+        self.player_camera.update_aim(aiming, dt);
+        self.player_camera.update_recoil(dt);
         self.player_camera
             .update(feet_pos, Some(&self.physics_world));
 
@@ -359,15 +409,15 @@ impl PlayerController {
 
 #[cfg(test)]
 mod tests {
-    use super::{jump_initial_velocity, simulation_delta, JUMP_HEIGHT_MIN, WORLD_GRAVITY_Z};
+    use super::{jump_initial_velocity, simulation_delta, JUMP_HEIGHT_MIN, PLAYER_GRAVITY_Z};
 
     #[test]
     fn ジャンプ初速は原典式で到達高さと一致する() {
         // FUN_0096ba00 の sqrt(2·|g|·h): h = fJumpHeightMin 64.0、
-        // |g| = 68.5906 → 初速 ≒ 93.70、到達高さはちょうど 64.0。
+        // |g| = 685.906 (実ゲーム単位系 9.8 m/s^2 × 69.9904 GU/m) → 初速 ≒ 296.30、滞空 0.86s。
         let v = jump_initial_velocity();
-        assert!((v - 93.70).abs() < 0.05, "ジャンプ初速: {v}");
-        let apex = v * v / (2.0 * WORLD_GRAVITY_Z.abs());
+        assert!((v - 296.30).abs() < 0.05, "ジャンプ初速: {v}");
+        let apex = v * v / (2.0 * PLAYER_GRAVITY_Z.abs());
         assert!(
             (apex - JUMP_HEIGHT_MIN).abs() < 0.01,
             "到達高さが fJumpHeightMin と一致しない: {apex}"

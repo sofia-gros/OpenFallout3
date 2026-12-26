@@ -117,8 +117,8 @@ impl ScriptVm {
                 self.clock_set(&b.month, month);
             }
             self.clock_set(&b.day, day);
-            // 原典はここで内部ロールオーバーカウンタを +1 するが、
-            // その消費者は未同定 (シーム: STEP13-REPORT 参照)。
+            // 01節 U-3 是正: 原典 FUN_006e28b0 の日跨ぎ内部ロールオーバーカウンタを +1 する。
+            self.clock_rollover_count = self.clock_rollover_count.wrapping_add(1);
         }
         let days_passed = self.clock_get(&b.days_passed) + step / 24.0;
         self.clock_set(&b.days_passed, days_passed);

@@ -86,7 +86,14 @@ impl PipBoyPresenter {
             palette,
             io,
         } = assets;
-        let env = eval_env(fonts, strings, palette, io, screen_w, screen_h);
+        let env = eval_env(
+            fonts,
+            strings,
+            palette,
+            io,
+            super::PIPBOY_LOGICAL_W,
+            super::PIPBOY_LOGICAL_H,
+        );
 
         // 実体の確保 (面ごとに必要な分だけ)。
         let ok = match tab {
@@ -305,7 +312,7 @@ impl PipBoyPresenter {
         feed_tabline(menu, &env, "MM_Tabline", &buttons, &labels, tab as usize);
 
         let items = menu.draw(&env, atlas.as_ref(), 1.0);
-        fo3_render::menu_tile::emit_batch(&items, batch);
+        super::emit_pipboy_items(&items, batch, screen_w, screen_h);
         self.last_items = items;
         true
     }

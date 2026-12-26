@@ -159,6 +159,11 @@ impl RenderedView {
         &self.present_texture
     }
 
+    /// 提示テクスチャビュー (同一 RT 上へのタイル重ね描き `FUN_0069a8a0` 用)。
+    pub fn present_view(&self) -> &wgpu::TextureView {
+        &self.present_view
+    }
+
     /// 提示テクスチャを UI レンダラへ登録する。以後、UI バッチが
     /// `ui_key` を画像パスとして参照すると本ビューの最新フレームが
     /// サンプルされる。

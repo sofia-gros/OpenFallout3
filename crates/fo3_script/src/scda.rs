@@ -1835,26 +1835,98 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(0.0)
             }
-            // --- inventory (player; per-reference inventories are
-            //     held by the world layer, not ScriptVm) ---
+            // --- inventory (player + per-reference container_inventories) ---
             2 | 82 | 47 => {
                 let target = subject.unwrap_or(PLAYER);
-                if target != PLAYER {
-                    return self.seam(function, subject, "per-reference inventory not held by ScriptVm");
-                }
                 let item = argform(0).unwrap_or(FormId(0));
                 modelled(self);
-                match function {
-                    2 => {
-                        self.vm.add_item(item, argf(1) as u32);
-                        Value::Num(0.0)
+                if target == PLAYER {
+                    match function {
+                        2 => {
+                            self.vm.add_item(item, argf(1).max(0.0) as u32);
+                            Value::Num(0.0)
+                        }
+                        82 => {
+                            let removed = self.vm.remove_item(item, argf(1).max(0.0) as u32);
+                            Value::Num(removed as f64)
+                        }
+                        _ => Value::Num(self.vm.get_item_count(item) as f64),
                     }
-                    82 => {
-                        let removed = self.vm.remove_item(item, argf(1) as u32);
-                        Value::Num(removed as f64)
+                } else {
+                    let inv = self.vm.container_inventories.entry(target.0).or_default();
+                    match function {
+                        2 => {
+                            let count = argf(1).max(1.0) as u32;
+                            if let Some(entry) = inv.iter_mut().find(|(id, _, _)| *id == item) {
+                                entry.1 = entry.1.saturating_add(count);
+                            } else {
+                                inv.push((item, count, format!("{:08X}", item.0)));
+                            }
+                            Value::Num(0.0)
+                        }
+                        82 => {
+                            let req = argf(1).max(0.0) as u32;
+                            let mut removed = 0u32;
+                            if let Some(pos) = inv.iter().position(|(id, _, _)| *id == item) {
+                                let take = inv[pos].1.min(req);
+                                inv[pos].1 -= take;
+                                removed = take;
+                                if inv[pos].1 == 0 {
+                                    inv.remove(pos);
+                                }
+                            }
+                            Value::Num(removed as f64)
+                        }
+                        _ => {
+                            let count: u32 = inv
+                                .iter()
+                                .filter(|(id, _, _)| *id == item)
+                                .map(|(_, c, _)| *c)
+                                .sum();
+                            Value::Num(count as f64)
+                        }
                     }
-                    _ => Value::Num(self.vm.get_item_count(item) as f64),
                 }
+            }
+            173 => {
+                // RemoveAllItems [targetContainer, retainOwnership]
+                let target = subject.unwrap_or(PLAYER);
+                let dest = argform(0);
+                modelled(self);
+                if target == PLAYER {
+                    let drained: Vec<(FormId, u32)> = self.vm.inventory.drain().collect();
+                    self.vm
+                        .world_state
+                        .pending_player_inventory_ops
+                        .push(crate::world_state::PlayerInventoryOp::Clear);
+                    if let Some(d) = dest {
+                        if d == PLAYER {
+                            for (id, c) in drained {
+                                self.vm.add_item(id, c);
+                            }
+                        } else {
+                            let inv = self.vm.container_inventories.entry(d.0).or_default();
+                            for (id, c) in drained {
+                                inv.push((id, c, format!("{:08X}", id.0)));
+                            }
+                        }
+                    }
+                } else if let Some(drained) = self.vm.container_inventories.remove(&target.0) {
+                    if let Some(d) = dest {
+                        if d == PLAYER {
+                            for (id, c, _) in drained {
+                                self.vm.add_item(id, c);
+                            }
+                        } else {
+                            self.vm
+                                .container_inventories
+                                .entry(d.0)
+                                .or_default()
+                                .extend(drained);
+                        }
+                    }
+                }
+                Value::Num(0.0)
             }
             // --- object state ---
             33 => {
@@ -2031,7 +2103,15 @@ impl<'a> Env<'a> {
             }
             89 => {
                 if let Some(msg) = argform(0) {
-                    self.vm.show_messages.push(format!("{:08X}", msg.0));
+                    let msg_hex = format!("{:08X}", msg.0);
+                    if !self
+                        .vm
+                        .show_messages
+                        .iter()
+                        .any(|m| m.eq_ignore_ascii_case(&msg_hex))
+                    {
+                        self.vm.show_messages.push(msg_hex);
+                    }
                 }
                 modelled(self);
                 Value::Num(0.0)
@@ -2803,8 +2883,472 @@ impl<'a> Env<'a> {
                 modelled(self);
                 Value::Num(0.0)
             }
-            // --- everything else: explicit seam ---
-            _ => self.seam(function, subject, seam_reason(function)),
+            // --- 01節 M-1 是正: 位置・角度・施錠・生死・戦闘・派閥・スペル・パーク・統計 ---
+            5 => {
+                // GetLocked (FUN_0050f380)
+                let target = subject.or(self.ctx.self_ref);
+                modelled(self);
+                Value::Num(target.map(|t| self.vm.locked_state(t) as f64).unwrap_or(0.0))
+            }
+            65 => {
+                // GetLockLevel (FUN_0050f430)
+                let target = subject.or(self.ctx.self_ref);
+                modelled(self);
+                Value::Num(
+                    target
+                        .and_then(|t| self.vm.lock_level_of(t))
+                        .map(|l| l as f64)
+                        .unwrap_or(0.0),
+                )
+            }
+            6 | 7 => {
+                // GetPos / SetPos (Axis, [val])
+                let target = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                let axis = crate::world_state::VmWorldState::axis_index(argf(0));
+                modelled(self);
+                if function == 6 {
+                    let pos = self
+                        .vm
+                        .world_state
+                        .ref_positions
+                        .get(&target)
+                        .copied()
+                        .unwrap_or([0.0; 3]);
+                    Value::Num(pos[axis] as f64)
+                } else {
+                    let entry = self
+                        .vm
+                        .world_state
+                        .ref_positions
+                        .entry(target)
+                        .or_insert([0.0; 3]);
+                    entry[axis] = argf(1) as f32;
+                    Value::Num(0.0)
+                }
+            }
+            8 | 9 => {
+                // GetAngle / SetAngle (Axis, [deg])
+                let target = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                let axis = crate::world_state::VmWorldState::axis_index(argf(0));
+                modelled(self);
+                if function == 8 {
+                    let ang = self
+                        .vm
+                        .world_state
+                        .ref_angles
+                        .get(&target)
+                        .copied()
+                        .unwrap_or([0.0; 3]);
+                    Value::Num(ang[axis] as f64)
+                } else {
+                    let entry = self
+                        .vm
+                        .world_state
+                        .ref_angles
+                        .entry(target)
+                        .or_insert([0.0; 3]);
+                    entry[axis] = argf(1) as f32;
+                    Value::Num(0.0)
+                }
+            }
+            24 | 316 => {
+                // GetScale (24) / SetScale (316)
+                let target = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                modelled(self);
+                if function == 24 {
+                    Value::Num(
+                        self.vm
+                            .world_state
+                            .ref_scales
+                            .get(&target)
+                            .copied()
+                            .unwrap_or(1.0) as f64,
+                    )
+                } else {
+                    self.vm
+                        .world_state
+                        .ref_scales
+                        .insert(target, argf(0).clamp(0.1, 10.0) as f32);
+                    Value::Num(0.0)
+                }
+            }
+            46 => {
+                // GetDead (FUN_0050f3c0)
+                let target = subject.or(self.ctx.self_ref);
+                modelled(self);
+                let dead = target.is_some_and(|t| {
+                    self.vm.world_state.dead_refs.contains(&t)
+                        || self.vm.dead_counts.get(&t).copied().unwrap_or(0) > 0
+                });
+                Value::Num(dead as i32 as f64)
+            }
+            139 => {
+                // Kill
+                if let Some(t) = subject.or(self.ctx.self_ref) {
+                    if !self.vm.world_state.essential_actors.contains(&t) {
+                        self.vm.world_state.dead_refs.insert(t);
+                        self.vm.world_state.kill_requests.push(t);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            140 => {
+                // Resurrect
+                if let Some(t) = subject.or(self.ctx.self_ref) {
+                    self.vm.world_state.dead_refs.remove(&t);
+                    self.vm.world_state.resurrect_requests.push(t);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            3 => {
+                // SetEssential actor, flag
+                let target = argform(0).or(subject).or(self.ctx.self_ref);
+                let flag = if args.len() >= 2 { argf(1) != 0.0 } else { argf(0) != 0.0 };
+                if let Some(t) = target {
+                    if flag {
+                        self.vm.world_state.essential_actors.insert(t);
+                    } else {
+                        self.vm.world_state.essential_actors.remove(&t);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            22 => {
+                // StartCombat target
+                let actor = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                if let Some(target) = argform(0) {
+                    self.vm.world_state.combat_targets.insert(actor, target);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            23 => {
+                // StopCombat
+                let actor = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                self.vm.world_state.combat_targets.remove(&actor);
+                modelled(self);
+                Value::Num(0.0)
+            }
+            28 | 29 | 322 => {
+                // AddSpell (28) / RemoveSpell (29) / Dispel (322)
+                let actor = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                let spell = argform(0);
+                modelled(self);
+                if let Some(sp) = spell {
+                    let set = self.vm.world_state.actor_spells.entry(actor).or_default();
+                    let changed = if function == 28 {
+                        set.insert(sp)
+                    } else {
+                        set.remove(&sp)
+                    };
+                    Value::Num(changed as i32 as f64)
+                } else {
+                    Value::Num(0.0)
+                }
+            }
+            50 => {
+                // GetTalkedToPC
+                let target = subject.or(self.ctx.self_ref);
+                modelled(self);
+                Value::Num(
+                    target
+                        .is_some_and(|t| self.vm.world_state.talked_to_pc.contains(&t))
+                        as i32 as f64,
+                )
+            }
+            90 => {
+                // SetAlert flag
+                if let Some(t) = subject.or(self.ctx.self_ref) {
+                    if argf(0) != 0.0 {
+                        self.vm.world_state.alerted_actors.insert(t);
+                    } else {
+                        self.vm.world_state.alerted_actors.remove(&t);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            120 | 121 | 168 => {
+                // SetEnemy (120) / SetAlly (121) / SetFactionReaction (168)
+                if let (Some(f1), Some(f2)) = (argform(0), argform(1)) {
+                    let val = match function {
+                        120 => -100,
+                        121 => 100,
+                        _ => argf(2) as i32,
+                    };
+                    self.vm.world_state.faction_reactions.insert((f1, f2), val);
+                    self.vm.world_state.faction_reactions.insert((f2, f1), val);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            137 | 383 | 384 => {
+                // SetFactionRank (137) / AddToFaction (383) / RemoveFromFaction (384)
+                let actor = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                if let Some(fac) = argform(0) {
+                    if function == 384 {
+                        self.vm.world_state.actor_faction_ranks.remove(&(actor, fac));
+                    } else {
+                        let rank = if args.len() >= 2 { argf(1) as i8 } else { 0 };
+                        self.vm
+                            .world_state
+                            .actor_faction_ranks
+                            .insert((actor, fac), rank);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            203 | 204 => {
+                // GetDestroyed (203) / SetDestroyed (204)
+                let target = subject.or(self.ctx.self_ref);
+                modelled(self);
+                if function == 203 {
+                    Value::Num(
+                        target.is_some_and(|t| self.vm.world_state.destroyed_refs.contains(&t))
+                            as i32 as f64,
+                    )
+                } else {
+                    if let Some(t) = target {
+                        if argf(0) != 0.0 {
+                            self.vm.world_state.destroyed_refs.insert(t);
+                        } else {
+                            self.vm.world_state.destroyed_refs.remove(&t);
+                        }
+                    }
+                    Value::Num(0.0)
+                }
+            }
+            211 | 236 | 241 | 243 | 443 | 453 => {
+                // SetForceSneak / SetGhost / SetUnconscious / SetRestrained / MarkForDelete / SetPlayerTeammate
+                if let Some(t) = subject.or(self.ctx.self_ref) {
+                    let on = if function == 443 { true } else { argf(0) != 0.0 };
+                    let set = match function {
+                        211 => &mut self.vm.world_state.force_sneak_actors,
+                        236 => &mut self.vm.world_state.ghost_actors,
+                        241 => &mut self.vm.world_state.unconscious_actors,
+                        243 => &mut self.vm.world_state.restrained_actors,
+                        443 => &mut self.vm.world_state.marked_for_delete,
+                        _ => &mut self.vm.world_state.player_teammates,
+                    };
+                    if on {
+                        set.insert(t);
+                    } else {
+                        set.remove(&t);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            242 | 244 => {
+                // GetUnconscious (242) / GetRestrained (244)
+                let target = subject.or(self.ctx.self_ref);
+                modelled(self);
+                let hit = target.is_some_and(|t| {
+                    if function == 242 {
+                        self.vm.world_state.unconscious_actors.contains(&t)
+                    } else {
+                        self.vm.world_state.restrained_actors.contains(&t)
+                    }
+                });
+                Value::Num(hit as i32 as f64)
+            }
+            238 | 239 => {
+                // EquipItem (238) / UnequipItem (239)
+                // 根拠: OpenFallout3-source FUN_0053cf40 / FUN_0053d170 —
+                // 装備ストアは vm.equipped_items へ一本化し、プレイヤー対象は
+                // pending_player_equip_ops でエンジンへ反映する。
+                let actor = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                if let Some(item) = argform(0) {
+                    if function == 238 {
+                        self.vm.equip_item(actor, item);
+                    } else {
+                        self.vm.unequip_item(actor, item);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            311 | 312 => {
+                // ModPCMiscStat (311) / GetPCMiscStat (312)
+                let stat = argf(0) as u16;
+                modelled(self);
+                if function == 311 {
+                    let delta = argf(1) as i32;
+                    let entry = self.vm.world_state.misc_stats.entry(stat).or_insert(0);
+                    *entry = entry.saturating_add(delta);
+                    Value::Num(0.0)
+                } else {
+                    Value::Num(
+                        self.vm
+                            .world_state
+                            .misc_stats
+                            .get(&stat)
+                            .copied()
+                            .unwrap_or(0) as f64,
+                    )
+                }
+            }
+            336 => {
+                // ResetHealth
+                let target = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                if let Some(av) = fo3_esm::actor_values::av_index_of("Health") {
+                    self.vm
+                        .actor_values_by_index
+                        .entry(target)
+                        .or_default()
+                        .insert(av as u16, 100.0);
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            374 | 424 => {
+                // AddPerk (374) / RemovePerk (424)
+                let actor = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                if let Some(perk) = argform(0) {
+                    let map = self.vm.world_state.actor_perks.entry(actor).or_default();
+                    if function == 374 {
+                        let rank = map.entry(perk).or_insert(0);
+                        *rank = rank.saturating_add(1);
+                    } else {
+                        map.remove(&perk);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            375 => {
+                // RewardXP
+                let xp = argf(0).max(0.0);
+                self.vm.world_state.player_xp += xp;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            380 | 381 | 382 => {
+                // AddNote (380) / RemoveNote (381) / GetHasNote (382)
+                let note = argform(0);
+                modelled(self);
+                match (function, note) {
+                    (380, Some(n)) => {
+                        self.vm.world_state.player_notes.insert(n);
+                        Value::Num(0.0)
+                    }
+                    (381, Some(n)) => {
+                        self.vm.world_state.player_notes.remove(&n);
+                        Value::Num(0.0)
+                    }
+                    (382, Some(n)) => {
+                        Value::Num(self.vm.world_state.player_notes.contains(&n) as i32 as f64)
+                    }
+                    _ => Value::Num(0.0),
+                }
+            }
+            395 => {
+                // SetActorsAI flag
+                if let Some(t) = subject.or(self.ctx.self_ref) {
+                    if argf(0) == 0.0 {
+                        self.vm.world_state.actors_ai_disabled.insert(t);
+                    } else {
+                        self.vm.world_state.actors_ai_disabled.remove(&t);
+                    }
+                }
+                modelled(self);
+                Value::Num(0.0)
+            }
+            437 => {
+                // ExitGame
+                self.vm.world_state.exit_game_requested = true;
+                modelled(self);
+                Value::Num(0.0)
+            }
+            516 => {
+                // RewardKarma (AV 0x17 = 23)
+                let delta = argf(0);
+                let map = self.vm.actor_values_by_index.entry(PLAYER).or_default();
+                let entry = map.entry(23).or_insert(0.0);
+                *entry = (*entry + delta).clamp(-1000.0, 1000.0);
+                modelled(self);
+                Value::Num(0.0)
+            }
+            18 => {
+                // GetCurrentTime (FN_GET_CURRENT_TIME = 18)
+                modelled(self);
+                let h = self
+                    .vm
+                    .globals
+                    .get("GameHour")
+                    .or_else(|| self.vm.globals.get("gamehour"))
+                    .copied()
+                    .unwrap_or(12.0) as f64;
+                Value::Num(h)
+            }
+            36 => {
+                // MenuMode (FN_MENU_MODE = 36)
+                modelled(self);
+                let in_menu = self.vm.pause_open
+                    || self.vm.pipboy_open
+                    || !self.vm.show_messages.is_empty();
+                Value::Num(in_menu as i32 as f64)
+            }
+            71 => {
+                // GetInFaction (FN_GET_IN_FACTION = 71)
+                let actor = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                let in_fac = argform(0).is_some_and(|fac| {
+                    self.vm
+                        .world_state
+                        .actor_faction_ranks
+                        .get(&(actor, fac))
+                        .is_some_and(|&r| r >= 0)
+                });
+                modelled(self);
+                Value::Num(in_fac as i32 as f64)
+            }
+            72 | 136 => {
+                // GetIsID (72) / GetIsReference (136)
+                let target = subject.or(self.ctx.self_ref);
+                let matched = match (target, argform(0)) {
+                    (Some(a), Some(b)) => a == b,
+                    _ => false,
+                };
+                modelled(self);
+                Value::Num(matched as i32 as f64)
+            }
+            77 => {
+                // GetRandomPercent (FN_GET_RANDOM_PERCENT = 77)
+                modelled(self);
+                Value::Num(crate::functions::math::canon_random_index(100) as f64)
+            }
+            80 => {
+                // GetLevel (FN_GET_LEVEL = 80)
+                let target = subject.or(self.ctx.self_ref).unwrap_or(PLAYER);
+                let key = format!("{:08X}.level", target.0);
+                let lvl = self.vm.locals.get(&key).copied().unwrap_or(1.0) as f64;
+                modelled(self);
+                Value::Num(lvl)
+            }
+            141 => {
+                // IsTalking (FN_IS_TALKING = 141)
+                modelled(self);
+                Value::Num((!self.vm.say_queue.is_empty()) as i32 as f64)
+            }
+            // --- 拡張 SCDA 命令群 (scda_extended.rs: 名前付き 53 + クエリ 38) ---
+            _ => {
+                if let Some(val) = crate::scda_extended::dispatch_extended(
+                    self.vm,
+                    self.ctx,
+                    subject,
+                    function,
+                    args,
+                ) {
+                    modelled(self);
+                    val
+                } else {
+                    self.seam(function, subject, seam_reason(function))
+                }
+            }
         }
     }
 }

@@ -17,7 +17,7 @@ struct LightingUniform {
     dir_light_dir: vec4<f32>,
     fog_color_near: vec4<f32>,
     fog_far_power: vec4<f32>,
-    point_lights: array<PointLight, 16>,
+    point_lights: array<PointLight, 32>,
 };
 
 struct ModelUniform {
@@ -152,11 +152,12 @@ fn vs_main(in: VertexInput) -> VertexOutput {
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    var tex_color = textureSample(t_diffuse, s_diffuse, in.uv);
+    let tex_color = textureSample(t_diffuse, s_diffuse, in.uv);
+    let base_color = tex_color * in.color * model.tint_color;
 
-    // NiAlphaProperty アルファテスト (Gamebryo 2.6 仕様)
+    // NiAlphaProperty アルファテスト (Gamebryo 2.6 仕様: 髪カットアウト等)
     if (model.alpha_test != 0u) {
-        let alpha = tex_color.a;
+        let alpha = base_color.a;
         let thresh = model.alpha_threshold;
         var test_passed: bool = true;
         switch (model.alpha_test_func) {
@@ -175,41 +176,59 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
-    // 法線マップ (接空間 -> ワールド空間)
+    // 法線マップ (接空間 -> ワールド空間; 接線無しメッシュの NaN 防止ガード付き)
     let n_sample = textureSample(t_normal, s_diffuse, in.uv);
-    let t_norm = normalize(in.world_tangent);
-    let b_norm = normalize(in.world_bitangent);
-    let g_norm = normalize(in.world_normal);
-
-    var n_local = n_sample.xyz * 2.0 - 1.0;
-    n_local = vec3<f32>(n_local.x, -n_local.y, n_local.z);
-    let N = normalize(t_norm * n_local.x + b_norm * n_local.y + g_norm * n_local.z);
+    var N = normalize(in.world_normal);
+    let t_len = length(in.world_tangent);
+    let b_len = length(in.world_bitangent);
+    if (t_len > 0.01 && b_len > 0.01) {
+        let t_norm = in.world_tangent / t_len;
+        let b_norm = in.world_bitangent / b_len;
+        // 11節 B1 是正: shader.wgsl と法線マップ Y 軸符号を統一 (Y 反転を廃止)。
+        let n_local = normalize(n_sample.xyz * 2.0 - 1.0);
+        N = normalize(t_norm * n_local.x + b_norm * n_local.y + N * n_local.z);
+    }
 
     let gloss = n_sample.a;
-
-    // ディレクショナルライト (太陽光 / 主光源)
-    let L = normalize(-lighting.dir_light_dir.xyz);
     let V = normalize(camera.camera_pos.xyz - in.world_pos);
-    let H = normalize(L + V);
+    // shader.wgsl と統一: NiMaterialProperty の glossiness を使用 (K6 是正)
+    let spec_power = max(model.specular_color.w, 1.0);
+    let is_skin = model.has_glow_map == 2u;
+    let n_dot_v = clamp(dot(N, V), 0.0, 1.0);
+    let skin_rim_base = (1.0 - n_dot_v) * (1.0 - n_dot_v) * 0.5;
 
-    let NdotL = max(dot(N, L), 0.0);
-    let shadow = shadow_factor(in.world_pos);
-    let diff = lighting.dir_light_color.rgb * NdotL * shadow;
-
-    // Blinn-Phong スペキュラ (Fallout 3: 20.0 * gloss^2)
-    let NdotH = max(dot(N, H), 0.0);
-    let spec_power = max(1.0, 32.0 * gloss);
-    let spec_intensity = pow(NdotH, spec_power) * gloss;
-    let spec = lighting.dir_light_color.rgb * model.specular_color.rgb * spec_intensity * shadow;
+    // ディレクショナルライト (太陽光 / 主光源; shader.wgsl と符号・ゼロ長ガードを統一)
+    var diff = vec3<f32>(0.0);
+    var spec = vec3<f32>(0.0);
+    let dir_len = length(lighting.dir_light_dir.xyz);
+    if (dir_len > 0.001) {
+        let L = lighting.dir_light_dir.xyz / dir_len;
+        let raw_ndotl = dot(N, L);
+        let NdotL = max(raw_ndotl, 0.0);
+        let shadow = shadow_factor(in.world_pos);
+        diff = lighting.dir_light_color.rgb * NdotL * shadow;
+        if (is_skin) {
+            // 原典 shaderpackage017.sdp SKIN2000.pso 準拠
+            let v_dot_neg_l = clamp(dot(V, -L), 0.0, 1.0);
+            diff += lighting.dir_light_color.rgb * (v_dot_neg_l * skin_rim_base * shadow);
+        }
+        if (NdotL > 0.0 && gloss > 0.01) {
+            let H = normalize(L + V);
+            let NdotH = max(dot(N, H), 0.0);
+            let spec_intensity = pow(NdotH, spec_power) * gloss;
+            spec = lighting.dir_light_color.rgb * model.specular_color.rgb * spec_intensity * shadow;
+        }
+    }
 
     // 点光源の累積
     var point_diffuse = vec3<f32>(0.0);
     var point_specular = vec3<f32>(0.0);
+    let num_lights = min(u32(lighting.fog_far_power.z), 32u);
 
-    for (var i = 0u; i < 16u; i = i + 1u) {
+    for (var i = 0u; i < num_lights; i = i + 1u) {
         let p_pos = lighting.point_lights[i].pos_radius.xyz;
         let radius = lighting.point_lights[i].pos_radius.w;
-        if (radius <= 0.0) {
+        if (radius <= 0.001) {
             continue;
         }
         let p_color = lighting.point_lights[i].color_falloff.rgb;
@@ -221,29 +240,44 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         }
 
         let p_dir = to_light / dist;
-        let atten = 1.0 - (dist / radius);
-        let smooth_atten = atten * atten;
+        // 11節 B1 是正: shader.wgsl と点光源減衰式を統一 (LIGH falloff 指数を使用)。
+        let falloff = max(lighting.point_lights[i].color_falloff.w, 0.0);
+        let norm_dist = clamp(dist / radius, 0.0, 1.0);
+        let smooth_atten = pow(1.0 - norm_dist, falloff);
 
-        let p_ndotl = max(dot(N, p_dir), 0.0);
+        let raw_p = dot(N, p_dir);
+        let p_ndotl = max(raw_p, 0.0);
         point_diffuse += p_color * p_ndotl * smooth_atten;
+        if (is_skin) {
+            // 原典 shaderpackage017.sdp SKIN2000.pso 準拠
+            let v_dot_neg_l = clamp(dot(V, -p_dir), 0.0, 1.0);
+            point_diffuse += p_color * (smooth_atten * v_dot_neg_l * skin_rim_base);
+        }
 
-        let p_h = normalize(p_dir + V);
-        let p_ndoth = max(dot(N, p_h), 0.0);
-        let p_spec_int = pow(p_ndoth, spec_power) * gloss;
-        point_specular += p_color * model.specular_color.rgb * p_spec_int * smooth_atten;
+        if (p_ndotl > 0.0 && gloss > 0.01) {
+            let p_h = normalize(p_dir + V);
+            let p_ndoth = max(dot(N, p_h), 0.0);
+            let p_spec_int = pow(p_ndoth, spec_power) * gloss;
+            point_specular += p_color * model.specular_color.rgb * p_spec_int * smooth_atten;
+        }
     }
 
-    // 環境光 + ディフューズ + スペキュラ + エミッシブ合成
+    // 自己発光 (has_glow_map == 1u のみグローマップを適用; 11節 B11 是正)
+    var emissive_light = model.emissive_color.rgb * model.emissive_color.w;
+    if (model.has_glow_map == 1u) {
+        let glow_sample = textureSample(t_glow, s_diffuse, in.uv);
+        let emissive_base = select(emissive_light, vec3<f32>(model.emissive_color.w), dot(emissive_light, emissive_light) < 1e-6);
+        emissive_light = glow_sample.rgb * emissive_base;
+    }
+
+    // 環境光 + ディフューズ + スペキュラ + エミッシブ合成 (07節 U4 是正: 3u = NoLighting 無照明)
     let ambient = lighting.ambient_color.rgb;
     let total_light = ambient + diff + point_diffuse;
-    let tinted_tex = tex_color.rgb * model.tint_color.rgb;
-    var final_color = tinted_tex * in.color.rgb * total_light + spec + point_specular + model.emissive_color.rgb;
-
-    // グローマップ (自己発光テクスチャ)
-    if (model.has_glow_map != 0u) {
-        let glow_color = textureSample(t_glow, s_diffuse, in.uv);
-        final_color += glow_color.rgb * tinted_tex;
-    }
+    var final_color = select(
+        base_color.rgb * total_light + spec + point_specular + emissive_light,
+        base_color.rgb + emissive_light,
+        model.has_glow_map == 3u,
+    );
 
     // 距離フォグ (Fallout 3 指数フォグ)
     let fog_near = lighting.fog_color_near.w;
@@ -257,5 +291,5 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         final_color = mix(final_color, lighting.fog_color_near.rgb, fog_amount);
     }
 
-    return vec4<f32>(final_color, tex_color.a * model.fade_alpha);
+    return vec4<f32>(final_color, base_color.a * model.fade_alpha);
 }

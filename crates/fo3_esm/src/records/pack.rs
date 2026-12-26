@@ -36,6 +36,8 @@ pub const FLAG_UNLOCK_DOORS_AT_START: u32 = 0x0000_0010;
 pub const FLAG_LOCK_DOORS_AT_END: u32 = 0x0000_0020;
 /// パッケージ終了時にドアを解錠する
 pub const FLAG_UNLOCK_DOORS_AT_END: u32 = 0x0000_0040;
+/// パッケージ移動中は常に走行する (`Always Run`, PKDT bit 9)
+pub const FLAG_ALWAYS_RUN: u32 = 0x0000_0200;
 
 /// パッケージの動作種別 (AI Package Type)。
 /// 番号は FO3 実データで検証済み (種別固有サブレコードとの共起による)。

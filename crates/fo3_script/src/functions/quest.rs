@@ -556,6 +556,8 @@ mod tests {
             &mut vm,
         )
         .unwrap();
+        // 原典 TESQuest::FUN_0055cac0 (01節 I-2): ResetQuest は完了ビット等を落とすが
+        // 現在ステージ (+0x60) には触れない。
         assert_eq!(
             execute(
                 "getstage",
@@ -564,7 +566,7 @@ mod tests {
                 &mut vm
             )
             .unwrap(),
-            Some(0.0)
+            Some(20.0)
         );
         assert_eq!(
             execute(

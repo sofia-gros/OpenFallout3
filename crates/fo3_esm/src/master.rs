@@ -39,7 +39,7 @@ use crate::records::ench::EnchantmentRecord;
 use crate::records::ingr::IngredientRecord;
 use crate::records::mgef::MagicEffectRecord;
 use crate::records::misc_items::AlchRecord;
-use crate::records::items::{ContRecord, MiscRecord};
+use crate::records::items::{ContRecord, FurnRecord, MiscRecord};
 use crate::records::misc_items::{BookRecord, KeymRecord};
 use crate::records::spel::SpellRecord;
 use crate::records::water::{PwatRecord, WatrRecord};
@@ -103,6 +103,8 @@ pub struct EsmMasterContext {
     /// FormID から Idle アニメーションレコードへのマップ (IDLE)
     /// PACK の `IDLA` (Idle Collection) が参照し、`MODL` に KF ファイルパスを持つ
     pub idle_map: HashMap<FormId, IdleRecord>,
+    /// ANIO (AnimObject) 辞書: `IDLE FormID (DATA) -> MODL パス一覧`
+    pub anio_by_idle: HashMap<FormId, Vec<String>>,
     /// FormID からメッセージレコードへのマップ (MESG)
     pub mesg_map: HashMap<FormId, MesgRecord>,
     /// EditorID (大文字正規化) から Message FormID へのインデックス
@@ -206,6 +208,8 @@ pub struct EsmMasterContext {
     /// FormID からコンテナレコードへのマップ (CONT、S-GUI-22)。
     /// 配置コンテナの初期中身 (CNTO) と表示名の供給源。
     pub cont_map: HashMap<FormId, ContRecord>,
+    /// FormID から家具レコードへのマップ (FURN、原典 `FUN_004add50` の `MNAM` 有効マーカーマスク供給源)。
+    pub furn_map: HashMap<FormId, FurnRecord>,
     /// FormID からその他アイテムレコードへのマップ (MISC、S-GUI-22)。
     /// 重量/価値表示の供給源。
     pub misc_map: HashMap<FormId, MiscRecord>,
@@ -213,6 +217,8 @@ pub struct EsmMasterContext {
     pub book_map: HashMap<FormId, BookRecord>,
     /// FormID から鍵レコードへのマップ (KEYM、S-GUI-22)。
     pub keym_map: HashMap<FormId, KeymRecord>,
+    /// FormID から FormList (`FLST`) の `LNAM` 要素列へのマップ (修理対象リスト `REPL` 等)。
+    pub form_list_map: HashMap<FormId, Vec<FormId>>,
     /// 各レコードの「勝ちコピー」を定義したプラグイン位置。
     ///
     /// レコード内部参照の全体化 (S13-9 〜 S13-11) の所有者は、キー
@@ -424,6 +430,7 @@ impl EsmMasterContext {
         let edid_map = reader.read_all_edid_map().unwrap_or_default();
         let pack_map = reader.read_all_packages_map().unwrap_or_default();
         let idle_map = reader.read_all_idles_map().unwrap_or_default();
+        let anio_by_idle = reader.read_all_anios_map().unwrap_or_default();
         let mesg_map = reader.read_all_messages_map().unwrap_or_default();
         let soun_map = reader.read_all_sounds_map().unwrap_or_default();
         let (topic_map, info_map) = reader.read_all_dialogues_map().unwrap_or_default();
@@ -476,8 +483,10 @@ impl EsmMasterContext {
         // コンテナとアイテム詳細 (S-GUI-22): CONT の CNTO と
         // MISC / BOOK / KEYM の重量・価値。
         let cont_map = reader.read_container_map().unwrap_or_default();
+        let furn_map = reader.read_furniture_map().unwrap_or_default();
         let (misc_map, book_map, keym_map) =
             reader.read_item_detail_maps().unwrap_or_default();
+        let form_list_map = reader.read_form_list_map().unwrap_or_default();
         // セル／ワールドスペース索引 (Step 19): CELL / WRLD 階層の
         // ヘッダー走査。失敗しても既存マップ群の構築は妨げない。
         let cell_scan = reader.scan_cell_index().unwrap_or_default();
@@ -507,6 +516,7 @@ impl EsmMasterContext {
             edid_map,
             pack_map,
             idle_map,
+            anio_by_idle,
             mesg_map,
             mesg_edid_map: HashMap::new(),
             soun_map,
@@ -559,9 +569,11 @@ impl EsmMasterContext {
             tact_map,
             aspc_map,
             cont_map,
+            furn_map,
             misc_map,
             book_map,
             keym_map,
+            form_list_map,
             record_provenance: HashMap::new(),
             cell_index,
             cell_scan,
@@ -977,6 +989,14 @@ impl EsmMasterContext {
             };
             gz_ref_opt(order, owner, &mut keym.script_id);
         }
+        for (key, entries) in self.form_list_map.iter_mut() {
+            let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
+                continue;
+            };
+            for id in entries.iter_mut() {
+                *id = gz_ref(order, owner, *id);
+            }
+        }
         for (key, lvlc) in self.leveled_creature_map.iter_mut() {
             let Some(owner) = record_owner(&self.record_provenance, order, *key) else {
                 continue;
@@ -1290,6 +1310,16 @@ impl EsmMasterContext {
         }
         merge_map(&mut self.pack_map, part.pack_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.idle_map, part.idle_map, order, plugin, &mut self.record_provenance);
+        for (k, vs) in part.anio_by_idle {
+            if let Some(global) = order.globalize(plugin, k) {
+                let entry = self.anio_by_idle.entry(global).or_default();
+                for v in vs {
+                    if !entry.iter().any(|p| p.eq_ignore_ascii_case(&v)) {
+                        entry.push(v);
+                    }
+                }
+            }
+        }
         merge_map(&mut self.mesg_map, part.mesg_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.soun_map, part.soun_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.info_map, part.info_map, order, plugin, &mut self.record_provenance);
@@ -1407,9 +1437,11 @@ impl EsmMasterContext {
         merge_map(&mut self.tact_map, part.tact_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.aspc_map, part.aspc_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.cont_map, part.cont_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.furn_map, part.furn_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.misc_map, part.misc_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.book_map, part.book_map, order, plugin, &mut self.record_provenance);
         merge_map(&mut self.keym_map, part.keym_map, order, plugin, &mut self.record_provenance);
+        merge_map(&mut self.form_list_map, part.form_list_map, order, plugin, &mut self.record_provenance);
         // GMST は EDID キー: 後続プラグインが先行を上書きする
         for (edid, value) in part.gmst_map {
             self.gmst_map.insert(edid, value);

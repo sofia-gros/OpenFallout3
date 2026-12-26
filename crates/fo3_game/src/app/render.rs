@@ -57,14 +57,16 @@ impl GameSession {
                 color: [1.0, 0.98, 0.95],
                 falloff: 1.0,
                 cell_id: None,
+                flags: 0,
             });
         }
 
-        let light_uniform = LightingUniform::from_cell_lighting_with_focus(
+        let light_uniform = LightingUniform::from_cell_lighting_with_time(
             current_lighting.as_ref(),
             &lights,
             self.camera.eye_position(),
             Some(self.camera.target),
+            self.start_time.elapsed().as_secs_f32(),
         );
         self.queue.write_buffer(
             &self.lighting_buffer,
@@ -146,11 +148,13 @@ impl GameSession {
                 occlusion_query_set: None,
             });
 
+            let vp = glam::Mat4::from_cols_array(&self.camera.build_uniform().view_proj);
             render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
-            self.scene.render_with_camera_pos(
+            self.scene.render_with_camera_and_frustum(
                 &mut render_pass,
                 &self.context,
                 Some(self.camera.eye_position()),
+                Some(vp),
             );
 
             if self.show_collision {
@@ -394,6 +398,7 @@ impl GameSession {
             let info = fo3_engine::hud_state::hud_info_prompt(&self.game);
             let enemy_health = fo3_engine::hud_state::hud_enemy_health(&self.game);
             let sneak = fo3_engine::hud_state::hud_sneak(&self.game);
+            let weapon_status = fo3_engine::hud_state::hud_weapon_status(&self.game);
             // Info 分岐の _PCButtonText: 起動キーの表示名を入力
             // 管理の逆引きで得る (S-HUD-1 (b) の未接続点の解消)。
             let activate_key_label = self
@@ -405,17 +410,22 @@ impl GameSession {
                 crosshair_visible: crosshair,
                 subtitles_visible,
                 notifications_visible: chrome_visible,
-                meters_visible: chrome_visible,
+                meters_visible: chrome_visible && !self.game.vm.in_chargen,
                 subtitles: &subtitle_texts,
                 new_notifications: &new_notifications,
                 vitals,
                 interact_focused: self.game.focused_interactable.is_some(),
                 compass: &compass,
                 info: info.as_ref(),
-                enemy_health: enemy_health.as_ref(),
+                enemy_health: if self.game.vm.in_chargen {
+                    None
+                } else {
+                    enemy_health.as_ref()
+                },
                 sneak: &sneak,
                 branches_visible: chrome_visible,
                 activate_key_label: &activate_key_label,
+                weapon: weapon_status.as_ref(),
             };
             let presenter = self
                 .hud_presenter
@@ -427,23 +437,8 @@ impl GameSession {
                 screen_w,
                 screen_h,
             );
-            if !hud_handled && subtitles_visible {
-                // フォールバック: 従来の手描き字幕のみ
-                // (クロスヘアの手描きはタイル提示への移行で廃止)。
-                // タイル提示と同じ字幕規則 (hud::hud_subtitles_visible)
-                // に従い、隠れる場面では手描きも出さない。
-                let mut y_offset = screen_h - 100.0;
-                for text in &subtitle_texts {
-                    ui_batch.add_text(
-                        self.ui_renderer.font(),
-                        text,
-                        screen_w * 0.1,
-                        y_offset,
-                        1.2,
-                        [0.2, 1.0, 0.4, 1.0],
-                    );
-                    y_offset -= 30.0;
-                }
+            if !hud_handled {
+                eprintln!("[UI] HUDMainMenu: タイル提示に失敗 (モックへは落とさない)");
             }
         }
 
@@ -523,75 +518,7 @@ impl GameSession {
                     )
                 };
                 if !tile_handled {
-                let screen_w = self.size.width as f32;
-                let screen_h = self.size.height as f32;
-                let box_w = 460.0;
-                // 本文は枠の内幅で折り返す。根拠: message_menu.xml の
-                // MM_MessageText は wrapwidth を持ち、枠は折り返した本文に
-                // 合わせて伸びるのが原典の意味論。最終的な枠寸法・装飾は
-                // タイルレンダラー (XML 駆動) へ移るが、折り返し自体は
-                // 提示意味論としてこの手描き提示でも満たす。
-                let text_lines = if mesg.text.is_empty() {
-                    Vec::new()
-                } else {
-                    // 操作名トークンの表示時置換 (タイル提示側と同一規則)。
-                    let text = crate::control_text::substitute_control_names(&mesg.text);
-                    self.ui_renderer
-                        .font()
-                        .wrap_text_lines(&text, 1.2, box_w - 60.0)
-                };
-                let text_block_h = if text_lines.is_empty() {
-                    0.0
-                } else {
-                    26.0 * text_lines.len() as f32 + 19.0
-                };
-                let box_h = 95.0 + text_block_h + (mesg.buttons.len() as f32 * 36.0);
-                let bx = (screen_w - box_w) * 0.5;
-                let by = (screen_h - box_h) * 0.5;
-
-                // Pip-Boy ウィンドウ背景 & 外枠
-                ui_batch.add_rect(bx, by, box_w, box_h, [0.02, 0.08, 0.03, 0.92]);
-                ui_batch.add_rect(bx, by, box_w, 2.0, [0.2, 1.0, 0.4, 1.0]);
-                ui_batch.add_rect(bx, by + box_h - 2.0, box_w, 2.0, [0.2, 1.0, 0.4, 1.0]);
-                ui_batch.add_rect(bx, by, 2.0, box_h, [0.2, 1.0, 0.4, 1.0]);
-                ui_batch.add_rect(bx + box_w - 2.0, by, 2.0, box_h, [0.2, 1.0, 0.4, 1.0]);
-
-                let mut cy = by + 25.0;
-                for line in &text_lines {
-                    ui_batch.add_text(
-                        self.ui_renderer.font(),
-                        line,
-                        bx + 30.0,
-                        cy,
-                        1.2,
-                        [1.0, 0.9, 0.2, 1.0],
-                    );
-                    cy += 26.0;
-                }
-                if !text_lines.is_empty() {
-                    cy += 19.0;
-                }
-
-                for (idx, btn_text) in mesg.buttons.iter().enumerate() {
-                    let btn_y = cy;
-                    ui_batch.add_rect(
-                        bx + 30.0,
-                        btn_y - 2.0,
-                        box_w - 60.0,
-                        28.0,
-                        [0.05, 0.18, 0.08, 0.85],
-                    );
-                    let label = format!("  [{}] {}", idx + 1, btn_text);
-                    ui_batch.add_text(
-                        self.ui_renderer.font(),
-                        &label,
-                        bx + 35.0,
-                        btn_y + 3.0,
-                        1.15,
-                        [0.2, 1.0, 0.4, 1.0],
-                    );
-                    cy += 34.0;
-                }
+                    eprintln!("[UI] MessageMenu: タイル提示に失敗 (モックへは落とさない)");
                 }
             }
         }
@@ -610,7 +537,12 @@ impl GameSession {
                 let presenter = self
                     .textedit_presenter
                     .get_or_insert_with(crate::menu_presenter::TextEditPresenter::new);
-                presenter.render(name, &mut ui_batch, &mut self.game.vfs, screen_w, screen_h)
+                let ok =
+                    presenter.render(name, &mut ui_batch, &mut self.game.vfs, screen_w, screen_h);
+                if ok {
+                    self.game.chargen_menu.click_zones = presenter.click_zones().to_vec();
+                }
+                ok
             }
             None => {
                 if let Some(p) = &mut self.textedit_presenter {
@@ -646,7 +578,9 @@ impl GameSession {
                     screen_w,
                     screen_h,
                 );
-                if !tile_handled {
+                if tile_handled {
+                    self.game.chargen_menu.click_zones = presenter.click_zones().to_vec();
+                } else {
                     eprintln!(
                         "SPECIALBookMenu: レンダリング済み提示に失敗 (モックへは落とさない)"
                     );
@@ -717,8 +651,8 @@ impl GameSession {
                         &self.game.chargen_menu.racesex,
                         &mut menu_batch,
                         &mut self.game.vfs,
-                        screen_w,
-                        screen_h,
+                        crate::face_presenter::MENU_CANVAS_W,
+                        crate::face_presenter::MENU_CANVAS_H,
                     );
                     if ok {
                         // マウスクリック領域を殻のマウス経路へ
@@ -773,14 +707,13 @@ impl GameSession {
                 }
             }
         }
-        if !tile_handled {
-            crate::chargen_menu::render_chargen_menu(
-                &self.game.chargen_menu,
-                &self.ui_renderer,
-                &mut ui_batch,
-                screen_w,
-                screen_h,
-            );
+        if !tile_handled
+            && !matches!(
+                self.game.chargen_menu.mode,
+                fo3_engine::chargen_menu::ChargenMode::None
+            )
+        {
+            eprintln!("[UI] CharGenMenu/TextEditMenu: タイル提示に失敗 (モックへは落とさない)");
         }
 
         // RaceSexMenu の顔領域 (レンダリング済みメニュー): 出荷
@@ -832,51 +765,18 @@ impl GameSession {
                 screen_h,
             );
             if !tile_handled {
-                let font = self.ui_renderer.font();
-                let mut cy = screen_h * 0.5 - 160.0;
-                ui_batch.add_rect(
-                    screen_w * 0.5 - 320.0,
-                    cy - 30.0,
-                    640.0,
-                    380.0,
-                    [0.02, 0.08, 0.03, 0.92],
-                );
-                ui_batch.add_text(
-                    font,
-                    &feed.title,
-                    screen_w * 0.5 - 300.0,
-                    cy,
-                    1.2,
-                    [0.2, 1.0, 0.4, 1.0],
-                );
-                cy += 28.0;
-                for row in feed.container_rows.iter().chain(feed.player_rows.iter()) {
-                    ui_batch.add_text(
-                        font,
-                        &crate::container_presenter::format_row_label(&row.name, row.count),
-                        screen_w * 0.5 - 300.0,
-                        cy,
-                        1.0,
-                        [0.9, 0.95, 0.9, 1.0],
-                    );
-                    cy += 22.0;
-                    if cy > screen_h * 0.5 + 160.0 {
-                        break;
-                    }
-                }
+                eprintln!("[UI] ContainerMenu: タイル提示に失敗 (モックへは落とさない)");
             }
         }
 
         // Pip-Boy 画面の描画 (開いているときだけ描く)。
-        // 出荷 XML のタイル提示を正とし、読み込み失敗時のみ
-        // 従来の手描き提示へフォールバックする。
-        let mut pipboy_handled = false;
+        // 出荷 XML のタイル提示のみを使用 (手描きモックへは落とさない)。
         if self.pipboy.open {
             let feed = crate::pipboy_presenter::build_feed(&self.pipboy, &self.game);
             let presenter = self
                 .pipboy_presenter
                 .get_or_insert_with(crate::pipboy_presenter::PipBoyPresenter::new);
-            pipboy_handled = presenter.render(
+            let pipboy_handled = presenter.render(
                 &self.pipboy,
                 &feed,
                 &mut ui_batch,
@@ -884,16 +784,9 @@ impl GameSession {
                 screen_w,
                 screen_h,
             );
-        }
-        if !pipboy_handled {
-            crate::pipboy_render::render_pipboy(
-                &self.pipboy,
-                &self.game,
-                &self.ui_renderer,
-                &mut ui_batch,
-                screen_w,
-                screen_h,
-            );
+            if !pipboy_handled {
+                eprintln!("[UI] PipBoyMenu: タイル提示に失敗 (モックへは落とさない)");
+            }
         }
 
         // ポーズメニュー (PauseMenu) の描画 (開いているときだけ
@@ -996,14 +889,21 @@ fn vats_limb_anchors(
         &mut name_map,
     );
     let actor_world = actor.world_transform.to_mat4();
-    target
+    let lower_map: std::collections::HashMap<String, &glam::Mat4> = name_map
+        .iter()
+        .map(|(k, v)| (k.to_ascii_lowercase(), v))
+        .collect();
+    let mut anchors: Vec<Option<(f32, f32)>> = target
         .parts
         .iter()
         .map(|part| {
             if part.node_name.is_empty() {
                 return fallback;
             }
-            match name_map.get(&part.node_name) {
+            let bone = name_map
+                .get(&part.node_name)
+                .or_else(|| lower_map.get(&part.node_name.to_ascii_lowercase()).copied());
+            match bone {
                 Some(bone) => {
                     let world = (actor_world * *bone).transform_point3(glam::Vec3::ZERO);
                     project_to_screen(camera, world, screen_w, screen_h).or(fallback)
@@ -1011,5 +911,31 @@ fn vats_limb_anchors(
                 None => fallback,
             }
         })
-        .collect()
+        .collect();
+    // 小型クリーチャー (Radroach 等) で複数部位がほぼ同一座標に重なる場合、
+    // 視認性とクリック選択性を保つよう画面空間で決定的に分散配置する。
+    let mut placed: Vec<(f32, f32)> = Vec::with_capacity(anchors.len());
+    for slot in &mut anchors {
+        if let Some((x, y)) = *slot {
+            let mut candidate = (x, y);
+            let mut step = 0usize;
+            while placed.iter().any(|&(px, py)| {
+                let dx = candidate.0 - px;
+                let dy = candidate.1 - py;
+                dx * dx + dy * dy < 52.0 * 52.0
+            }) && step < 16
+            {
+                let angle = (step as f32) * std::f32::consts::TAU / 6.0;
+                let radius = 78.0 + (step / 6) as f32 * 56.0;
+                candidate = (
+                    (x + angle.cos() * radius).clamp(160.0, (screen_w - 160.0).max(160.0)),
+                    (y + angle.sin() * radius).clamp(90.0, (screen_h - 110.0).max(90.0)),
+                );
+                step += 1;
+            }
+            *slot = Some(candidate);
+            placed.push(candidate);
+        }
+    }
+    anchors
 }

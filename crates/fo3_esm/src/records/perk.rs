@@ -14,6 +14,7 @@
 //! 意味論が未確定の部分は生バイトのまま保持する。
 
 use crate::header::RecordHeader;
+use crate::records::dial::TargetCondition;
 use crate::subrecord::Subrecord;
 use crate::types::{FormId, FourCC, SUB_CTDA, SUB_DATA, SUB_EDID, SUB_FULL, SUB_ICON, SUB_SCTX};
 use std::io;
@@ -68,6 +69,8 @@ pub struct PerkEntry {
     pub condition_run_on: Option<u8>,
     /// CTDA 条件ブロックの生バイト列
     pub conditions: Vec<Vec<u8>>,
+    /// パース済み CTDA 条件式列
+    pub parsed_conditions: Vec<TargetCondition>,
 }
 
 impl PerkEntry {
@@ -173,6 +176,7 @@ impl PerkRecord {
                             epf3: None,
                             condition_run_on: None,
                             conditions: Vec::new(),
+                            parsed_conditions: Vec::new(),
                         });
                     }
                 }
@@ -223,6 +227,9 @@ impl PerkRecord {
                 SUB_CTDA => {
                     if let Some(entry) = rec.entries.last_mut() {
                         entry.conditions.push(d.clone());
+                        if let Some(cond) = TargetCondition::parse(d) {
+                            entry.parsed_conditions.push(cond);
+                        }
                     }
                 }
                 SUB_PRKF => {}

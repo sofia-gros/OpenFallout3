@@ -106,10 +106,17 @@ fn block_on<F: std::future::Future>(fut: F) -> F::Output {
 fn headless_device() -> Option<(wgpu::Device, wgpu::Queue)> {
     let instance = wgpu::Instance::default();
     let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-        power_preference: wgpu::PowerPreference::LowPower,
-        force_fallback_adapter: true,
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        force_fallback_adapter: false,
         compatible_surface: None,
-    }))?;
+    }))
+    .or_else(|| {
+        block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::LowPower,
+            force_fallback_adapter: true,
+            compatible_surface: None,
+        }))
+    })?;
     let features = adapter.features();
     block_on(adapter.request_device(
         &wgpu::DeviceDescriptor {
@@ -123,12 +130,35 @@ fn headless_device() -> Option<(wgpu::Device, wgpu::Queue)> {
     .ok()
 }
 
+fn resolve_data_paths() -> Option<(std::path::PathBuf, std::path::PathBuf, std::path::PathBuf, std::path::PathBuf)> {
+    if let Ok(dir) = std::env::var("FO3_DATA_DIR") {
+        let base = std::path::PathBuf::from(dir);
+        let esm = base.join("Fallout3.esm");
+        let meshes = base.join("Fallout - Meshes.bsa");
+        let textures = base.join("Fallout - Textures.bsa");
+        if esm.exists() && meshes.exists() {
+            return Some((esm, base, meshes, textures));
+        }
+    }
+    let esm = Path::new(ESM_PATH).to_path_buf();
+    let meshes = Path::new(MESHES_BSA_PATH).to_path_buf();
+    if esm.exists() && meshes.exists() {
+        return Some((
+            esm,
+            Path::new(ESM_DIR).to_path_buf(),
+            meshes,
+            Path::new(TEXTURES_BSA_PATH).to_path_buf(),
+        ));
+    }
+    None
+}
+
 fn build_vfs() -> VfsManager {
+    let (_, _, meshes_p, textures_p) = resolve_data_paths().expect("data paths");
     let mut vfs = VfsManager::new();
-    let meshes = fo3_bsa::BsaArchive::open(Path::new(MESHES_BSA_PATH)).expect("open meshes bsa");
+    let meshes = fo3_bsa::BsaArchive::open(&meshes_p).expect("open meshes bsa");
     vfs.add_bsa(meshes);
-    let textures =
-        fo3_bsa::BsaArchive::open(Path::new(TEXTURES_BSA_PATH)).expect("open textures bsa");
+    let textures = fo3_bsa::BsaArchive::open(&textures_p).expect("open textures bsa");
     vfs.add_bsa(textures);
     vfs
 }
@@ -188,17 +218,18 @@ struct Rig {
 /// fo3_game app/init と同じ順序。NavMesh グラフと配置位置表の
 /// 取り込みも初期ロードと同じ点で行う)。
 fn build_rig() -> Option<Rig> {
-    if !Path::new(ESM_PATH).exists() || !Path::new(MESHES_BSA_PATH).exists() {
+    let Some((_, esm_dir_p, _, _)) = resolve_data_paths() else {
         eprintln!("実データが無いためスキップ");
         return None;
-    }
+    };
+    let esm_dir_str = esm_dir_p.to_string_lossy().into_owned();
     let (device, queue) = headless_device()?;
     let context = Arc::new(RenderContext::new(
         &device,
         wgpu::TextureFormat::Rgba8UnormSrgb,
     ));
 
-    let order = fo3_esm::LoadOrder::discover(Path::new(ESM_DIR)).expect("load order");
+    let order = fo3_esm::LoadOrder::discover(&esm_dir_p).expect("load order");
     let master = EsmMasterContext::load_from_load_order(&order).expect("load master");
     let master = Arc::new(master);
 
@@ -210,7 +241,7 @@ fn build_rig() -> Option<Rig> {
         &device,
         &queue,
         &context,
-        ESM_DIR,
+        &esm_dir_str,
         &target,
         &mut load_vfs,
         &master,
@@ -239,7 +270,7 @@ fn build_rig() -> Option<Rig> {
         dispatcher,
         master_context: master,
         vfs: build_vfs(),
-        data_dir: ESM_DIR.to_string(),
+        data_dir: esm_dir_str,
         nav_graph: fo3_navigation::NavGraph::new(),
         markers: std::mem::take(&mut loaded.markers),
         markers_by_cell: std::mem::take(&mut loaded.markers_by_cell),

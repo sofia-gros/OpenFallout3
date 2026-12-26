@@ -490,6 +490,7 @@ fn probe_hud_quads() {
     };
     let info = HudInfoPrompt {
         label: "Open Gate Door".to_string(),
+        is_locked: false,
     };
     let enemy = fo3_engine::hud_state::HudEnemyHealth {
         name: "Radroach".to_string(),
@@ -517,6 +518,7 @@ fn probe_hud_quads() {
             sneak: &sneak_on,
             branches_visible: true,
             activate_key_label: "E",
+            weapon: None,
         };
         assert!(presenter.render(&frame, &mut batch, &mut vfs, w, h));
         println!("== HUD quads at {w}x{h}: {} verts", batch.vertices.len());

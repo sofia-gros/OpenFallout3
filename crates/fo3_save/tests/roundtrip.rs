@@ -159,7 +159,7 @@ fn state_roundtrip_mapped_surface() {
     vm.scda_vars.insert((quest, 3), ScdaValue::Num(2.5));
     vm.scda_vars
         .insert((quest, 4), ScdaValue::Ref(FormId(0x0000_1111)));
-    // グローバルはキャプチャのみ (ファイルには出ない)
+    // グローバル変数表 (タイプ 3) も .fos にネイティブ往復する
     vm.globals_by_id.insert(FormId(0x0000_2222), 9.0);
 
     let meta = SaveMeta {
@@ -191,8 +191,8 @@ fn state_roundtrip_mapped_surface() {
     assert!(restored
         .script_vars
         .contains(&(quest, 4, ScriptVarValue::Ref(0x0000_1111))));
-    // 未出力面は空であることが明示される
-    assert!(restored.globals.is_empty());
+    // グローバル変数表 (タイプ 3, FUN_006d1e80) の往復を検証する
+    assert_eq!(restored.globals, vec![(FormId(0x0000_2222), 9.0)]);
 
     // 復元した状態を新しい VM へ適用できる
     let mut vm2 = ScriptVm::new();

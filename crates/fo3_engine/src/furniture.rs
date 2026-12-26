@@ -1,35 +1,20 @@
 //! 家具着席 (S-NPC-4): 椅子等の FURN 配置を目標とするパッケージで
-//! 到着した NPC を、原典の家具アイドルグループ選択で着席させる。
+//! 到着した NPC を、原典の家具マーカー・GMST オフセット・アイドルグループで着席させる。
 //!
-//! 正典 (出荷データ全数センサス、`npc-inventory-data-census.md` §3/§5):
-//! 経路上の着席は CG03DadSit と Stanley の DEMO のみ UseItemAt(8)
-//! で、残り全ては「椅子 REFR を PLDT に持つ Travel / Eat / type-0
-//! パッケージ」であり、実際の着席ポーズは汎用家具 IDLE グループが
-//! 選ぶ: SitDown グループ (0x00003BCC) の 4 子 (ChairLeftSit /
-//! ChairRightSit / ChairBackSit / ChairFrontSit →
-//! `Chair_*Enter.kf`)、StandUp グループ (0x00003BD2) の 4 子
-//! (`Chair_*Exit.kf`)、着席中の ChairDynamicIdle (0x00003BCB
-//! → `DynamicIdle_ChairSit.kf`)。従来のポートには家具機構そのものが
-//! 無く、CG02 の客・Butch・Overseer・Dad、CG03 の Brotch は全員
-//! 椅子の位置に立ったままだった。
-//!
-//! 本モジュールはグループを EDID / MODL 名からデータ駆動で解決し
-//! (FormID のハードコードはしない。SitDown / StandUp は Sitting
-//! 0x00003AF0 とは ANAM ツリーの別枝にあるため親子では引かない)、
-//! 進入クリップを選び、着席中はパッケージ IDLA があればそれを、
-//! 無ければ ChairDynamicIdle を再生し、パッケージが離れたら退出
-//! クリップを再生して通常の所有権 (パッケージ Idle / ロコモーション)
-//! へ戻す。着席位置と向きは椅子 REFR の配置そのもの (位置 + Rot.z
-//! の heading) を使う。FURN の MNAM が指す NIF 内マーカーノードの
-//! 精密オフセットは未接続 (シーム S-NPC-4 残件として台帳に残す:
-//! マーカー名は FURN レコードの MNAM にあるが、マスターコンテキスト
-//! が FURN レコードを保持していないため、公開が前提)。
+//! 原典準拠リファレンス:
+//! - `FUN_004add50` (`f3blk_004a0000_o2.cpp:278`): `FURN.MNAM` 有効マーカービットマスク
+//! - `FUN_004add90` (`f3blk_004a0000_o2.cpp:5695`): 着席マーカー種別 (10..=20)
+//! - `FUN_004ec140` / `FUN_004ec240` (`f3blk_004e0000_o2.cpp:4531`): 最寄り空きマーカー選択・ミリラジアン向き変換
+//! - `FUN_004ae080` / `FUN_004ae130` (`f3blk_004a0000_o2.cpp:11133, 17103`):
+//!   GMST `fFurnitureMarkerXXDelta{X,Y,Z}` / `HeadingDelta` による進入点→着席点変換
 
 use fo3_esm::{FormId, PackType};
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::collections::HashSet;
 
-use crate::furniture_idles::{approach_side, load_idle_clip};
+use crate::furniture_idles::{
+    approach_side, load_furniture_markers, load_idle_clip, marker_delta, marker_heading_delta,
+    select_best_marker, side_from_marker_kind,
+};
 use crate::renderer_backend::RendererBackend;
 use crate::GameState;
 
@@ -60,8 +45,9 @@ pub enum FurniturePhase {
 pub struct FurnitureUse {
     /// 着席中の家具配置 (REFR) FormID。
     pub chair: FormId,
-    /// 着席させたパッケージ。これと現在のパッケージが食い違ったら
-    /// 退出を開始する。
+    /// 使用中の BSFurnitureMarker インデックス (複数席ブースの占有管理用)。
+    pub marker_index: usize,
+    /// 着席させたパッケージ。これと現在のパッケージが食い違ったら退出を開始する。
     pub package: FormId,
     /// 進行フェーズ。
     pub phase: FurniturePhase,
@@ -69,26 +55,21 @@ pub struct FurnitureUse {
     pub side: SitSide,
     /// 現在フェーズの経過秒数 (Clamp でないクリップの完了判定用)。
     pub phase_time: f32,
+    /// 進入クリップ開始時 / 退出クリップ開始時のワールド位置・回転。
+    pub entry_pos: glam::Vec3,
+    pub entry_rot: glam::Mat3,
+    /// 着席アイドル再生中のワールド位置・回転 (`FUN_004ae080` / `FUN_004ae130` 適用後)。
+    pub seat_pos: glam::Vec3,
+    pub seat_rot: glam::Mat3,
 }
 
-/// パッケージの移動目標が家具 (FURN ベースの配置) かを判定し、
-/// (家具 REFR, 到着半径) を返す。Dialogue パッケージは対象外
-/// (PLDT の椅子は「その場で話す」ためのロケーションであり、
-/// 着席は別パッケージ (UseItemAt 等) の役目 — 出荷データ実測:
-/// CG03DadTalktoJonas の PLDT は Dad の椅子だが着席は
-/// CG03DadSit が担う)。
-fn furniture_goal(
-    game: &GameState,
-    state: &crate::ai::ActorAiState,
-) -> Option<(FormId, f32)> {
+/// パッケージの移動目標が家具 (FURN ベースの配置) かを判定し、(家具 REFR, 到着半径) を返す。
+fn furniture_goal(game: &GameState, state: &crate::ai::ActorAiState) -> Option<(FormId, f32)> {
     let pack_id = state.current_package?;
     let pack = game.master_context.pack_map.get(&pack_id)?;
     if pack.pack_type == PackType::Dialogue {
         return None;
     }
-    // 目標候補: PLDT を正とし、UseItemAt の PTDT (特定参照) を次点
-    // とする (CG03DadSit は PLDT r75 + PTDT 種別 2 のため PLDT が
-    // 実目標。PLD2 は代替として最後に見る)。
     let mut candidates: Vec<(FormId, i32)> = Vec::new();
     if let Some(loc) = &pack.location {
         if let Some(fid) = loc.form_id {
@@ -127,11 +108,20 @@ fn furniture_goal(
     None
 }
 
+/// `FURN.MNAM` の有効ビット数から家具の最大同時着席数を返す (0 なら 1 席扱い)。
+fn seat_capacity_from_flags(game: &GameState, base_object: FormId) -> usize {
+    let flags = game
+        .master_context
+        .furn_map
+        .get(&base_object)
+        .map(|f| f.marker_flags & 0x3FFF_FFFF)
+        .unwrap_or(0);
+    let count = flags.count_ones() as usize;
+    if count > 0 { count } else { 1 }
+}
 
-/// 家具着席の毎フレーム駆動。`GameState::update` がパッケージ
-/// Idle 適用とロコモーションの後に呼ぶ。
+/// 家具着席の毎フレーム駆動。`GameState::update` がパッケージ Idle 適用とロコモーションの後に呼ぶ。
 pub fn apply_furniture_use(game: &mut GameState, scene: &mut dyn RendererBackend, dt: f32) {
-    // 家具アイドル集合は初回に解決して使い回す。
     if game.ai.furniture_idles.is_none() {
         game.ai.furniture_idles = Some(FurnitureIdleSet::resolve(&game.master_context));
     }
@@ -140,20 +130,16 @@ pub fn apply_furniture_use(game: &mut GameState, scene: &mut dyn RendererBackend
         return;
     }
 
-    // 占有表 (家具 REFR -> アクター) は現フレームの状態から作る。
-    let occupied: HashMap<FormId, FormId> = game
+    let occupied_seats: HashSet<(FormId, usize)> = game
         .ai
         .actors
         .values()
-        .filter_map(|s| s.furniture.as_ref().map(|f| (f.chair, s.form_id)))
+        .filter_map(|s| s.furniture.as_ref().map(|f| (f.chair, f.marker_index)))
         .collect();
 
-    // 作業収集: (アクター, 処理種別)。状態変更と描画適用は分離する
-    // (借用の都合。既存の Idle 適用と同じ形)。進入/退出の完了遷移は
-    // tick_furniture_phases が担う。
-    #[derive(Clone, Copy, PartialEq)]
+    #[derive(Clone, Copy)]
     enum Work {
-        Engage(FormId, SitSide),
+        Engage(FormId, glam::Vec3),
         ToExiting,
     }
     let mut work: Vec<(FormId, Work)> = Vec::new();
@@ -172,26 +158,19 @@ pub fn apply_furniture_use(game: &mut GameState, scene: &mut dyn RendererBackend
                 let Some((chair, radius)) = furniture_goal(game, state) else {
                     continue;
                 };
-                if occupied.contains_key(&chair) {
-                    continue;
-                }
                 let Some(detail) = game.ai.refr_details.get(&chair) else {
                     continue;
                 };
-                // 到着判定は AiManager の Travel 完了と同一式。
-                // ただし経路歩き切り (path_exhausted) は完了判定の
-                // 内側で即座に下ろされるため、完了済み
-                // (package_completed) も到着の証拠として扱う
-                // (path_goal_snap は完了後も残る。実測: Brotch の
-                // 椅子は机の奥で NavMesh 終点が半径 10 に届かず、
-                // 完了は snap 枝でのみ成立した)。
+                let occ_count = occupied_seats.iter().filter(|(c, _)| *c == chair).count();
+                if occ_count >= seat_capacity_from_flags(game, detail.base_object) {
+                    continue;
+                }
                 let dist = pos.distance(detail.position);
                 let arrived = dist <= radius
                     || ((state.path_exhausted || state.package_completed)
                         && dist <= radius + state.path_goal_snap + 10.0);
                 if arrived {
-                    let side = approach_side(detail.position, detail.rotation.z, pos);
-                    work.push((state.form_id, Work::Engage(chair, side)));
+                    work.push((state.form_id, Work::Engage(chair, pos)));
                 }
             }
             Some(f) => {
@@ -204,104 +183,147 @@ pub fn apply_furniture_use(game: &mut GameState, scene: &mut dyn RendererBackend
 
     for (fid, w) in work {
         match w {
-            Work::Engage(chair, side) => {
-                // 同一フレームで別のアクターが先に着席した場合は譲る
-                // (占有表は収集時点のものであるため適用側でも確認)。
-                let taken = game.ai.actors.values().any(|s| {
-                    s.form_id != fid
-                        && s.furniture.as_ref().map(|f| f.chair) == Some(chair)
-                });
-                if taken {
-                    continue;
-                }
-                let Some(detail) = game.ai.refr_details.get(&chair).copied() else {
-                    continue;
-                };
-                let Some(pack_id) = game.ai.actors.get(&fid).and_then(|s| s.current_package)
-                else {
-                    continue;
-                };
-                let Some(&enter_id) = idles.enter.get(&side).or_else(|| idles.enter.values().next())
-                else {
-                    continue;
-                };
-                let Some((kf, clip)) = load_idle_clip(game, enter_id) else {
-                    continue;
-                };
-                if let Some(actor) = scene
-                    .actors_mut()
-                    .iter_mut()
-                    .find(|a| a.form_id == fid.0)
-                {
-                    // 体を椅子の配置へ合わせる: 位置は REFR 位置、
-                    // 向きは heading θ へ (モデル前方 +Y の回転規約は
-                    // 経路追従と同じ yaw = -θ)。
-                    actor.world_transform.translation = detail.position;
-                    actor.world_transform.rotation =
-                        glam::Mat3::from_rotation_z(-detail.rotation.z);
-                    actor.set_animation(kf, clip);
-                }
-                if let Some(state) = game.ai.actors.get_mut(&fid) {
-                    state.furniture = Some(FurnitureUse {
-                        chair,
-                        package: pack_id,
-                        phase: FurniturePhase::Entering,
-                        side,
-                        phase_time: 0.0,
-                    });
-                    state.package_clip_applied = true;
-                    state.package_completed = true;
-                    state.current_path = None;
-                    state.path_exhausted = false;
-                    state.locomotion = None;
-                }
-                println!(
-                    "[Furniture] アクター 0x{:08X} が家具 0x{:08X} へ着席開始 ({:?})",
-                    fid.0, chair.0, side
-                );
-            }
-            Work::ToExiting => {
-                let side = game
-                    .ai
-                    .actors
-                    .get(&fid)
-                    .and_then(|s| s.furniture.as_ref().map(|f| f.side));
-                let Some(side) = side else { continue };
-                let Some(&exit_id) = idles.exit.get(&side).or_else(|| idles.exit.values().next())
-                else {
-                    continue;
-                };
-                let Some((kf, clip)) = load_idle_clip(game, exit_id) else {
-                    continue;
-                };
-                if let Some(actor) = scene
-                    .actors_mut()
-                    .iter_mut()
-                    .find(|a| a.form_id == fid.0)
-                {
-                    actor.set_animation(kf, clip);
-                }
-                if let Some(state) = game.ai.actors.get_mut(&fid) {
-                    if let Some(f) = &mut state.furniture {
-                        f.phase = FurniturePhase::Exiting;
-                        f.phase_time = 0.0;
-                    }
-                }
-                println!(
-                    "[Furniture] アクター 0x{:08X} が家具から退出開始 ({:?})",
-                    fid.0, side
-                );
-            }
+            Work::Engage(chair, actor_pos) => engage_furniture(game, scene, &idles, fid, chair, actor_pos),
+            Work::ToExiting => begin_exit_furniture(game, scene, &idles, fid),
         }
     }
 
     tick_furniture_phases(game, scene, &idles, dt);
 }
 
-/// 進入/退出フェーズの時間進行と完了遷移 (着席アイドルへの切替と
-/// 所有権の返却)。完了判定は Clamp クリップの `is_finished` と、
-/// フェーズ経過時間 >= クリップ長の併用 (Cycle クリップは
-/// is_finished が立たないため)。
+fn engage_furniture(
+    game: &mut GameState,
+    scene: &mut dyn RendererBackend,
+    idles: &FurnitureIdleSet,
+    fid: FormId,
+    chair: FormId,
+    actor_pos: glam::Vec3,
+) {
+    let Some(detail) = game.ai.refr_details.get(&chair).copied() else {
+        return;
+    };
+    let Some(pack_id) = game.ai.actors.get(&fid).and_then(|s| s.current_package) else {
+        return;
+    };
+    let used_markers: HashSet<usize> = game
+        .ai
+        .actors
+        .values()
+        .filter_map(|s| s.furniture.as_ref().filter(|f| f.chair == chair).map(|f| f.marker_index))
+        .collect();
+    let marker_flags = game
+        .master_context
+        .furn_map
+        .get(&detail.base_object)
+        .map(|f| f.marker_flags)
+        .unwrap_or(0);
+    let actor_scale = scene
+        .actors()
+        .iter()
+        .find(|a| a.form_id == fid.0)
+        .map(|a| a.world_transform.scale)
+        .unwrap_or(1.0);
+    let furn_xform =
+        fo3_gamebryo_core::NiTransform::from_euler_xyz(detail.position, detail.rotation, 1.0);
+    let base_rot = furn_xform.rotation;
+
+    let selected = load_furniture_markers(game, detail.base_object)
+        .and_then(|markers| select_best_marker(&markers, marker_flags, &used_markers, &detail, actor_pos));
+
+    let (marker_index, side, entry_pos, entry_rot, seat_pos, seat_rot) = match selected {
+        Some((idx, m)) => {
+            let off = glam::Vec3::new(m.offset.x, m.offset.y, m.offset.z);
+            let heading = m.orientation_radians();
+            let entry_pos = detail.position + base_rot * off;
+            let entry_rot = base_rot * glam::Mat3::from_rotation_z(-heading);
+            let delta = marker_delta(&game.master_context, m.position_ref_1, actor_scale);
+            let heading_delta = marker_heading_delta(&game.master_context, m.position_ref_1);
+            let seat_pos = entry_pos + entry_rot * delta;
+            let seat_rot = entry_rot * glam::Mat3::from_rotation_z(-heading_delta);
+            let side = side_from_marker_kind(m.position_ref_1)
+                .unwrap_or_else(|| approach_side(detail.position, detail.rotation.z, actor_pos));
+            (idx, side, entry_pos, entry_rot, seat_pos, seat_rot)
+        }
+        None => {
+            if !used_markers.is_empty() {
+                return;
+            }
+            let side = approach_side(detail.position, detail.rotation.z, actor_pos);
+            (0, side, detail.position, base_rot, detail.position, base_rot)
+        }
+    };
+
+    let Some(&enter_id) = idles.enter.get(&side).or_else(|| idles.enter.values().next()) else {
+        return;
+    };
+    let Some((kf, clip)) = load_idle_clip(game, enter_id) else {
+        return;
+    };
+    if let Some(actor) = scene.actors_mut().iter_mut().find(|a| a.form_id == fid.0) {
+        actor.world_transform.translation = entry_pos;
+        actor.world_transform.rotation = entry_rot;
+        actor.set_animation(kf, clip);
+    }
+    if let Some(state) = game.ai.actors.get_mut(&fid) {
+        state.furniture = Some(FurnitureUse {
+            chair,
+            marker_index,
+            package: pack_id,
+            phase: FurniturePhase::Entering,
+            side,
+            phase_time: 0.0,
+            entry_pos,
+            entry_rot,
+            seat_pos,
+            seat_rot,
+        });
+        state.package_clip_applied = true;
+        state.current_path = None;
+        state.path_exhausted = false;
+        state.locomotion = None;
+    }
+    println!(
+        "[Furniture] アクター 0x{:08X} が家具 0x{:08X} m[{}] へ着席開始 ({:?})",
+        fid.0, chair.0, marker_index, side
+    );
+}
+
+fn begin_exit_furniture(
+    game: &mut GameState,
+    scene: &mut dyn RendererBackend,
+    idles: &FurnitureIdleSet,
+    fid: FormId,
+) {
+    let Some((side, entry_pos, entry_rot)) = game
+        .ai
+        .actors
+        .get(&fid)
+        .and_then(|s| s.furniture.as_ref().map(|f| (f.side, f.entry_pos, f.entry_rot)))
+    else {
+        return;
+    };
+    let Some(&exit_id) = idles.exit.get(&side).or_else(|| idles.exit.values().next()) else {
+        return;
+    };
+    let Some((kf, clip)) = load_idle_clip(game, exit_id) else {
+        return;
+    };
+    if let Some(actor) = scene.actors_mut().iter_mut().find(|a| a.form_id == fid.0) {
+        // Chair_*Exit.kf は Bip01 が座席オフセットから開始し (0,0,0) へ戻るため進入基準へ戻す。
+        actor.world_transform.translation = entry_pos;
+        actor.world_transform.rotation = entry_rot;
+        actor.set_animation(kf, clip);
+    }
+    if let Some(state) = game.ai.actors.get_mut(&fid) {
+        if let Some(f) = &mut state.furniture {
+            f.phase = FurniturePhase::Exiting;
+            f.phase_time = 0.0;
+        }
+    }
+    println!("[Furniture] アクター 0x{:08X} が家具から退出開始 ({:?})", fid.0, side);
+}
+
+/// 進入/退出フェーズの時間進行と完了遷移。
 fn tick_furniture_phases(
     game: &mut GameState,
     scene: &mut dyn RendererBackend,
@@ -330,13 +352,9 @@ fn tick_furniture_phases(
             }
         }
     }
-    // フェーズ時間を進める (完了判定は次フレームの冒頭で効く)。
     for state in game.ai.actors.values_mut() {
         if let Some(f) = &mut state.furniture {
             f.phase_time += dt;
-            // 着席中は経路を毎フレーム消し、経路追従が体を椅子から
-            // 引き剥がさないようにする (AiManager は未完了パッケージ
-            // の経路を再算出しうるため)。
             if f.phase != FurniturePhase::Exiting {
                 state.current_path = None;
             }
@@ -344,25 +362,40 @@ fn tick_furniture_phases(
     }
 
     for fid in to_seated {
-        // 着席アイドル: パッケージ IDLA があればその先頭 (GOAT の
-        // 試験アイドル等)、無ければ ChairDynamicIdle。
-        let pid = game.ai.actors.get(&fid).and_then(|s| s.current_package);
+        let (pid, seat_pose) = match game.ai.actors.get(&fid) {
+            Some(s) => (
+                s.current_package,
+                s.furniture.as_ref().map(|f| (f.seat_pos, f.seat_rot)),
+            ),
+            None => (None, None),
+        };
         let pack_clip = pid.and_then(|pid| {
             let pack = game.master_context.pack_map.get(&pid)?;
-            let paths =
-                crate::action::resolve_idle_kf_from_pack(&game.master_context, pack);
+            let paths: Vec<String> =
+                crate::action::resolve_idle_kf_from_pack(&game.master_context, pack)
+                    .into_iter()
+                    .filter(|p| {
+                        let l = p.to_ascii_lowercase();
+                        l.contains("chair") || l.contains("sit")
+                    })
+                    .collect();
+            if paths.is_empty() {
+                return None;
+            }
             crate::action::load_first_clip(game, &paths).map(|(_, kf, clip)| (kf, clip))
         });
         let seated_clip = match pack_clip {
             Some(c) => Some(c),
             None => idles.seated.and_then(|sid| load_idle_clip(game, sid)),
         };
-        if let Some((kf, clip)) = seated_clip {
-            if let Some(actor) = scene
-                .actors_mut()
-                .iter_mut()
-                .find(|a| a.form_id == fid.0)
-            {
+        if let Some(actor) = scene.actors_mut().iter_mut().find(|a| a.form_id == fid.0) {
+            // DynamicIdle_ChairSit.kf は Bip01 チャンネルを持たないため、
+            // GMST オフセット適用後の座席座標・向きへ配置してから再生する。
+            if let Some((seat_pos, seat_rot)) = seat_pose {
+                actor.world_transform.translation = seat_pos;
+                actor.world_transform.rotation = seat_rot;
+            }
+            if let Some((kf, clip)) = seated_clip {
                 actor.set_animation(kf, clip);
             }
         }
@@ -378,9 +411,6 @@ fn tick_furniture_phases(
     for fid in to_release {
         if let Some(state) = game.ai.actors.get_mut(&fid) {
             state.furniture = None;
-            // 体の所有権を通常層 (パッケージ Idle / ロコモーション)
-            // へ戻す。locomotion を None に戻すことで次のフレームに
-            // 現在の移動状態から再適用される。
             state.package_clip_applied = false;
             state.locomotion = None;
         }

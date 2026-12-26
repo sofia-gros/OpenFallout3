@@ -79,15 +79,22 @@ impl GameState {
         let Some(mesg) = self.resolve_message(&front) else {
             return;
         };
-        if !mesg.buttons.is_empty() {
+        if mesg.is_message_box() {
             return;
         }
-        let Some(secs) = mesg.display_time_secs else {
-            return;
-        };
+        // 原典: ボタン無しメッセージ (HUD 通知) は TNAM 秒 (未設定時は既定 5 秒) で自動消去する。
+        // 同一メッセージが連続して積まれている場合はまとめて除去する。
+        let secs = mesg.display_time_secs.filter(|&s| s > 0).unwrap_or(5);
         timer.elapsed += dt;
         if timer.elapsed >= secs as f32 {
-            self.vm.show_messages.remove(0);
+            while self
+                .vm
+                .show_messages
+                .first()
+                .is_some_and(|s| s.eq_ignore_ascii_case(&front))
+            {
+                self.vm.show_messages.remove(0);
+            }
             timer.front = None;
             timer.elapsed = 0.0;
         }

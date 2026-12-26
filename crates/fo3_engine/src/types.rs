@@ -242,7 +242,13 @@ pub fn get_actor_part_paths(
 
     if !hide_hair {
         if let Some(hair) = hair_path {
-            parts.push(hair.to_string());
+            let lower = hair.to_ascii_lowercase();
+            let full = if lower.starts_with("meshes\\") || lower.starts_with("meshes/") {
+                hair.to_string()
+            } else {
+                format!("meshes\\{}", hair.replace('/', "\\"))
+            };
+            parts.push(full);
         }
     }
 

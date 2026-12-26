@@ -886,6 +886,7 @@ pub fn collect_nif_features(nif: &NifFile, root_transform: Mat4) -> NifFeatures 
                     ],
                     falloff: 1.0,
                     cell_id: None,
+                    flags: 0,
                 });
             }
             NifBlock::NiAmbientLight(l) => {

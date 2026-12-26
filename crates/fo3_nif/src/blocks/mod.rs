@@ -2,6 +2,9 @@
 
 pub mod animation;
 pub mod bhk;
+pub mod bhk_constraints;
+pub mod bhk_extra;
+pub mod controllers;
 pub mod extra;
 pub mod geometry;
 pub mod node;
@@ -22,11 +25,29 @@ pub use bhk::{
     BhkSphereShape, BhkTransformShape, BhkWorldObjectCommon, Fallout3HavokMaterial, Fallout3Layer,
     HkPackedNiTriStripsData, HkSubPartData, HkTriangleData,
 };
-pub use extra::{BSBound, BSXFlags, NiFloatExtraData, NiIntegerExtraData, NiStringExtraData, NiStringExtraDataRead};
+pub use bhk_constraints::{
+    BhkConstraintHeader, BhkHingeConstraint, BhkLimitedHingeConstraint, BhkRagdollConstraint,
+};
+pub use bhk_extra::{
+    BhkAabbPhantom, BhkBlendController, BhkBreakableConstraint, BhkLiquidAction,
+    BhkMalleableConstraint, BhkOrientHingedBodyAction, BhkPCollisionObject, BhkPrismaticConstraint,
+    BhkRawTypedBlock,
+};
+pub use controllers::{
+    BSWArray, NiBSplineCompFloatInterpolator, NiBSplineCompPoint3Interpolator,
+    NiBoolTimelineInterpolator, NiControllerManager, NiDefaultAVObjectPalette,
+    NiFloatExtraDataController, NiGeomMorpherController, NiMaterialColorController, NiMorphData,
+    NiPathInterpolator, NiTextureTransformController, RawTypedBlock,
+};
+pub use extra::{
+    BSBound, BSFurnitureMarker, BSMultiBound, BSMultiBoundAABB, BSMultiBoundSphere, BSXFlags,
+    FurniturePosition, NiBinaryExtraData, NiFloatExtraData, NiIntegerExtraData, NiStringExtraData,
+    NiStringExtraDataRead, NiTextKey, NiTextKeyExtraData,
+};
 pub use geometry::{
     NiGeometry, NiGeometryDataCommon, NiTriShape, NiTriShapeData, NiTriStrips, NiTriStripsData,
 };
-pub use node::{BSFadeNode, NiAVObject, NiNode, NiObjectNET, NiObjectNetRead};
+pub use node::{BSFadeNode, NiAVObject, NiCamera, NiNode, NiObjectNET, NiObjectNetRead};
 pub use particles::{
     BSBlastNode,
     BSDebrisNode,
@@ -95,7 +116,8 @@ pub use particles::{
 };
 pub use shader::{
     BSShaderNoLightingProperty, BSShaderPPLightingProperty, BSShaderTextureSet, NiAlphaProperty,
-    NiMaterialProperty, NiStencilProperty,
+    NiMaterialProperty, NiStencilProperty, SkyShaderProperty, TallGrassShaderProperty,
+    TileShaderProperty, WaterShaderProperty,
 };
 pub use skin::{
     BSDismemberSkinInstance, BodyPartList, BoneData, BoneVertData, NiSkinData, NiSkinInstance,
@@ -111,12 +133,16 @@ pub use texturing::{
 pub enum NifBlock {
     NiNode(NiNode),
     BSFadeNode(BSFadeNode),
+    NiCamera(NiCamera),
     NiTriShape(NiTriShape),
     NiTriShapeData(NiTriShapeData),
     NiTriStrips(NiTriStrips),
     NiTriStripsData(NiTriStripsData),
     BSShaderPPLightingProperty(BSShaderPPLightingProperty),
     BSShaderNoLightingProperty(BSShaderNoLightingProperty),
+    Lighting30ShaderProperty(BSShaderPPLightingProperty),
+    TallGrassShaderProperty(TallGrassShaderProperty),
+    WaterShaderProperty(WaterShaderProperty),
     BSShaderTextureSet(BSShaderTextureSet),
     NiMaterialProperty(NiMaterialProperty),
     NiAlphaProperty(NiAlphaProperty),
@@ -218,6 +244,49 @@ pub enum NifBlock {
     NiAmbientLight(NiAmbientLight),
     BSDecalPlacementVectorExtraData(BSDecalPlacementVectorExtraData),
     BSMultiBoundNode(BSMultiBoundNode),
+    BSMultiBound(BSMultiBound),
+    BSMultiBoundAABB(BSMultiBoundAABB),
+    BSMultiBoundSphere(BSMultiBoundSphere),
+    BSFurnitureMarker(BSFurnitureMarker),
+    SkyShaderProperty(SkyShaderProperty),
+    TileShaderProperty(TileShaderProperty),
+    BhkHingeConstraint(BhkHingeConstraint),
+    BhkLimitedHingeConstraint(BhkLimitedHingeConstraint),
+    BhkRagdollConstraint(BhkRagdollConstraint),
+    BhkPrismaticConstraint(BhkPrismaticConstraint),
+    BhkMalleableConstraint(BhkMalleableConstraint),
+    BhkBreakableConstraint(BhkBreakableConstraint),
+    BhkAabbPhantom(BhkAabbPhantom),
+    BhkPCollisionObject(BhkPCollisionObject),
+    BhkLiquidAction(BhkLiquidAction),
+    BhkOrientHingedBodyAction(BhkOrientHingedBodyAction),
+    BhkBlendController(BhkBlendController),
+    BhkPoseArray(BhkRawTypedBlock),
+    BhkRagdollTemplate(BhkRawTypedBlock),
+    BhkRagdollTemplateData(BhkRawTypedBlock),
+    NiAlphaController(NiSingleInterpController),
+    NiVisController(NiSingleInterpController),
+    BSRefractionStrengthController(NiSingleInterpController),
+    BSFrustumFOVController(NiSingleInterpController),
+    NiMaterialColorController(NiMaterialColorController),
+    NiTextureTransformController(NiTextureTransformController),
+    NiFloatExtraDataController(NiFloatExtraDataController),
+    NiControllerManager(NiControllerManager),
+    NiDefaultAVObjectPalette(NiDefaultAVObjectPalette),
+    NiBoolTimelineInterpolator(NiBoolTimelineInterpolator),
+    NiPathInterpolator(NiPathInterpolator),
+    NiBSplineCompFloatInterpolator(NiBSplineCompFloatInterpolator),
+    NiBSplineCompPoint3Interpolator(NiBSplineCompPoint3Interpolator),
+    NiGeomMorpherController(NiGeomMorpherController),
+    NiMorphData(NiMorphData),
+    NiBSBoneLODController(NiTimeController),
+    BSWArray(BSWArray),
+    BSAnimNotes(RawTypedBlock),
+    BSDamageStage(RawTypedBlock),
+    BSTreadTransfInterpolator(RawTypedBlock),
+    NiAdditionalGeometryData(RawTypedBlock),
+    NiTextKeyExtraData(NiTextKeyExtraData),
+    NiBinaryExtraData(NiBinaryExtraData),
     BSOrderedNode(BSOrderedNode),
     BSValueNode(BSValueNode),
     BSBlastNode(BSBlastNode),

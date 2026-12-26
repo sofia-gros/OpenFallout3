@@ -9,7 +9,6 @@
 //! レコード自身から導出する (DR は DNAM、回復量は ALCH の効果列)。
 
 use std::collections::HashMap;
-use std::path::Path;
 use std::sync::Arc;
 
 use fo3_engine::item_use::ItemActivation;
@@ -20,6 +19,22 @@ use glam::Vec3;
 
 const ESM_PATH: &str = "/home/hatch/workspace/openfallout3/p12-6-scratch/esm/Fallout3.esm";
 
+fn find_esm_path() -> Option<std::path::PathBuf> {
+    if let Ok(dir) = std::env::var("FO3_DATA_DIR") {
+        let p = std::path::PathBuf::from(dir).join("Fallout3.esm");
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    [
+        r"A:\SteamLibrary\steamapps\common\Fallout 3 goty\Data\Fallout3.esm",
+        ESM_PATH,
+    ]
+    .iter()
+    .map(std::path::PathBuf::from)
+    .find(|p| p.exists())
+}
+
 const PLAYER: FormId = FormId(0x14);
 const AV_ENDURANCE: u16 = 7;
 const AV_HEALTH: u16 = 16;
@@ -29,12 +44,8 @@ const AV_MEDICINE: u16 = 37;
 /// 実 ESM のマスター文脈で GameState を構築する
 /// (cg02_stage100_test と同じ形)。
 fn build_game() -> Option<GameState> {
-    let path = Path::new(ESM_PATH);
-    if !path.exists() {
-        eprintln!("Fallout3.esm が無いためスキップ: {:?}", path);
-        return None;
-    }
-    let mut reader = EsmReader::open(path).expect("open esm");
+    let path = find_esm_path()?;
+    let mut reader = EsmReader::open(&path).expect("open esm");
     let master = EsmMasterContext::load_from_reader(&mut reader).expect("load master");
     let mut vm = fo3_script::ScriptVm::new();
     vm.initialize_from_master(&master);

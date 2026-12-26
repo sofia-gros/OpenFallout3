@@ -733,12 +733,13 @@ impl SceneGraph {
         self.object_mut(object).parent = parent;
     }
 
-    /// Updates the object and then runs the root update of the object
-    /// stored in the collision slot, when one is present.
+    /// オブジェクトの下降更新パスを実行した後、親ノード (`+0x18: m_pkParent`) が
+    /// 存在すれば親の境界更新通知 (vtable[63]) を呼ぶ。
+    /// 参照: `OpenFallout3-source/src/gamebryo2.2/corelibs/nimain/niavobject.cpp:89-96` (`FUN_00a59c90`)
     pub fn update(&mut self, object: SceneObjectId, data: &mut UpdateData) {
         self.update_downward_pass(object, data, 0);
-        if let Some(collision) = self.object(object).collision_object {
-            self.object_mut(collision).collision_update_calls += 1;
+        if let Some(parent) = self.object(object).parent {
+            self.on_child_bound_changed(parent);
         }
     }
 

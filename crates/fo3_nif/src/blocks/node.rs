@@ -419,6 +419,66 @@ impl BSFadeNode {
     }
 }
 
+/// カメラノード (`NiCamera`, Gamebryo 2.6 `NiCamera::LoadBinary`)。
+#[derive(Clone, Debug, PartialEq)]
+pub struct NiCamera {
+    pub av: NiAVObject,
+    pub camera_flags: u16,
+    pub frustum_left: f32,
+    pub frustum_right: f32,
+    pub frustum_top: f32,
+    pub frustum_bottom: f32,
+    pub frustum_near: f32,
+    pub frustum_far: f32,
+    pub use_orthographic_projection: bool,
+    pub viewport_left: f32,
+    pub viewport_right: f32,
+    pub viewport_top: f32,
+    pub viewport_bottom: f32,
+    pub lod_adjust: f32,
+    pub scene_link: i32,
+    pub num_screen_polygons: u32,
+}
+
+impl NiCamera {
+    pub fn read<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let av = NiAVObject::read(reader)?;
+        let camera_flags = reader.read_u16::<LittleEndian>()?;
+        let frustum_left = reader.read_f32::<LittleEndian>()?;
+        let frustum_right = reader.read_f32::<LittleEndian>()?;
+        let frustum_top = reader.read_f32::<LittleEndian>()?;
+        let frustum_bottom = reader.read_f32::<LittleEndian>()?;
+        let frustum_near = reader.read_f32::<LittleEndian>()?;
+        let frustum_far = reader.read_f32::<LittleEndian>()?;
+        let use_orthographic_projection = reader.read_u8()? != 0;
+        let viewport_left = reader.read_f32::<LittleEndian>()?;
+        let viewport_right = reader.read_f32::<LittleEndian>()?;
+        let viewport_top = reader.read_f32::<LittleEndian>()?;
+        let viewport_bottom = reader.read_f32::<LittleEndian>()?;
+        let lod_adjust = reader.read_f32::<LittleEndian>()?;
+        let scene_link = reader.read_i32::<LittleEndian>()?;
+        let num_screen_polygons = reader.read_u32::<LittleEndian>()?;
+        Ok(Self {
+            av,
+            camera_flags,
+            frustum_left,
+            frustum_right,
+            frustum_top,
+            frustum_bottom,
+            frustum_near,
+            frustum_far,
+            use_orthographic_projection,
+            viewport_left,
+            viewport_right,
+            viewport_top,
+            viewport_bottom,
+            lod_adjust,
+            scene_link,
+            num_screen_polygons,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

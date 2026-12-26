@@ -112,6 +112,58 @@ pub fn location_name(full_name: Option<&str>, edid: &str) -> String {
     full_name.unwrap_or(edid).to_string()
 }
 
+/// 原典 `FUN_0044f380` + `FUN_0044f3e0` (`f3blk_00440000_o2.cpp:10105,17829`) に準拠し、
+/// プレイヤーレベル (1..=30) とカルマ値 (AV 0x17 = 23) から GMST 称号文字列を引く。
+pub fn resolve_karma_title(
+    level: u32,
+    karma: f32,
+    gmst_map: &std::collections::HashMap<String, fo3_esm::GmstValue>,
+) -> String {
+    let gmst_f32 = |key: &str, default: f32| -> f32 {
+        match gmst_map.get(key) {
+            Some(fo3_esm::GmstValue::Float(v)) => *v,
+            Some(fo3_esm::GmstValue::Int(v)) => *v as f32,
+            _ => default,
+        }
+    };
+    let evil_thresh = gmst_f32("iKarmaEvil", -250.0);
+    let good_thresh = gmst_f32("iKarmaGood", 250.0);
+    let prefix = if karma <= evil_thresh {
+        "sAlignmentBadTitle"
+    } else if karma >= good_thresh {
+        "sAlignmentGoodTitle"
+    } else {
+        "sAlignmentNeutralTitle"
+    };
+    let lvl = level.clamp(1, 30);
+    let key = format!("{prefix}{lvl}");
+    match gmst_map.get(&key) {
+        Some(fo3_esm::GmstValue::String(s)) => s.clone(),
+        _ => String::new(),
+    }
+}
+
+/// ランタイム状態からヘッダメタを組み立てる (レベル・カルマ称号指定版; 02節 M2/M3 是正)。
+pub fn build_meta_with_stats(
+    player_name: &str,
+    player_level: u32,
+    karma_title: String,
+    cell: Option<(Option<&str>, &str)>,
+    elapsed: Duration,
+    plugins: Vec<String>,
+) -> SaveMeta {
+    SaveMeta {
+        player_name: player_name.to_string(),
+        player_level: player_level.max(1),
+        karma_title,
+        location_name: cell
+            .map(|(full, edid)| location_name(full, edid))
+            .unwrap_or_default(),
+        play_time: format_play_time(elapsed),
+        plugins,
+    }
+}
+
 /// ランタイム状態からヘッダメタを組み立てる。
 /// `cell` は現在セルレコードの (FULL, EDID)、未ロード時は `None`。
 pub fn build_meta(
@@ -120,17 +172,7 @@ pub fn build_meta(
     elapsed: Duration,
     plugins: Vec<String>,
 ) -> SaveMeta {
-    SaveMeta {
-        player_name: player_name.to_string(),
-        player_level: PLAYER_LEVEL,
-        // シーム: カルマ称号の選択関数は未同定のため空 (冒頭参照)。
-        karma_title: String::new(),
-        location_name: cell
-            .map(|(full, edid)| location_name(full, edid))
-            .unwrap_or_default(),
-        play_time: format_play_time(elapsed),
-        plugins,
-    }
+    build_meta_with_stats(player_name, PLAYER_LEVEL, String::new(), cell, elapsed, plugins)
 }
 
 /// プレイヤー配置 (位置と所属セル) のランタイム表現。
@@ -321,9 +363,8 @@ mod tests {
         // 実行中フラグが往復する (F-19)。
         assert_eq!(vm2.quest_manager.quest_flags.get(&quest), Some(&0x01));
         assert!(vm2.quest_manager.is_quest_running(quest));
-        // グローバル変数値はファイル未出力面: ロード後は空に戻る
-        // (fo3_save のマッピング定義どおりであることを固定する)。
-        assert!(vm2.globals_by_id.is_empty());
+        // グローバル変数値は原典 Global Data Type 3 (FUN_006d1e80) として .fos 内で往復する。
+        assert_eq!(vm2.globals_by_id.get(&FormId(0x0000_2222)), Some(&9.0));
     }
 
     #[test]

@@ -65,7 +65,7 @@ pub struct TriggerVolume {
 impl TriggerVolume {
     /// カプセル (足元位置・全高・半径) と体積の重なり判定。
     /// 半径 0 のときは足元点の包含判定になる。
-    fn intersects(&self, feet: Vec3, height: f32, radius: f32) -> bool {
+    pub fn intersects(&self, feet: Vec3, height: f32, radius: f32) -> bool {
         // ワールド→ローカル (回転の転置 = 逆回転)。
         let base = self.rotation.transpose() * (feet - self.center);
         // カプセルの軸区間 (球心の軌跡): [半径, 全高 - 半径]。
@@ -187,18 +187,16 @@ impl GameState {
         // 判定対象: (アクター, 足元位置, 全高, 半径)。
         let mut actors: Vec<(FormId, Vec3, f32, f32)> = Vec::new();
         let cc = &self.player.character_controller;
-        actors.push((
-            FormId(0x14),
-            cc.feet_position(),
-            2.0 * cc.feet_offset(),
-            cc.radius,
-        ));
+        let base_height = 2.0 * cc.feet_offset();
+        let base_radius = cc.radius;
+        actors.push((FormId(0x14), cc.feet_position(), base_height, base_radius));
         for actor in scene.actors() {
+            let s = actor.world_transform.scale.max(0.1);
             actors.push((
                 FormId(actor.form_id),
                 actor.world_transform.translation,
-                0.0,
-                0.0,
+                base_height * s,
+                base_radius * s,
             ));
         }
 

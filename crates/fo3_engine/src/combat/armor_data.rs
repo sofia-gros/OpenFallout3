@@ -82,6 +82,40 @@ pub fn armor_enchant_id(rec: &ArmorRecord) -> Option<FormId> {
     None
 }
 
+/// 耐久度割合 (`0.0..=1.0`) に応じた実効ダメージ抵抗 (DR) を算出する。
+/// 参照: `OpenFallout3-source/src/f3staging/f3blk_00580000_o2.cpp:4768` (`FUN_00582720`)。
+/// `base_dr * (fArmorRatingBase + (fArmorRatingMax - fArmorRatingBase) * condition)`
+pub fn armor_rating_at_condition(
+    rec: &ArmorRecord,
+    condition: f32,
+    settings: &fo3_combat::CombatSettings,
+) -> f32 {
+    let base_dr = armor_rating(rec);
+    let lo = settings.get("fArmorRatingBase");
+    let hi = settings.get("fArmorRatingMax");
+    base_dr * (lo + (hi - lo) * condition.clamp(0.0, 1.0))
+}
+
+/// ARMO の修理対象アイテムリスト (`REPL`, `FLST`) の FormID を返す。
+pub fn armor_repair_list(rec: &ArmorRecord) -> Option<FormId> {
+    let d = find_subrecord(rec, b"REPL")?;
+    if d.len() < 4 {
+        return None;
+    }
+    let id = u32::from_le_bytes(d[0..4].try_into().unwrap());
+    (id != 0).then_some(FormId(id))
+}
+
+/// ARMO のドロップ効果音 (`ZNAM`, `SOUN`) の FormID を返す。
+pub fn armor_drop_sound(rec: &ArmorRecord) -> Option<FormId> {
+    let d = find_subrecord(rec, b"ZNAM")?;
+    if d.len() < 4 {
+        return None;
+    }
+    let id = u32::from_le_bytes(d[0..4].try_into().unwrap());
+    (id != 0).then_some(FormId(id))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

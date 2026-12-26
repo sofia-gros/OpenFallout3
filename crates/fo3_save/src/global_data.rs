@@ -43,6 +43,51 @@ use crate::payload::{SpacerReader, SpacerWriter};
 /// グローバルデータのタイプ ID: プレイヤー／ワールド位置状態。
 pub const GLOBAL_DATA_TYPE_PLAYER_WORLD: u32 = 1;
 
+/// グローバルデータのタイプ ID: グローバル変数表 (`FUN_006d1e80`, `f3blk_006c0000_o2.cpp:6343-6355`)。
+pub const GLOBAL_DATA_TYPE_GLOBAL_VARIABLES: u32 = 3;
+
+/// グローバル変数表 (グローバルデータ タイプ 3)。
+/// 原典 `FUN_006d1e80`: spacer `u32 count` に続き `(u24be form_id, f32 value)` の列。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GlobalVariablesState {
+    pub entries: Vec<(u32, f32)>,
+}
+
+impl GlobalVariablesState {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut w = SpacerWriter::default();
+        w.u32(self.entries.len() as u32);
+        for &(form_id, value) in &self.entries {
+            w.u24be(form_id);
+            w.f32(value);
+        }
+        w.into_inner()
+    }
+
+    pub fn decode(data: &[u8]) -> Result<Self> {
+        let mut r = SpacerReader::new(data);
+        let count = r.u32()? as usize;
+        if count > 65_536 {
+            return Err(SaveError::InvalidBlock(format!(
+                "global variables count out of range: {count}"
+            )));
+        }
+        let mut entries = Vec::with_capacity(count);
+        for _ in 0..count {
+            let form_id = r.u24be()?;
+            let value = r.f32()?;
+            entries.push((form_id, value));
+        }
+        if !r.is_empty() {
+            return Err(SaveError::InvalidBlock(format!(
+                "trailing bytes in global variables block: {}",
+                r.remaining()
+            )));
+        }
+        Ok(Self { entries })
+    }
+}
+
 /// プレイヤー／ワールド位置状態 (グローバルデータ タイプ 1)。
 /// formID フィールドはすべてセーブ名前空間の 24 ビット格納値。
 #[derive(Debug, Clone, Copy, Default, PartialEq)]

@@ -155,7 +155,7 @@ impl GameState {
     /// 装備中防具の DR 合計を DamageResistance AV へ寄せる。
     /// `before` は変更前の合計で、差分だけをストアへ加算する
     /// (モジュール冒頭の差分方式)。
-    fn apply_dr_delta(&mut self, before: f32) {
+    pub(crate) fn apply_dr_delta(&mut self, before: f32) {
         let after = self
             .combat
             .player_armor_rating(&self.inventory, &self.master_context);
@@ -174,7 +174,7 @@ impl GameState {
     }
 
     /// 防具 1 件のエンチャント適用/解除を効果状態へ反映する。
-    fn sync_armor_enchant(&mut self, armor_id: FormId, equipped: bool) {
+    pub(crate) fn sync_armor_enchant(&mut self, armor_id: FormId, equipped: bool) {
         let ench_id = self
             .master_context
             .armor_map
@@ -221,25 +221,44 @@ impl GameState {
     /// 所持品アイテムをアクティベートする (Pip-Boy の決定キーと
     /// ホットキーの共通入口)。武器・防具は装備トグル、ALCH は使用。
     pub fn activate_inventory_item(&mut self, form_id: FormId) -> ItemActivation {
+        self.sync_player_inventory_and_equipment_from_vm();
         if !self.inventory.has_item(form_id) {
             return ItemActivation::NotOwned;
         }
-        // 武器: 装備トグル。攻撃解決は CombatResolver が装備状態を
-        // 既に読むため、状態変更だけで実効する。
+        // 武器: 装備トグル。攻撃解決・VM GetEquipped の双方を同期する。
         if self.master_context.weapon_map.contains_key(&form_id) {
-            if self.combat.equipped_player_weapon() == Some(form_id) {
-                self.combat.unequip_player_weapon();
-                return ItemActivation::WeaponUnequipped;
+            if let Some(prev) = self.combat.equipped_player_weapon() {
+                if prev == form_id {
+                    self.combat.unequip_player_weapon();
+                    self.vm.set_equipped_quiet(PLAYER_REF_ID, form_id, false);
+                    return ItemActivation::WeaponUnequipped;
+                }
+                if self.inventory.get_condition(form_id) <= 0.0 {
+                    return ItemActivation::NotUsable;
+                }
+                if self
+                    .combat
+                    .equip_player_weapon(&self.inventory, &self.master_context, form_id)
+                {
+                    self.vm.set_equipped_quiet(PLAYER_REF_ID, prev, false);
+                    self.vm.set_equipped_quiet(PLAYER_REF_ID, form_id, true);
+                    return ItemActivation::WeaponEquipped;
+                }
+                return ItemActivation::NotUsable;
+            }
+            if self.inventory.get_condition(form_id) <= 0.0 {
+                return ItemActivation::NotUsable;
             }
             if self
                 .combat
                 .equip_player_weapon(&self.inventory, &self.master_context, form_id)
             {
+                self.vm.set_equipped_quiet(PLAYER_REF_ID, form_id, true);
                 return ItemActivation::WeaponEquipped;
             }
             return ItemActivation::NotUsable;
         }
-        // 防具: 装備トグル。DR とエンチャントを追随させる。
+        // 防具: 装備トグル。DR・エンチャント・VM GetEquipped を追随させる。
         if self.master_context.armor_map.contains_key(&form_id) {
             let rating_before = self
                 .combat
@@ -248,6 +267,7 @@ impl GameState {
                 self.combat.unequip_player_armor(form_id);
                 self.sync_armor_enchant(form_id, false);
                 self.apply_dr_delta(rating_before);
+                self.vm.set_equipped_quiet(PLAYER_REF_ID, form_id, false);
                 return ItemActivation::ArmorUnequipped;
             }
             match self
@@ -257,15 +277,17 @@ impl GameState {
                 Some(displaced) => {
                     for d in &displaced {
                         self.sync_armor_enchant(*d, false);
+                        self.vm.set_equipped_quiet(PLAYER_REF_ID, *d, false);
                     }
                     self.sync_armor_enchant(form_id, true);
                     self.apply_dr_delta(rating_before);
+                    self.vm.set_equipped_quiet(PLAYER_REF_ID, form_id, true);
                     return ItemActivation::ArmorEquipped { displaced };
                 }
                 None => return ItemActivation::NotUsable,
             }
         }
-        // ALCH: 使用して 1 個消費する。
+        // ALCH: 使用して 1 個消費する (VM 側も同時減算)。
         if let Some(alch) = self.master_context.alch_map.get(&form_id).cloned() {
             let mut player_avs = self.player_avs_copy();
             let ctx = self.player_condition_context(&player_avs);
@@ -283,7 +305,7 @@ impl GameState {
             self.vm
                 .actor_values_by_index
                 .insert(PLAYER_REF_ID, player_avs);
-            self.inventory.remove_item(form_id, 1);
+            self.remove_player_item(form_id, 1);
             return ItemActivation::IngestibleUsed { outcome };
         }
         ItemActivation::NotUsable

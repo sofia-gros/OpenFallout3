@@ -76,6 +76,8 @@ fn target_type_verb(game: &GameState, edid: &str, exe_default: &str) -> String {
 pub struct HudInfoPrompt {
     /// プロンプト本文 ("{動詞} {対象名}")。
     pub label: String,
+    /// 施錠中（赤色表示 `&hudalt;`）かどうか。
+    pub is_locked: bool,
 }
 
 /// クロスヘアが捉えている対象から Info プロンプトを組む。
@@ -95,9 +97,19 @@ pub fn hud_info_prompt(game: &GameState) -> Option<HudInfoPrompt> {
     let verb = match &obj.kind {
         InteractableKind::Door { .. } => target_type_verb(game, "STARGETTYPEOPENDOOR", "Open"),
         InteractableKind::Container { .. } => target_type_verb(game, "STARGETTYPEOPEN", "Open"),
-        InteractableKind::Actor { is_dead, .. } => {
+        InteractableKind::Actor {
+            base_form_id,
+            is_dead,
+            ..
+        } => {
             if *is_dead {
                 target_type_verb(game, "STARGETTYPEOPEN", "Open")
+            } else if game
+                .master_context
+                .creature_map
+                .contains_key(&FormId(*base_form_id))
+            {
+                return None;
             } else {
                 target_type_verb(game, "STARGETTYPETALK", "Talk")
             }
@@ -106,14 +118,22 @@ pub fn hud_info_prompt(game: &GameState) -> Option<HudInfoPrompt> {
         InteractableKind::Activator { .. } | InteractableKind::Terminal { .. } => {
             target_type_verb(game, "STARGETTYPEACTIVATE", "Activate")
         }
+        InteractableKind::Furniture { .. } => target_type_verb(game, "STARGETTYPESIT", "Sit"),
     };
     let name = if !obj.name.is_empty() {
         obj.name.clone()
     } else {
         obj.edid.clone()
     };
+    let is_locked = matches!(
+        &obj.kind,
+        InteractableKind::Door { lock: Some(_), .. }
+            | InteractableKind::Container { lock: Some(_), .. }
+            | InteractableKind::Terminal { lock: Some(_), .. }
+    );
     Some(HudInfoPrompt {
         label: format!("{verb} {name}"),
+        is_locked,
     })
 }
 
@@ -315,10 +335,10 @@ pub struct HudSneak {
     pub level: f32,
 }
 
-/// 隠密状態を組む。
+/// 隠密状態を組む (02節 M4 是正: `detection` モジュール算出の検知レベルを供給)。
 pub fn hud_sneak(game: &GameState) -> HudSneak {
     HudSneak {
         sneaking: game.player.player_camera.is_sneaking,
-        level: 0.0,
+        level: game.ai.player_detection_level.clamp(0.0, 1.0),
     }
 }

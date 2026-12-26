@@ -211,7 +211,7 @@ fn tnam_message_auto_dismisses_and_buttoned_message_does_not() {
 
     // 表示中は MenuMode で、後続にボタン付きメッセージを積む
     // (ShowMessage が表示中に発行された場合のキュー意味論)。
-    assert_eq!(game.open_menu_type(), Some(0), "表示中は MenuMode");
+    assert_eq!(game.open_menu_type(), Some(1001), "表示中は MessageMenu (1001)");
     game.vm.show_messages.push(CG_CHOOSE_SEX.to_string());
     let hour_at_open = game_hour(&game);
 
@@ -250,7 +250,7 @@ fn tnam_message_auto_dismisses_and_buttoned_message_does_not() {
         Some(CG_CHOOSE_SEX),
         "ボタン付きメッセージは TNAM タイマーで消えない"
     );
-    assert_eq!(game.open_menu_type(), Some(0), "引き続き MenuMode");
+    assert_eq!(game.open_menu_type(), Some(1001), "引き続き MessageMenu (1001)");
 
     // メッセージ表示中ずっとゲーム時計は止まったまま。
     assert_eq!(

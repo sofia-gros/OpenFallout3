@@ -33,35 +33,51 @@ use fo3_nif::{NifBlock, NifFile};
 use fo3_render::AnimationClip;
 use fo3_vfs::VfsManager;
 
-/// DNAM animation_type から決まるプレイヤーのアニメーションクラス。
+/// DNAM animation_type (`EWeaponType`) から決まるプレイヤーのアニメーションクラス。
+/// 根拠: `OpenFallout3-source/src/fallout_shared/modelloader_weapon_declarations.h:107-122`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnimClass {
-    /// 素手 (DNAM 0)。
+    /// 素手 (0)。
     HandToHand,
-    /// 片手近接 (DNAM 1、警棒等)。
+    /// 片手近接 (1、警棒等)。
     OneHandMelee,
-    /// 両手近接 (DNAM 2、バット等)。
+    /// 両手近接 (2、バット等)。
     TwoHandMelee,
-    /// 片手ピストル (DNAM 3)。
+    /// 片手ピストル・エネルギー拳銃 (3 / 4)。
     OneHandPistol,
-    /// 両手ライフル (DNAM 5、BB ガン等)。
+    /// 両手ライフル・エネルギーライフル (5 / 7)。
     TwoHandRifle,
+    /// 両手自動火器 (6)。
+    TwoHandAutomatic,
+    /// 両手ハンドル重火器 (8)。
+    TwoHandHandle,
+    /// 両手ランチャー (9)。
+    TwoHandLauncher,
+    /// 片手手榴弾・投擲物 (10 / 13)。
+    OneHandGrenade,
+    /// 片手地雷・弁当箱地雷 (11 / 12)。
+    OneHandMine,
 }
 
 impl AnimClass {
-    /// DNAM animation_type → クラス。実測していない型は None。
+    /// DNAM animation_type (`EWeaponType` 0..=13) → クラス。
     pub fn from_anim_type(anim_type: u32) -> Option<Self> {
         match anim_type {
             0 => Some(Self::HandToHand),
             1 => Some(Self::OneHandMelee),
             2 => Some(Self::TwoHandMelee),
-            3 => Some(Self::OneHandPistol),
-            5 => Some(Self::TwoHandRifle),
+            3 | 4 => Some(Self::OneHandPistol),
+            5 | 7 => Some(Self::TwoHandRifle),
+            6 => Some(Self::TwoHandAutomatic),
+            8 => Some(Self::TwoHandHandle),
+            9 => Some(Self::TwoHandLauncher),
+            10 | 13 => Some(Self::OneHandGrenade),
+            11 | 12 => Some(Self::OneHandMine),
             _ => None,
         }
     }
 
-    /// KF ファイル名の接頭辞 (出荷データ実測)。
+    /// KF ファイル名の接頭辞。
     pub fn prefix(self) -> &'static str {
         match self {
             Self::HandToHand => "h2h",
@@ -69,12 +85,24 @@ impl AnimClass {
             Self::TwoHandMelee => "2hm",
             Self::OneHandPistol => "1hp",
             Self::TwoHandRifle => "2hr",
+            Self::TwoHandAutomatic => "2ha",
+            Self::TwoHandHandle => "2hh",
+            Self::TwoHandLauncher => "2hl",
+            Self::OneHandGrenade => "1gt",
+            Self::OneHandMine => "1gm",
         }
     }
 
-    /// 銃クラスか (弾薬・装填の対象)。
+    /// 銃クラスか (弾薬・装填・アイアンサイトの対象)。
     pub fn is_gun(self) -> bool {
-        matches!(self, Self::OneHandPistol | Self::TwoHandRifle)
+        matches!(
+            self,
+            Self::OneHandPistol
+                | Self::TwoHandRifle
+                | Self::TwoHandAutomatic
+                | Self::TwoHandHandle
+                | Self::TwoHandLauncher
+        )
     }
 
     /// ブロック可能なクラスか。出荷 KF にブロックセットがあるのは
@@ -131,13 +159,24 @@ pub fn attack_suffixes(class: AnimClass) -> &'static [&'static str] {
         AnimClass::TwoHandRifle => {
             &["attack3", "attack4", "attackleft", "attackright", "attack5"]
         }
+        AnimClass::TwoHandAutomatic | AnimClass::TwoHandHandle => {
+            &["attackloop", "attack3", "attack4", "attackleft", "attackright"]
+        }
+        AnimClass::TwoHandLauncher => &["attack3", "attack4", "attackleft", "attackright"],
+        AnimClass::OneHandGrenade => {
+            &["attackthrow", "attackthrow2", "attackthrow3", "attackthrow4"]
+        }
+        AnimClass::OneHandMine => &["attackthrow", "attackthrow2"],
     }
 }
 
 /// 強攻撃ステムのサフィックス (移動方向別、出荷実測)。
-/// 銃クラスには強攻撃が無い。
+/// 銃・投擲クラスには強攻撃が無い。
 pub fn power_suffix(class: AnimClass, dir: MoveDir) -> Option<&'static str> {
-    if class.is_gun() {
+    if !matches!(
+        class,
+        AnimClass::HandToHand | AnimClass::OneHandMelee | AnimClass::TwoHandMelee
+    ) {
         return None;
     }
     Some(match dir {
@@ -186,13 +225,10 @@ pub struct LoadedClip {
     pub detach_time: Option<f32>,
 }
 
-/// KF の NiTextKeyExtraData を生ブロックから復号する。
+/// KF の NiTextKeyExtraData からテキストキー列を抽出する。
 ///
-/// fo3_nif が NiTextKeyExtraData を `NifBlock::Unknown` のまま返す
-/// (S-PD-2) ため、NiControllerSequence.text_keys の指すブロックの
-/// 生バイトを nif.xml L5180-5184 のレイアウトで読む:
-/// 名前 (文字列プール参照 i32) + Num Text Keys (u32) +
-/// キー列 (Time f32 + Value 文字列プール参照 u32)。
+/// `fo3_nif` の型付きブロック `NifBlock::NiTextKeyExtraData` を優先して読み、
+/// 合成テスト等で `NifBlock::Unknown` として与えられた場合も互換復号する。
 /// 戻り値は (クリップ時刻, キー文字列) の列。
 pub fn extract_text_keys(kf: &NifFile) -> Vec<(f32, String)> {
     let mut keys_ref: i32 = -1;
@@ -208,26 +244,32 @@ pub fn extract_text_keys(kf: &NifFile) -> Vec<(f32, String)> {
     let Some(block) = kf.blocks.get(keys_ref as usize) else {
         return Vec::new();
     };
-    let NifBlock::Unknown { type_name, data } = block else {
-        return Vec::new();
-    };
-    if type_name != "NiTextKeyExtraData" || data.len() < 8 {
-        return Vec::new();
-    }
-    let count = u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize;
-    let mut out = Vec::with_capacity(count);
-    for i in 0..count {
-        let off = 8 + i * 8;
-        if off + 8 > data.len() {
-            break;
+    match block {
+        NifBlock::NiTextKeyExtraData(tk) => tk
+            .keys
+            .iter()
+            .filter_map(|k| kf.get_string(k.value_index).map(|v| (k.time, v.to_string())))
+            .collect(),
+        NifBlock::Unknown { type_name, data }
+            if type_name == "NiTextKeyExtraData" && data.len() >= 8 =>
+        {
+            let count = u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize;
+            let mut out = Vec::with_capacity(count);
+            for i in 0..count {
+                let off = 8 + i * 8;
+                if off + 8 > data.len() {
+                    break;
+                }
+                let time = f32::from_le_bytes(data[off..off + 4].try_into().unwrap());
+                let value_idx = u32::from_le_bytes(data[off + 4..off + 8].try_into().unwrap());
+                if let Some(value) = kf.get_string(value_idx) {
+                    out.push((time, value.to_string()));
+                }
+            }
+            out
         }
-        let time = f32::from_le_bytes(data[off..off + 4].try_into().unwrap());
-        let value_idx = u32::from_le_bytes(data[off + 4..off + 8].try_into().unwrap());
-        if let Some(value) = kf.get_string(value_idx) {
-            out.push((time, value.to_string()));
-        }
+        _ => Vec::new(),
     }
-    out
 }
 
 /// VFS から KF を読み、クリップと要所時刻を用意する。
